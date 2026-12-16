@@ -14,7 +14,7 @@ struct CommonTimeView: View {
     let from = Calendar.current.startOfDay(for: day)
     let to = Calendar.current.date(byAdding: .day, value: 1, to: from)!
     let groups = Set(
-      state.agenda.localGroups + state.external.map(\.group)
+      state.agenda.localGroups + state.allExternal.map(\.group)
         + state.feeds.entries.filter { $0.issue == nil && $0.last != nil }.map(\.name)
     ).sorted()
     let known = people.map { person in

@@ -53,13 +53,17 @@ extension AgendaState {
     next[id] = nil
     try saveAccounts(next)
     watches.removeValue(forKey: id)?.cancel()
+    clearShared(id)
     clients[id] = nil
     try Secret.remove(id)
   }
   func modifyReplica(_ id: UUID, _ body: (inout Replica) -> Void) {
     guard var value = replicas[id] else { return }
     body(&value)
-    if value.paused { watches.removeValue(forKey: id)?.cancel() }
+    if value.paused {
+      clearShared(id)
+      watches.removeValue(forKey: id)?.cancel()
+    }
     var next = replicas
     next[id] = value
     do { try saveAccounts(next) } catch { self.error = error.localizedDescription }
@@ -185,6 +189,7 @@ struct DirectSyncPanel: View {
   @LocalState private var key = ""
   @LocalState private var group = "Personal"
   @LocalState private var renewing: UUID?
+  @LocalState private var sharing: Replica?
   @LocalState private var removing: UUID?
   @LocalState private var issue = ""
   @LocalState private var connecting = false
@@ -235,6 +240,7 @@ struct DirectSyncPanel: View {
           Text(
             "\(account.pending.count) pendientes · revisión \(account.cursor) · "
               + (account.last?.formatted() ?? "Sin sincronizar"))
+          Button("Compartir y suscribirse…") { sharing = account }.disabled(account.paused)
           if account.rebuildingCache { Text("Reconstruyendo caché…") }
           if let error = account.issue { Text(error).foregroundStyle(.red) }
           if !account.paused && !busy {
@@ -292,6 +298,7 @@ struct DirectSyncPanel: View {
       }
       Button("Cerrar") { dismiss() }.keyboardShortcut(.cancelAction)
     }.padding(20).frame(width: 760, height: 570)
+      .sheet(item: $sharing) { SharingPanel(replica: $0) }
       .confirmationDialog(
         "Se conservarán los elementos locales y se retirará la cola de esta cuenta.",
         isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),

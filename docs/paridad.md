@@ -50,7 +50,7 @@ Fuentes del inventario de Mac consultadas para el plan inicial: [BusyCal](https:
 | [B43](https://www.busymac.com/docs/busycal/70617-backing-up-and-restoring) | Mac | Copias | 11 | Parcial · Restaurar JSON |
 | [B44](https://www.busymac.com/docs/busycal/133794-combine-identical-events) | Mac | Unificación visual | 07 | Parcial · Vista y aspecto → Combinar coincidencias |
 | [B45](https://www.busymac.com/docs/busycal/130480-automatic-tagging) | Mac | Etiquetado automático | 07 | Parcial · Simular filtro y aplicar al guardar |
-| [B46](https://www.busymac.com/docs/busycal/77661-sharing-calendars) | Sincronización | Compartición | 09 | Pendiente |
+| [B46](https://www.busymac.com/docs/busycal/77661-sharing-calendars) | Sincronización | Compartición | 09 | Parcial · Servidor propio con publicación, lectura, edición de títulos, delegación y revocación en cadena |
 | [B47](https://www.busymac.com/docs/busycal/70618-exporting-importing-and-merging-calendars) | Mac | Intercambio | 11 | Parcial · ICS y CSV |
 | [B48](https://www.busymac.com/docs/busycal/70619-resetting-busycal) | Mac | Restablecimiento | 11 | Parcial · Archivo → Mantenimiento → Restablecer ajustes |
 | [B49](https://www.busymac.com/docs/busycal/70620-keyboard-shortcuts) | Mac | Teclado | 12 | Parcial · Hoy y navegación |

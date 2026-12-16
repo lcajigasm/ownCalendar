@@ -44,11 +44,46 @@ _ = try await post(source.prepare(row.id))
 try source.accept(await read(first, source.cursor), into: &agendaA)
 try target.accept(await read(second, target.cursor), into: &agendaB)
 guard agendaB.items.first?.title == "Nuevo viaje" else { throw Failure("Actualización incorrecta") }
+guard let recipientKey = env["OWNCAL_RECIPIENT"] else { throw Failure("Falta cuenta receptora") }
+let subscriber = try SyncOrigin(url: url, key: recipientKey)
+let other = try await subscriber.authorize()
+let code = try await first.publication(account)
+try await subscriber.subscribe(other, code: code)
+guard let subscription = try await subscriber.grants(other).first,
+  let published = try await subscriber.sharedEntries(other, grant: subscription.id).first,
+  published.item.title == row.title, published.item.remote != nil, published.item.identity != nil,
+  published.item.id != row.id, published.id == row.id,
+  let link = try await first.grants(account).first(where: { $0.recipient == nil })
+else { throw Failure("No se recibió la publicación") }
+do {
+  try await subscriber.rename(
+    other, grant: subscription.id, entry: published, title: "No permitido")
+  throw Failure("El lector pudo escribir")
+} catch let error as OriginError where error.status == 403 {}
+try await first.revoke(account, grant: link.id)
+guard try await subscriber.grants(other).isEmpty else { throw Failure("Revocación incompleta") }
+try await first.grant(account, calendar: account, to: other, role: "editor")
+let editor = try await subscriber.grants(other)[0]
+let editable = try await subscriber.sharedEntries(other, grant: editor.id)[0]
+try await subscriber.rename(other, grant: editor.id, entry: editable, title: "Edición compartida")
+try source.accept(await read(first, source.cursor), into: &agendaA)
+guard agendaA.items.first?.title == "Edición compartida" else {
+  throw Failure("Edición no recibida")
+}
+agendaA.items[0].confidential = true
+try source.stage(agendaA)
+_ = try await post(source.prepare(row.id))
+try source.accept(await read(first, source.cursor), into: &agendaA)
+guard try await subscriber.sharedEntries(other, grant: editor.id).isEmpty else {
+  throw Failure("Cita privada visible")
+}
+try await first.revoke(account, grant: editor.id)
+print("Segunda cuenta Swift · publicación, suscripción, edición, privacidad y revocación OK")
 agendaA.items = []
 try source.stage(agendaA)
 _ = try await post(source.prepare(row.id))
 try target.accept(await read(second, target.cursor), into: &agendaB)
-guard agendaB.items.isEmpty, target.cursor == 3 else { throw Failure("Eliminación incorrecta") }
+guard agendaB.items.isEmpty, target.cursor == 5 else { throw Failure("Eliminación incorrecta") }
 print("Dos clientes Swift y servidor HTTP · alta idempotente, actualización y borrado OK")
 
 guard let address = env["OWNCAL_BOOK_URL"].flatMap(URL.init(string:)),

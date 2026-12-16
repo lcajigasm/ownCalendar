@@ -38,11 +38,15 @@ import UserNotifications
       self?.indexIssue = message
     }
   }
+  @Published var sharedRows: [UUID: [Item]] = [:]
+  @Published var subscriptions: [UUID: UUID] = [:]
+  var updatingSubscriptions = false
+  var allExternal: [Item] { external + sharedRows.values.flatMap { $0 } }
   @Published var external: [Item] = []
   @Published var error: String?
   @Published var lastRead: Date?
   var sources: [ReadOnlySource] {
-    [ReadOnlySource(external, origin: "Mac", updated: lastRead)]
+    [ReadOnlySource(allExternal, origin: "Mac", updated: lastRead)]
       + feeds.entries.map {
         ReadOnlySource(
           $0.items, origin: "ICS " + String($0.id.uuidString.prefix(6)), updated: $0.last)
@@ -183,6 +187,7 @@ import UserNotifications
       syncTimer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
         Task { @MainActor in
           self?.pollAccounts()
+          await self?.refreshSubscriptions()
           await self?.refreshTravel()
         }
       }

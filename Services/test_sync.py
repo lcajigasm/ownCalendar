@@ -41,6 +41,78 @@ class SyncTests(unittest.TestCase):
         return dict(operation=str(uuid4()),object=uid or str(uuid4()),expected=expected,
                     payload=base64.b64encode(b"item").decode())
 
+    def test_calendar_grants(self):
+        def client():
+            uid,key = self.origin.register()
+            return uid,self.post("session",key)["token"]
+        delegate,d = client()
+        editor,e = client()
+        reader,r = client()
+        def share(token,action,**kw):
+            return self.post("sharing",token,action=action,**kw)
+        def denied(token,action,**kw):
+            with self.assertRaises(HTTPError) as err:
+                share(token,action,**kw)
+            self.assertEqual(err.exception.code,403)
+        def event(title,private,uid=None,expected=0):
+            change = self.write(uid,expected)
+            change["payload"] = base64.b64encode(json.dumps(
+                dict(title=title,confidential=private,hidden=False,unknown="keep")).encode()).decode()
+            self.post("write",self.a,**change)
+            return change["object"]
+        first = event("Public",False)
+        private = event("Private",True)
+        parent = share(self.a,"grant",calendar=self.account,recipient=delegate,role="delegate")["id"]
+        child = share(d,"grant",calendar=self.account,recipient=editor,role="editor")["id"]
+        denied(d,"grant",calendar=self.account,recipient=reader,role="delegate")
+        denied(e,"grant",calendar=self.account,recipient=reader,role="reader")
+        denied(r,"read",id=child)
+        denied(e,"rename",id=child,object=private,expected=2,title="hidden")
+        publication = share(self.a,"publish",calendar=self.account)
+        subscription = share(r,"subscribe",code=publication["code"])["id"]
+        self.assertNotIn(publication["code"],json.dumps(share(self.a,"list")))
+        self.assertEqual([x["object"] for x in share(r,"read",id=subscription)["items"]],[first])
+        denied(r,"rename",id=subscription,object=first,expected=1,title="no")
+        share(e,"rename",id=child,object=first,expected=1,title="Edited")
+        with self.assertRaises(HTTPError) as err:
+            share(e,"rename",id=child,object=first,expected=1,title="stale")
+        self.assertEqual(err.exception.code,409)
+        changed = self.post("changes",self.a,cursor=2)["changes"][0]
+        row = json.loads(base64.b64decode(changed["payload"]))
+        self.assertEqual((row["unknown"],row["title"]),("keep","Edited"))
+        event("Now private",True,first,3)
+        self.assertEqual(share(r,"read",id=subscription)["items"],[])
+        denied(e,"rename",id=child,object=first,expected=4,title="leak")
+        share(self.a,"revoke",id=parent)
+        denied(d,"read",id=parent)
+        denied(e,"read",id=child)
+        self.assertEqual(share(e,"list")["grants"],[])
+        share(self.a,"revoke",id=publication["id"])
+        denied(r,"subscribe",code=publication["code"])
+        denied(r,"read",id=subscription)
+
+    def test_private_page_and_stale_subscription(self):
+        uid,key = self.origin.register()
+        reader = self.post("session",key)["token"]
+        access = self.post("sharing",self.a,action="grant",calendar=self.account,
+                           recipient=uid,role="reader")["id"]
+        for n in range(52):
+            item = self.write()
+            item["payload"] = base64.b64encode(json.dumps(dict(
+                title="Prueba",confidential=n<51,hidden=False)).encode()).decode()
+            self.post("write",self.a,**item)
+        page = self.post("sharing",reader,action="read",id=access,cursor=0)
+        self.assertEqual((page["items"],page["cursor"],page["more"]),([],51,True))
+        last = self.post("sharing",reader,action="read",id=access,cursor=51,revision=52)
+        self.assertEqual([x["object"] for x in last["items"]],[item["object"]])
+        deletion = self.write(item["object"],52)
+        deletion["payload"] = None
+        self.post("write",self.a,**deletion)
+        with self.assertRaises(HTTPError) as err:
+            self.post("sharing",reader,action="read",id=access,cursor=51,revision=52)
+        self.assertEqual(err.exception.code,409)
+        self.assertEqual(self.post("sharing",reader,action="read",id=access,cursor=51)["items"],[])
+
     def test_paging_and_isolation(self):
         for _ in range(52):
             self.post("write",self.a,**self.write())

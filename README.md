@@ -43,7 +43,7 @@ These builds use an ad hoc signature and have no Developer ID signature or Apple
 | See existing accounts | [Read calendars and dated reminders through EventKit](https://lcajigasm.github.io/ownCalendar/en/sources.html). Local edits stay separate from those accounts |
 | Coordinate with others | [Review invitations](https://lcajigasm.github.io/ownCalendar/en/meetings.html) and [host booking pages, polls and RSVPs](https://lcajigasm.github.io/ownCalendar/en/booking.html) |
 | Connect your tools | [Shortcuts, Spotlight, AppleScript, Raycast and keyboard commands](https://lcajigasm.github.io/ownCalendar/en/shortcuts.html) |
-| Run your own infrastructure | [Sync a local calendar](https://lcajigasm.github.io/ownCalendar/en/sync.html) or [configure automation](https://lcajigasm.github.io/ownCalendar/en/automation.html) |
+| Run your own infrastructure | [Sync or share a local calendar](https://lcajigasm.github.io/ownCalendar/en/sync.html) or [configure automation](https://lcajigasm.github.io/ownCalendar/en/automation.html) |
 
 ![Month view with color-coded calendars and a December sample agenda](docs/images/month.png)
 

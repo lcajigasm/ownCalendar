@@ -287,7 +287,13 @@ La aplicación abierta escucha avisos de cambios y consulta cada cinco minutos c
 
 El panel permite pausar, sincronizar, reintentar un envío y elegir qué versión conservar ante un conflicto. **Reconstruir caché** vuelve a leer el historial y conserva la cola local. Si el historial está incompleto, los envíos se suspenden. **Desvincular** conserva la agenda local y descarta la cola del vínculo. Comprueba los pendientes antes de desvincular. Consulta [qué datos se comparten](docs/privacidad.md).
 
-Para reproducir la prueba de integración ejecuta `scripts/build.sh` y después `python3 -m scripts.verify_sync`. Se utilizan dos sesiones Swift, una base temporal y un puerto local aleatorio.
+Para reproducir la prueba de integración ejecuta `scripts/build.sh` y después `python3 -m scripts.verify_sync`. Se utilizan tres sesiones Swift de dos cuentas, dos bases temporales y puertos locales aleatorios.
+
+![Permisos y publicaciones del calendario](docs/images/sharing.png)
+
+Para compartir sin entregar la clave del propietario, registra otra cuenta en el mismo servidor y vincúlala a un calendario vacío en el cliente receptor. En Sincronización directa abre Compartir y suscribirse. Copia el UUID de la cuenta receptora y úsalo en la cuenta propietaria para conceder lectura, edición de títulos o delegación. Los delegados pueden conceder lectura y edición. Revocar un permiso retira también todos los accesos derivados.
+
+Publicar para lectura crea un código para otras cuentas del servidor. En la cuenta receptora introduce el código, pulsa Suscribirme y selecciona el calendario recibido. Consultar carga las citas actuales. Mostrar en agenda activa la actualización durante la sesión. Las citas privadas se omiten. Las citas compartidas pueden incluir notas y asistentes. Revocar el código bloquea las consultas posteriores y cancela las suscripciones correspondientes. No borra copias ya extraídas.
 
 ![Perfil privado entre Macs](docs/images/profile.png)
 

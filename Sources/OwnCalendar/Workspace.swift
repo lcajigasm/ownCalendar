@@ -4,6 +4,7 @@ import CoreLocation
 import CoreSpotlight
 import Domain
 import SwiftUI
+import Sync
 
 enum Period: String, CaseIterable {
   case day = "Día"
@@ -55,6 +56,9 @@ struct Workspace: View {
   @LocalState private var alarmPanel = false
   @LocalState private var collections = false
   @LocalState private var directSync = false
+  #if DEBUG && SWIFT_PACKAGE
+    @LocalState private var sharingDemo = false
+  #endif
   @LocalState private var profilePanel = false
   @LocalState private var syncPanel = false
   @LocalState private var assistantPanel = false
@@ -91,7 +95,7 @@ struct Workspace: View {
   @LocalState private var showingDate = false
   var sidebarCalendars: [SidebarCalendar] {
     SidebarCalendar.build(
-      agenda: state.agenda, external: state.external,
+      agenda: state.agenda, external: state.allExternal,
       feeds: Dictionary(
         state.feeds.entries.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a }))
   }
@@ -158,6 +162,11 @@ struct Workspace: View {
       ["Azul": Color.blue, "Rojo": .red, "Verde": .green, "Morado": .purple][settings.accent]
         ?? .accentColor
     )
+    #if DEBUG && SWIFT_PACKAGE
+      .sheet(isPresented: $sharingDemo) {
+        SharingPanel(replica: Replica(account: UUID(), group: "Equipo"))
+      }
+    #endif
     .sheet(isPresented: $support) { SupportPanel(report: SupportReport(state)) }
     .sheet(isPresented: $permissions) { SearchPermissions() }
     .onContinueUserActivity(CSSearchableItemActionType) { activity in
@@ -1127,6 +1136,7 @@ struct Workspace: View {
           ($permissions, "permissions"), ($findingTime, "availability"), ($reporting, "report"),
           ($appearance, "appearance"), ($directSync, "sync"), ($feedPanel, "feeds"),
           ($automationPanel, "rules"), ($support, "support"), ($profilePanel, "profile"),
+          ($sharingDemo, "sharing"),
         ] {
           try await Task.sleep(for: .milliseconds(600))
           flag.wrappedValue = true

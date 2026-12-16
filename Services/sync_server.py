@@ -1,5 +1,6 @@
 """Private ownCalendar sync origin. Bind only to loopback, deploy behind HTTPS."""
 import argparse
+import sharing
 import base64
 import hashlib
 import json
@@ -43,7 +44,7 @@ class Origin:
         self.path, self.limit = path, limit
         self.changed=threading.Condition()
         with self.transaction() as con:
-            con.executescript(SCHEMA)
+            con.executescript(SCHEMA+sharing.SCHEMA)
 
     @contextmanager
     def transaction(self):
@@ -115,6 +116,8 @@ class Origin:
             if not con.execute("SELECT 1 FROM sessions WHERE account=? AND token=? AND expires>?",
                                (account,digest(credential),time.time())).fetchone():
                 raise Refusal(401)
+            if path == "/sharing":
+                return sharing.shared(con,account,body,Refusal)
             if path == "/changes":
                 cursor = body["cursor"]
                 if type(cursor) is not int or cursor < 0:
@@ -182,6 +185,9 @@ def handler(origin):
                 if not isinstance(body,dict):
                     raise Refusal(400)
                 result = origin.dispatch(self.path,auth[7:],body)
+                if self.path == "/sharing" and body.get("action") == "rename":
+                    with origin.changed:
+                        origin.changed.notify_all()
             except Refusal as err:
                 status, delay, result = err.status,err.delay,{}
             except (TypeError,KeyError,ValueError,AttributeError,OverflowError,RecursionError):

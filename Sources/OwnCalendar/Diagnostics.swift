@@ -33,7 +33,7 @@ struct SupportReport {
       Elementos locales: \(state.agenda.items.count)
       Borradores recuperados: \(state.recoveredDrafts.count)
       Copias locales: \(state.snapshots.count)
-      Elementos externos: \(state.external.count)
+      Elementos externos: \(state.allExternal.count)
       Suscripciones: \(state.feeds.entries.count)
       Cuentas de sincronización: \(accounts.count)
       Cuentas con incidencias: \(accounts.filter { $0.issue != nil }.count)

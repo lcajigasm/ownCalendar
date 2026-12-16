@@ -7,7 +7,8 @@ public struct OriginError: LocalizedError {
   public var errorDescription: String? {
     switch status {
     case 401: return "Renueva la clave de acceso"
-    case 409: return "Revisión remota modificada"
+    case 403: return "Acceso insuficiente o revocado"
+    case 409: return "Revisión remota modificada o permiso duplicado"
     case 410: return "Cursor caducado"
     case 413: return "Elemento demasiado grande"
     case 429: return "Cuota temporal agotada"
@@ -135,5 +136,103 @@ extension SyncOrigin {
     let receipt = try JSONDecoder().decode(Source.self, from: response)
     guard receipt.revision == source.revision + 1 else { throw Failure("Revisión inesperada") }
     return receipt.revision
+  }
+}
+
+public struct CalendarGrant: Decodable, Identifiable {
+  public let id: UUID
+  public let calendar: UUID
+  public let issuer: UUID
+  public let recipient: UUID?
+  public let role: String
+  public let parent: UUID?
+}
+
+public struct SharedEntry: Identifiable {
+  public let item: Item
+  public let version: Int
+  public let id: UUID
+}
+
+extension SyncOrigin {
+  private func share(_ account: UUID, _ action: String, _ fields: [String: Any] = [:]) async throws
+    -> Data
+  {
+    var request = fields
+    request["action"] = action
+    return try await send(
+      "sharing", body: JSONSerialization.data(withJSONObject: request), expected: account)
+  }
+  public func grants(_ account: UUID) async throws -> [CalendarGrant] {
+    struct Result: Decodable { let grants: [CalendarGrant] }
+    return try JSONDecoder().decode(Result.self, from: await share(account, "list")).grants
+  }
+  public func grant(_ account: UUID, calendar: UUID, to recipient: UUID, role: String) async throws
+  {
+    _ = try await share(
+      account, "grant",
+      ["calendar": calendar.uuidString, "recipient": recipient.uuidString, "role": role])
+  }
+  public func publication(_ account: UUID) async throws -> String {
+    struct Result: Decodable { let code: String }
+    return try JSONDecoder().decode(
+      Result.self, from: await share(account, "publish", ["calendar": account.uuidString])
+    ).code
+  }
+  public func subscribe(_ account: UUID, code: String) async throws {
+    _ = try await share(account, "subscribe", ["code": code])
+  }
+  public func revoke(_ account: UUID, grant: UUID) async throws {
+    _ = try await share(account, "revoke", ["id": grant.uuidString])
+  }
+  public func rename(_ account: UUID, grant: UUID, entry: SharedEntry, title: String) async throws {
+    _ = try await share(
+      account, "rename",
+      [
+        "id": grant.uuidString, "object": entry.id.uuidString, "expected": entry.version,
+        "title": title,
+      ])
+  }
+  public func sharedEntries(_ account: UUID, grant: UUID) async throws -> [SharedEntry] {
+    struct Record: Decodable { let object: UUID, seq: Int, payload: Data }
+    struct Page: Decodable { let items: [Record], cursor: Int, revision: Int, more: Bool }
+    var cursor = 0
+    var revision: Int?
+    var result: [SharedEntry] = []
+    var ids = Set<UUID>()
+    repeat {
+      try Task.checkCancellation()
+      var fields: [String: Any] = ["id": grant.uuidString, "cursor": cursor]
+      if let revision { fields["revision"] = revision }
+      let page = try JSONDecoder().decode(Page.self, from: await share(account, "read", fields))
+      guard page.cursor >= cursor, page.cursor <= page.revision, !page.more || page.cursor > cursor,
+        revision == nil || revision == page.revision, result.count + page.items.count <= 100000
+      else {
+        throw Failure("Página compartida incorrecta")
+      }
+      for record in page.items {
+        var item = try JSONDecoder().decode(Item.self, from: record.payload)
+        guard item.id == record.object, ids.insert(item.id).inserted, !item.confidential,
+          !item.hidden,
+          item.start < item.end, item.remote == nil, item.identity == nil, item.details == nil,
+          item.attachments == nil, (1...999).contains(item.interval),
+          (0...1_000_000).contains(item.count),
+          item.validRecurrenceFields, item.validEmbeddedZone,
+          TimeZone(identifier: item.zone) != nil || item.customZoneName != nil
+        else { throw Failure("Cita compartida incorrecta") }
+        item.remote = "Compartido " + grant.uuidString
+        item.group = "Compartido · " + String(grant.uuidString.prefix(8))
+        let identity = RemoteKey(
+          "ownCalendar", account.uuidString, grant.uuidString, record.object.uuidString)
+        item.identity = identity
+        item.id = identity.identifier(original: item.original)
+        item.alert = -1
+        item.alarms = nil
+        result.append(SharedEntry(item: item, version: record.seq, id: record.object))
+      }
+      if !page.more { return result.sorted { $0.item.start < $1.item.start } }
+      cursor = page.cursor
+      revision = page.revision
+    } while true
   }
 }
