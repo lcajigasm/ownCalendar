@@ -340,7 +340,9 @@ struct Workspace: View {
     .sheet(
       isPresented: Binding(get: { state.preview != nil }, set: { if !$0 { state.preview = nil } })
     ) {
-      if let preview = state.preview { Migration(preview: preview) }
+      if let preview = state.preview {
+        Migration(preview: preview, destination: preview.suggestedDestination)
+      }
     }
     .sheet(isPresented: $printing) {
       PrintPanel(visible: rows, from: range.lowerBound, to: range.upperBound)

@@ -595,4 +595,14 @@ try seriesTest.apply(proposalTest, response: "ACCEPTED")
 try check(
   seriesTest.items.first?.start == replyTest.start && seriesTest.items.first?.sequence == 5,
   "Aceptar propuesta de hora")
+let pageCalendar =
+  "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:page-test\r\nDTSTART:20270101T120000Z\r\nDTEND:20270101T130000Z\r\nSUMMARY:Consulta\r\nX-OWNCALENDAR-GROUP:Trabajo\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+try check(
+  try Exchange.parse(pageCalendar).first?.group == "Trabajo", "Calendario destino de la reserva")
+let reservationPreview = try ImportPreview(pageCalendar)
+let reservationImport = reservationPreview.simulate(
+  in: Agenda(), destination: reservationPreview.suggestedDestination)
+try check(
+  reservationImport.0.items.first?.group == "Trabajo"
+    && preview.suggestedDestination == "Importados", "Destino en la revisión de importación")
 print(passed, "comprobaciones superadas")

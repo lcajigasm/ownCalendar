@@ -1,8 +1,9 @@
 """Local booking, polling and RSVP pages. Run with Python 3.11+."""
 import argparse
 import hooks
+import teams
 from policies import candidate_slots,day_bounds
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError, available_timezones
 from urllib.parse import urlsplit
 import html
 import json
@@ -59,7 +60,7 @@ class Book:
     def __init__(self, path):
         self.path = path
         with self.transaction() as con:
-            con.executescript(SCHEMA+hooks.SCHEMA)
+            con.executescript(SCHEMA+hooks.SCHEMA+teams.SCHEMA)
 
     @contextmanager
     def transaction(self):
@@ -71,6 +72,10 @@ class Book:
                 yield con
 
     def create(self, kind, title, capacity, slots=None, closes=None, policy=None, profile=None):
+        with self.transaction() as con:
+            return self._create(con,kind,title,capacity,slots,closes,policy,profile)
+
+    def _create(self, con, kind, title, capacity, slots=None, closes=None, policy=None, profile=None):
         config = dict(profile or {})
         if policy:
             slots = candidate_slots(policy,time.time())
@@ -84,13 +89,12 @@ class Book:
         if kind == "rsvp" and len(slots) != 1:
             raise Conflict("RSVP requiere una fecha")
         token, admin = key(), key()
-        with self.transaction() as con:
-            con.execute("INSERT INTO pages VALUES(?,?,?,?,?,?,1)",
-                        (token, admin, kind, title, capacity, closes))
-            con.execute("INSERT INTO settings VALUES(?,?)",(token,json.dumps(config)))
-            con.executemany("INSERT INTO slots(page,start,finish) VALUES(?,?,?)",
-                            [(token, start, end) for start, end in slots])
-            hooks.enqueue(con,token,"page.created",kind=kind)
+        con.execute("INSERT INTO pages VALUES(?,?,?,?,?,?,1)",
+                    (token, admin, kind, title, capacity, closes))
+        con.execute("INSERT INTO settings VALUES(?,?)",(token,json.dumps(config)))
+        con.executemany("INSERT INTO slots(page,start,finish) VALUES(?,?,?)",
+                        [(token, start, end) for start, end in slots])
+        hooks.enqueue(con,token,"page.created",kind=kind)
         return token, admin
 
     @staticmethod
@@ -141,13 +145,15 @@ class Book:
                 return False
         return not con.execute("""
             SELECT 1 FROM slots s JOIN pages p ON p.token=s.page
-            WHERE s.id<>? AND s.start<? AND s.finish>? AND (
+            WHERE (SELECT team FROM ownership WHERE page=p.token)
+               IS (SELECT team FROM ownership WHERE page=?)
+            AND s.id<>? AND s.start<? AND s.finish>? AND (
                 (p.kind='booking' AND EXISTS(
                   SELECT 1 FROM choices c JOIN answers a ON a.receipt=c.receipt
                   WHERE c.slot=s.id AND a.seats>0))
                 OR (p.kind='poll' AND p.active=1 AND (s.selected=1 OR
                   (p.closes>? AND NOT EXISTS(SELECT 1 FROM slots z WHERE z.page=p.token AND z.selected=1)))))
-            """,(slot["id"],slot["finish"],slot["start"],time.time())).fetchone()
+            """,(page["token"],slot["id"],slot["finish"],slot["start"],time.time())).fetchone()
 
     @staticmethod
     def page(con, token):
@@ -362,7 +368,12 @@ def handler(book):
                              or book.available(con,page,settings,slot)]
                 poll = page["kind"]=="poll"
                 control = "checkbox" if poll else "radio"
-                body = f'<h1>{html.escape(page["title"])}</h1><form method="post">'
+                body = f'<h1>{html.escape(page["title"])}</h1>'
+                body += '<form method="get"><label>Zona horaria <select name="zone">'
+                for name_zone in sorted(available_timezones() | {zone.key}):
+                    selected = " selected" if name_zone == zone.key else ""
+                    body += f'<option{selected}>{html.escape(name_zone)}</option>'
+                body += '</select></label><button>Mostrar horarios</button></form><form method="post">'
                 body += "".join("<p>"+html.escape(str(settings.get(k,"")))+"</p>" for k in ("brand","description","host","location"))
                 if settings.get("updated"):
                     body += "<p>Actualizado "+datetime.fromtimestamp(settings["updated"],zone).isoformat()+"</p>"

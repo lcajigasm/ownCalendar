@@ -12,6 +12,8 @@ bin=$(swift build "${args[@]}" --show-bin-path)
 bundle=.build/ownCalendar.app
 mkdir -p "$bundle/Contents/MacOS"
 cp "$bin/OwnCalendar" "$bundle/Contents/MacOS/"
+mkdir -p "$bundle/Contents/Resources"
+cp Automation/OwnCalendar.sdef "$bundle/Contents/Resources/"
 cp Info.plist "$bundle/Contents/"
 codesign --force --sign - --entitlements ownCalendar.entitlements "$bundle"
 codesign --verify --strict "$bundle"

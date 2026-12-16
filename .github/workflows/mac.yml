@@ -17,3 +17,9 @@ jobs:
       - run: xcrun swift-format lint -r --strict Sources
       - run: python3 -m unittest discover -s Services -v
       - run: .build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test
+      - run: sdef .build/ownCalendar.app | grep 'open calendar link'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts && npm run build
+        working-directory: Automation/Raycast

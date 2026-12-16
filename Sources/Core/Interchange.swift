@@ -1,6 +1,7 @@
 import Foundation
 
 public struct ImportPreview {
+  public let suggestedDestination: String
   public let accepted: [Item]
   public let rejected: [Int]
   public let unsupported: Set<String>
@@ -37,6 +38,15 @@ public struct ImportPreview {
     if !buffer.isEmpty { errors.append(number) }
     guard !items.isEmpty else {
       throw Failure("No hay elementos compatibles. Rechazados: \(errors.count)")
+    }
+    let destinations = Set(items.map(\.group))
+    if lines.filter({ $0.hasPrefix("X-OWNCALENDAR-GROUP:") }).count == items.count,
+      destinations.count == 1, let group = destinations.first, !group.isEmpty,
+      group.count <= 200, !group.contains(where: { $0.isNewline })
+    {
+      suggestedDestination = group
+    } else {
+      suggestedDestination = "Importados"
     }
     accepted = items
     rejected = errors

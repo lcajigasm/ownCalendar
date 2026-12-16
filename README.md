@@ -140,3 +140,27 @@ Con la clave en OWNCAL_MAIL_KEY, usa `python3 Services/inbound.py review` para r
 Ejecuta `python3 Services/snapshot.py bookings.sqlite copia.sqlite` y luego `python3 Services/snapshot.py copia.sqlite ensayo.sqlite` en una carpeta privada. Repite con inbound.sqlite usando otros destinos. Las copias incluyen claves, mensajes y trabajos pendientes. Almacénalas cifradas y aplica una política de caducidad. El comando usa la API de respaldo de SQLite, verifica integridad y referencias y rechaza destinos existentes. Solo restaura copias de confianza.
 
 Compara respuestas y entregas pendientes con los trabajadores detenidos. Revisa las revocaciones y los borrados posteriores a la copia, así como entregas que ya se procesaron. Restablece esos cambios antes de habilitar tráfico. En caso de fallo conserva la base original y vuelve a apuntar los procesos a ella. Las pruebas de servicio ensayan esta recuperación con datos sintéticos.
+
+### Automatización
+
+Consulta el [catálogo de teclado, menús, enlaces, AppleScript y Raycast](docs/automatizacion.md).
+
+### Equipos y páginas de reservas
+
+Ejecuta `python3 Services/teams.py create --quota 10` en la carpeta de la base de reservas. Guarda el secreto de propietario en OWNCAL_TEAM. No compartas la base ni concedas acceso de consola a usuarios externos. Esta administración local presupone un operador de confianza. Los administradores que controlan SQLite pueden modificar todas las organizaciones.
+
+Usa los siguientes subcomandos de `python3 Services/teams.py`.
+
+| Acción | Resultado |
+|---|---|
+| `invite editor` o `invite reader` | Genera un identificador y una clave individual para OWNCAL_TEAM |
+| `members` | Muestra los miembros activos al propietario |
+| `save consulta --file pagina.json` | El propietario guarda o reemplaza la plantilla exportada desde Huecos |
+| `list` y `read consulta` | Cualquier miembro consulta las plantillas de su equipo |
+| `publish consulta` | Propietario y editores reciben token público y clave administrativa de la página |
+| `delete consulta` | Retira la plantilla y conserva las páginas publicadas |
+| `remove ID` | Retira al miembro y desactiva sus páginas y claves administrativas |
+
+Cada publicación utiliza una copia de la plantilla. Actualiza la disponibilidad desde el Mac antes de reutilizarla. La cuota cuenta páginas activas, incluidas las caducadas hasta su revocación. Las reservas existentes siguen bloqueando su franja dentro del equipo al retirar el enlace.
+
+En Huecos selecciona los calendarios que bloquean y el calendario destino de las reservas. La página recibe las horas disponibles, nombres de calendarios y datos del perfil. El visitante puede elegir su zona horaria. Con la clave de página en OWNCAL_ADMIN, ejecuta `python3 Services/calendar_export.py > confirmadas.ics` y revisa el resultado en Archivo → Importar ICS. El archivo incluye solo reservas aprobadas y omite los datos de contacto. Reimportarlo actualiza los identificadores existentes. Las cancelaciones posteriores deben retirarse manualmente en el Mac.

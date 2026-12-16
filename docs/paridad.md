@@ -42,7 +42,7 @@ Fuentes del inventario de Mac consultadas para el plan inicial: [BusyCal](https:
 | B37 | Filtros | 07 | Parcial · Guardar búsqueda |
 | B38 | Horas | 07 | Parcial · Comparar suma y ocupación |
 | B39 | Contactos | 09 | Parcial · Personas y grupos → Leer Contactos |
-| B40 | Invitaciones | 09 | Pendiente |
+| B40 | Invitaciones | 09 | Parcial · Revisar un ICS y preparar respuesta EML |
 | B41 | Bloqueos cruzados | 09 | Parcial · Archivo → Reglas de bloqueo |
 | B42 | Disponibilidad | 09 | Parcial · Huecos locales |
 | B43 | Copias | 11 | Parcial · Restaurar JSON |
@@ -55,9 +55,9 @@ Fuentes del inventario de Mac consultadas para el plan inicial: [BusyCal](https:
 | B50 | Pegar tareas | 05 | Parcial · Una por línea |
 | B51 | Enlaces de aplicación | 12 | Pendiente |
 | B52 | Siri | 12 | Pendiente |
-| B53 | AppleScript | 12 | Pendiente |
+| B53 | AppleScript | 12 | Parcial · Diccionario empaquetado para abrir enlaces locales |
 | B54 | MCP | 14 | Parcial · Asistentes locales → Selección de calendarios |
-| B55 | Raycast | 12 | Pendiente |
+| B55 | Raycast | 12 | Parcial · Extensión compilada para buscar, abrir fecha y preparar borrador |
 | B56 | Archivo de eventos | 11 | Parcial · Excluye series |
 | B57 | Archivo de tareas | 11 | Parcial · Solo finalizadas independientes |
 | B58 | Segundo dispositivo | 08 | Pendiente |
@@ -86,8 +86,8 @@ Fuentes del inventario de Mac consultadas para el plan inicial: [BusyCal](https:
 | F22 | Reenvío de mensajes | 14 | Pendiente |
 | F23 | Edición | 03 | Parcial · Solo local |
 | F24 | Adjuntos | 03 | Parcial · Editor → Adjuntos → Exportar copia |
-| F25 | Invitaciones | 09 | Pendiente |
-| F26 | Reserva web | 13 | Parcial · Servicio local |
+| F25 | Invitaciones | 09 | Parcial · Revisar un ICS y preparar respuesta EML |
+| F26 | Reserva web | 13 | Parcial · Plantillas de equipo, horarios por zona y reservas confirmadas en ICS |
 | F27 | Propuestas | 13 | Parcial · Votos y decisión |
 | F28 | Asistencia | 13 | Parcial · Enlaces locales privados |
 | F29 | Webhooks | 14 | Pendiente |

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE dictionary SYSTEM "file://localhost/System/Library/DTDs/sdef.dtd">
+<dictionary title="ownCalendar">
+  <suite name="ownCalendar" code="OcAg" description="Local calendar navigation">
+    <command name="open calendar link" code="OcAgLink" description="Open a day, item, search or draft for review.">
+      <cocoa class="OwnCalendarLinkCommand"/>
+      <direct-parameter type="text" description="A validated owncalendar URL"/>
+      <result type="boolean" description="Whether the link was accepted for opening"/>
+    </command>
+  </suite>
+</dictionary>

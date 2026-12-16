@@ -1,0 +1,19 @@
+import AppKit
+import Core
+
+@objc(OwnCalendarLinkCommand)
+final class CalendarLinkCommand: NSScriptCommand {
+  override func performDefaultImplementation() -> Any? {
+    guard let raw = directParameter as? String, let url = URL(string: raw),
+      url.scheme == "owncalendar", (try? Navigation(url)) != nil
+    else {
+      scriptErrorNumber = -1700
+      scriptErrorString = "Enlace de calendario no admitido"
+      return false
+    }
+    NSWorkspace.shared.open(
+      [url], withApplicationAt: Bundle.main.bundleURL,
+      configuration: NSWorkspace.OpenConfiguration())
+    return true
+  }
+}

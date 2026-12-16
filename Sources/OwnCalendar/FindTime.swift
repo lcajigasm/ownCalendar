@@ -11,6 +11,8 @@ struct FindTime: View {
   @LocalState var selected: Set<Date> = []
   @LocalState var manual = false
   @LocalState var replyTo = ""
+  @LocalState var destination = "Personal"
+  @LocalState var ignored: Set<String> = []
   @LocalState var host = ""
   @LocalState var question = "Observaciones"
   @LocalState var brand = ""
@@ -23,14 +25,16 @@ struct FindTime: View {
   var body: some View {
     let from = Calendar.current.startOfDay(for: day)
     let to = Calendar.current.date(byAdding: .day, value: 7, to: from)!
+    let candidates = state.rows(from.addingTimeInterval(-86400)..<to.addingTimeInterval(172800))
+    let groups = Set(candidates.map(\.group)).sorted()
     let slots = openings(
       in: from..<to,
-      busy: state.rows(from.addingTimeInterval(-86400)..<to.addingTimeInterval(172800)),
+      busy: candidates.filter { !ignored.contains($0.group) },
       minutes: duration, padding: buffer)
     VStack(alignment: .leading, spacing: 12) {
       Text("Buscar hueco").font(.title)
       Text(
-        "7 días · Laborables de 9 a 18 · Todos los calendarios cargados, incluidos los ocultos. No comprueba asistentes externos."
+        "7 días · Laborables de 9 a 18 · Calendarios que bloquean: \(groups.filter{!ignored.contains($0)}.count) de \(groups.count). No comprueba asistentes externos."
       ).foregroundStyle(.secondary)
       DatePicker("Desde", selection: $day, displayedComponents: .date)
       TextField("Título", text: $title)
@@ -50,6 +54,18 @@ struct FindTime: View {
             TextField("Descripción", text: $description)
             TextField("Lugar o vídeo", text: $location)
             if kind == "booking" {
+              TextField("Calendario destino", text: $destination)
+              Menu("Calendarios que bloquean") {
+                ForEach(groups, id: \.self) { group in
+                  Toggle(
+                    group,
+                    isOn: Binding(
+                      get: { !ignored.contains(group) },
+                      set: { enabled in
+                        if enabled { ignored.remove(group) } else { ignored.insert(group) }
+                      }))
+                }
+              }
               TextField("Pregunta", text: $question)
               Toggle("Aprobar manualmente", isOn: $manual)
               TextField("Responder a", text: $replyTo)
@@ -85,6 +101,7 @@ struct FindTime: View {
       Button("Exportar \(chosen.count) opciones para página local…") {
         let payload: [String: Any] = [
           "profile": [
+            "destination": destination, "blocking": groups.filter { !ignored.contains($0) },
             "manual": manual, "replyTo": replyTo, "host": host, "question": question,
             "brand": brand, "location": location, "description": description,
             "zone": TimeZone.current.identifier, "private": privatePage,
@@ -101,7 +118,7 @@ struct FindTime: View {
           state.write(try JSONSerialization.data(withJSONObject: payload), name: "pagina.json")
         } catch { state.error = error.localizedDescription }
       }.disabled(
-        chosen.isEmpty || chosen.count > 90 || title.isEmpty
+        destination.isEmpty || chosen.isEmpty || chosen.count > 90 || title.isEmpty
           || (kind == "rsvp" && chosen.count != 1))
       Button("Cerrar") { dismiss() }.keyboardShortcut(.cancelAction)
     }.padding(24).frame(width: 490, height: 620)

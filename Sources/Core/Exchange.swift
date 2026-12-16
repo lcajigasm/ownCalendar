@@ -253,6 +253,7 @@ public enum Exchange {
               response: response)
           ]
       case "UID": item.uid = decode(v)
+      case "X-OWNCALENDAR-GROUP": item.group = decode(v)
       case "SUMMARY": item.title = decode(v)
       case "DESCRIPTION": item.notes = decode(v)
       case "LOCATION": item.place = decode(v)
