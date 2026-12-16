@@ -55,6 +55,8 @@ python3 Services/booking.py create /ruta/a/pagina.json
 python3 Services/booking.py serve
 ```
 
+![Formulario de reserva con selector de zona horaria](docs/images/booking.png)
+
 Abrir en el mismo Mac el enlace impreso por create. El servidor escucha solo en 127.0.0.1:8765 y usa bookings.sqlite en el directorio actual. Las fechas usan la zona de la página. Añade ?zone=America/New_York al enlace para elegir otra. Las reservas exportadas caducan tras una hora. En páginas privadas usa python3 Services/booking.py invite ADMIN para generar un enlace por participante. Conservar en privado el código de administración. La persona invitada guarda su enlace de modificación y puede indicar cero plazas para cancelar. Solo el administrador puede exportar la lista de asistentes. Desde otra terminal, en el mismo directorio, se pueden ejecutar estas operaciones sustituyendo ADMIN por el código.
 
 ```sh
@@ -188,6 +190,24 @@ Usa los siguientes subcomandos de `python3 Services/teams.py`.
 | `publish consulta` | Propietario y editores reciben token público y clave administrativa de la página |
 | `delete consulta` | Retira la plantilla y conserva las páginas publicadas |
 | `remove ID` | Retira al miembro y desactiva sus páginas y claves administrativas |
+
+Guarda secret y recovery por separado al crear una cuenta. OWNCAL_TEAM admite la clave principal o una sesión de una hora generada con login. logout cierra esa sesión. logout-all y reset-recovery requieren la clave principal. Para recuperar el acceso, usa recovery en OWNCAL_TEAM y ejecuta recover. Se renuevan ambas claves y se anulan las sesiones.
+
+export genera JSON con las páginas y respuestas propias. El propietario obtiene las de todo el equipo. Con la clave principal, erase ID borra la cuenta y sus páginas. Para el propietario, ID es el valor team de login y se borra toda la organización. Para los demás es member. Guarda el archivo en una ubicación protegida antes de borrar.
+
+La API local acepta las mismas acciones de cuenta por POST con JSON y Authorization Bearer. Para erase incluye confirm. Para leer o publicar una plantilla usa read o publish con name.
+
+```sh
+python3 Services/teams.py login
+curl -H "Authorization: Bearer $OWNCAL_TEAM" -H "Content-Type: application/json" \
+  -d '{"action":"list"}' http://127.0.0.1:8765/api/account
+```
+
+Con OWNCAL_ADMIN, el trabajador actualiza confirmadas.ics en una subcarpeta privada cada minuto. El archivo refleja altas y cancelaciones. Usa --interval 0 para una sola pasada y --outbox para extraer borradores EML pendientes sin enviarlos. Los archivos ya exportados se gestionan por separado.
+
+```sh
+python3 Services/worker.py ./reservas --interval 60 --outbox
+```
 
 Cada publicación utiliza una copia de la plantilla. Actualiza la disponibilidad desde el Mac antes de reutilizarla. La cuota cuenta páginas activas, incluidas las caducadas hasta su revocación. Las reservas existentes siguen bloqueando su franja dentro del equipo al retirar el enlace.
 

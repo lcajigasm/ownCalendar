@@ -46,4 +46,6 @@ Eliminar una cita agrega un registro de borrado y conserva sus versiones anterio
 
 ## Disponibilidad de recursos
 
+El servicio de reservas recibe las plantillas, los horarios, los nombres y los datos de contacto y respuestas que se introducen. Guarda resúmenes de claves de cuenta y sesiones. Los enlaces de gestión, las copias y las exportaciones contienen datos sensibles. El borrado en la base activa deja intactas las copias externas, los correos ya extraídos y los recursos compartidos.
+
 Publicar ocupación transmite intervalos de tiempo, cobertura, vigencia y revisión. Omite títulos, notas, ubicaciones y nombres. El gestor del servidor puede asociar intervalos con páginas y reservas. La clave del recurso permite consultar horas y estado de reservas y reemplazar los bloqueos externos. Revocar elimina los intervalos publicados y conserva el historial de reservas. La interfaz del Mac pide la clave en cada sesión de publicación.
