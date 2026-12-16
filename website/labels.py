@@ -3,6 +3,21 @@ GROUPS = {'basics':['start','calendar','migration','sources','meetings'],
           'services':['sync','booking','automation','extensions'],
           'reference':['shortcuts','privacy','development','performance','coverage','plan']}
 TEXT = """
+shot_week|Semana con citas de ejemplo|Sample week|Semaine d’exemple|Beispielwoche|Settimana di esempio
+shot_month|Calendarios por color en la vista mensual|Color-coded calendars in month view|Calendriers en couleur dans la vue mensuelle|Farbcodierte Kalender in der Monatsansicht|Calendari a colori nella vista mensile
+shot_agenda|Lista de citas|Agenda list|Liste des rendez-vous|Terminliste|Elenco degli appuntamenti
+shot_day|Horario del día|Day schedule|Planning de la journée|Tagesplan|Programma giornaliero
+shot_year|Resumen anual|Year overview|Vue annuelle|Jahresübersicht|Panoramica annuale
+shot_editor|Editor de citas|Event editor|Éditeur d’événements|Termineditor|Editor di eventi
+shot_availability|Búsqueda de huecos para reservas|Available booking slots|Créneaux disponibles pour les réservations|Freie Buchungszeiten|Orari disponibili per le prenotazioni
+shot_feeds|Suscripciones ICS de lectura|Read-only ICS subscriptions|Abonnements ICS en lecture seule|Schreibgeschützte ICS-Abonnements|Abbonamenti ICS in sola lettura
+shot_migration|Revisión de coincidencias al importar ICS|Reviewing matches before importing ICS|Vérification des correspondances avant import ICS|Treffer vor dem ICS-Import prüfen|Controllo delle corrispondenze prima di importare ICS
+shot_permissions|Permisos de Siri, Atajos y Spotlight|Siri, Shortcuts and Spotlight permissions|Autorisations de Siri, Raccourcis et Spotlight|Zugriff für Siri, Kurzbefehle und Spotlight|Permessi di Siri, Comandi Rapidi e Spotlight
+shot_rules|Reglas de ubicación y etiquetado|Location and tagging rules|Règles de localisation et de marquage|Standort- und Tagging-Regeln|Regole per posizione e tag
+shot_sync|Conexión al servidor propio|Connecting to a self-hosted server|Connexion à un serveur personnel|Verbindung zum eigenen Server|Connessione al proprio server
+shot_appearance|Ajustes de visualización|Display settings|Réglages d’affichage|Anzeigeeinstellungen|Impostazioni di visualizzazione
+shot_report|Informe de tiempo por calendario|Time report by calendar|Temps par calendrier|Zeitbericht nach Kalender|Tempo per calendario
+shot_enlarge|Ampliar captura|Enlarge screenshot in Spanish|Agrandir la capture en espagnol|Spanischen Screenshot vergrößern|Ingrandisci schermata in spagnolo
 docs|Documentación|Documentation|Documentation|Dokumentation|Documentazione
 home|Inicio|Home|Accueil|Startseite|Home
 search|Buscar en la documentación|Search documentation|Rechercher dans la documentation|Dokumentation durchsuchen|Cerca nella documentazione

@@ -24,6 +24,7 @@ for lang in LANGS:
                 assert u.scheme=='https',link
                 continue
             links.append((path,u))
+        assert page.select_one('figure.screenshot a img[alt]'),path
         if name=='home':
             continue
         def content(s,sel):

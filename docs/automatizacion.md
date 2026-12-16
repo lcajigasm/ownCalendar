@@ -2,6 +2,8 @@
 
 ## Teclado
 
+![Semana con citas de ejemplo](images/week.png)
+
 | Combinación | Acción |
 |---|---|
 | ⌘← y ⌘→ | Periodo anterior y siguiente |

@@ -1,5 +1,7 @@
 # Matriz funcional de ownCalendar 0.1
 
+![Resumen anual](images/year.png)
+
 Fuentes del inventario de Mac consultadas para el plan inicial: [BusyCal](https://www.busymac.com/docs/busycal/70585-getting-started-with-busycal-for-mac/) y [Fantastical](https://flexibits.com/fantastical/help). Las filas identifican capítulos por su posición en el índice. La versión instalada y el plan de cada competidor quedan sin contrastar. «Parcial» identifica un subconjunto implementado. Las pruebas comparativas con ambas aplicaciones siguen abiertas.
 
 | Ref. | Área | Fase | Estado y recorrido disponible |

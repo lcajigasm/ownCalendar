@@ -2,7 +2,7 @@ name: Documentation
 on:
   push:
     branches: [main]
-    paths: ['README.md', 'TODO.md', 'docs/**', 'website/**', '.github/workflows/pages.yml']
+    paths: ['README.md', 'GUIDE.es.md', 'TODO.md', 'docs/**', 'website/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read

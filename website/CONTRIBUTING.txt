@@ -8,10 +8,16 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory .build/site
 Para el recorrido opcional en Chrome instala playwright en el mismo entorno y ejecuta python3 website/browser.py.
 La portada está en /es/. Se genera una ruta por capítulo y por idioma. El buscador lee el archivo search.json del idioma activo.
 
-El README, TODO y los cuatro archivos de docs son la fuente española. Revisa GUIDE en content.py si cambia el orden de las secciones del README. Cada segmento traducible de texto del HTML se usa como clave de i18n/*.json. Mantén sincronizados los cuatro diccionarios y las etiquetas de labels.py. El generador falla si falta un segmento. Los cambios de estado de las casillas se toman siempre de TODO.md.
+El GUIDE.es.md, TODO y los cuatro archivos de docs son la fuente española. Revisa GUIDE en content.py si cambia el orden de las secciones del GUIDE.es.md. Cada segmento traducible de texto del HTML se usa como clave de i18n/*.json. Mantén sincronizados los cuatro diccionarios y las etiquetas de labels.py. El generador falla si falta un segmento. Los cambios de estado de las casillas se toman siempre de TODO.md.
 
 Las traducciones se prepararon con ayuda de los modelos locales de Argos Translate y OPUS-MT de Jörg Tiedemann y Santhosh Thottingal y revisiones manuales. Los modelos no se distribuyen en el sitio.
 https://github.com/argosopentech/argos-translate
 https://github.com/Helsinki-NLP/Opus-MT
 
 GitHub Actions publica únicamente .build/site al cambiar el contenido en main. No subas la carpeta .build del proyecto como artefacto.
+
+Capturas de la app en una sesión gráfica de macOS
+
+swift run OwnCalendar --smoke-test --screenshots -AppleLocale es_ES -AppleLanguages '(es)'
+
+El ejecutable Debug de SwiftPM imprime la carpeta temporal con las capturas PNG de la agenda de demostración. Revisa las imágenes antes de copiarlas a docs/images/. Usa una imagen por párrafo en Markdown y añade una fila shot_ con el nombre del archivo sin extensión en labels.py. El sitio reutiliza las imágenes en los cinco idiomas y traduce las descripciones.

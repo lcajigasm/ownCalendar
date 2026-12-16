@@ -15,7 +15,7 @@ FILES = {'shortcuts':'automatizacion','privacy':'privacidad','performance':'rend
          'coverage':'paridad','plan':'TODO'}
 
 def chunks():
-    text = (ROOT / 'README.md').read_text()
+    text = (ROOT / 'GUIDE.es.md').read_text()
     text = re.sub(r'(?m)^\[Documentación web\].*$', '', text)
     return re.split(r'(?m)(?=^#{2,3} )', text)
 

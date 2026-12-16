@@ -30,6 +30,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(OUT))) as s
         for lang in LANGS:
             for name in ROUTES:
                 page.goto(f'{base}/{lang}/{href(name)}')
+                for img in page.locator('figure.screenshot img').all():
+                    img.evaluate("img => { img.loading = 'eager'; return img.decode() }")
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),(width,lang,name)
         page.goto(base+'/es/start.html#part-2')
         page.select_option('#lang','it')

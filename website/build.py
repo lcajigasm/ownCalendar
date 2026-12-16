@@ -1,4 +1,5 @@
 """Generate self-contained GitHub Pages documentation in all supported languages."""
+from bs4 import BeautifulSoup
 from copy import deepcopy
 from html import escape
 from pathlib import Path
@@ -12,9 +13,9 @@ HERE = Path(__file__).parent
 OUT = ROOT / '.build' / 'site'
 REPO = 'https://github.com/lcajigasm/ownCalendar'
 ROUTES = ['home'] + [name for section in GROUPS.values() for name in section]
-LINKS = {'README.md':'start.html', 'ownCalendar.xcodeproj':REPO+'/tree/main/ownCalendar.xcodeproj',
-         '../README.md#entrada-de-correos-reenviados':'automation.html#part-4',
-         'README.md#Migración-desde-Calendario-BusyCal-o-Fantastical':'migration.html#part-1',
+LINKS = {'GUIDE.es.md':'start.html', 'ownCalendar.xcodeproj':REPO+'/tree/main/ownCalendar.xcodeproj',
+         '../GUIDE.es.md#entrada-de-correos-reenviados':'automation.html#part-4',
+         'GUIDE.es.md#Migración-desde-Calendario-BusyCal-o-Fantastical':'migration.html#part-1',
          'TODO.md':'plan.html', **{'docs/'+file+'.md':name+'.html' for name,file in FILES.items()}}
 def href(route):
     return 'index.html' if route == 'home' else route+'.html'
@@ -49,6 +50,12 @@ def nav(name,t):
         return f'<a href="{href(key)}"{current}>{icon(key)}<span>{t[key]}</span></a>'
     return link('home')+''.join(f'<h3>{t[g]}</h3>'+''.join(map(link,items)) for g,items in GROUPS.items())
 
+def screenshot(key,t):
+    src = f"../images/{key}.png"
+    caption = escape(t['shot_'+key])
+    return f"""<figure class="screenshot"><a href="{src}"><img loading="lazy" src="{src}" alt="{caption}">
+      <span>{caption} · {t['shot_enlarge']}</span></a></figure>"""
+
 def welcome(t):
     cards = ''.join(f"""<a class="card {key}" href="{href(key)}">
         <span class="icon">{icon(key)}</span><div><h3>{t[key]} {icon('arrow')}</h3>
@@ -58,9 +65,12 @@ def welcome(t):
       <h1>{t['welcome']}<br>ownCalendar</h1>
       <p>{t['intro']}</p><a class="primary" href="start.html">{t['begin']}{icon('arrow')}</a></div>
       <img src="../assets/cover.svg" alt="" width="430" height="330"></section>
-      <h2 class="explore">{t['explore']}</h2><section class="cards">{cards}</section>"""
+      <h2 class="explore">{t['explore']}</h2><section class="cards">{cards}</section>{screenshot("week",t)}"""
 
 def chapter(name,t,soup,search):
+    for image in soup.select('p > img'):
+        key = Path(image['src']).stem
+        image.parent.replace_with(BeautifulSoup(screenshot(key,t),'html.parser').figure)
     position=ROUTES.index(name)
     section=next(k for k in GROUPS if name in GROUPS[k])
     toc=''
@@ -119,6 +129,7 @@ def frame(lang,name,t,body):
 </body></html>"""
 
 def build():
+    shutil.copytree(ROOT/'docs/images',OUT/'images',dirs_exist_ok=True)
     source=pages()
     assert set(ROUTES[1:])==set(source)
     shutil.copytree(HERE/'assets',OUT/'assets',dirs_exist_ok=True)
