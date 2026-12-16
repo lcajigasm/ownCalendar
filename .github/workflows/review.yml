@@ -1,0 +1,29 @@
+name: Monthly manual review and recovery drills
+on:
+  schedule:
+    - cron: '45 8 1 * *'
+  workflow_dispatch:
+  pull_request:
+    paths: ['docs/paridad.md', 'docs/manuals.json', 'scripts/check_parity.py', '.github/workflows/review.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r website/requirements.txt
+      - run: python -m scripts.check_parity --offline
+      - if: github.event_name != 'pull_request'
+        run: python -m scripts.check_parity
+  recover:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/build.sh
+      - run: python3 -m unittest discover -s Services -p 'test_snapshot.py' -v
+      - run: python3 -m unittest discover -s Services -p 'test_accounts.py' -v

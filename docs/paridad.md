@@ -2,112 +2,112 @@
 
 ![Resumen anual](images/year.png)
 
-Fuentes del inventario de Mac consultadas para el plan inicial: [BusyCal](https://www.busymac.com/docs/busycal/70585-getting-started-with-busycal-for-mac/) y [Fantastical](https://flexibits.com/fantastical/help). Las filas identifican capítulos por su posición en el índice. La versión instalada y el plan de cada competidor quedan sin contrastar. «Parcial» identifica un subconjunto implementado. Las pruebas comparativas con ambas aplicaciones siguen abiertas.
+Fuentes del inventario de Mac consultadas para el plan inicial: [BusyCal](https://www.busymac.com/docs/busycal/70585-getting-started-with-busycal-for-mac/) y [Fantastical](https://flexibits.com/fantastical/help). Las referencias B enlazan a BusyCal y las F a Fantastical. Revisión documental del 16 de diciembre de 2026. BusyCal instalado 2026.4.8 (202640802). Versión de Fantastical y planes de ambos sin verificar. Los resultados parciales describen ownCalendar. No se han completado los recorridos con cuentas de prueba de ambos productos.
 
-| Ref. | Área | Fase | Estado y recorrido disponible |
-|---|---|---|---|
-| B02 | Primer inicio | 04 | Parcial · Elegir local, importar o conectar |
-| B03 | Ventana | 03 | Parcial · Dos ventanas con selección, filtro y vista independientes |
-| B04 | Día | 03 | Parcial · Cuadrícula por horas y duración por arrastre |
-| B05 | Semana | 03 | Parcial · Horas, carril de día completo y solapamientos |
-| B06 | Mes | 03 | Parcial · Arrastrar una cita local |
-| B07 | Año | 07 | Parcial · Seleccionar día según densidad |
-| B08 | Lista | 07 | Parcial · Tabla mensual y agenda continua por semanas |
-| B09 | Panel de calendarios | 03 | Parcial · Ocultar y aislar por nombre |
-| B10 | Tipos de cita | 03 | Parcial · Evento o tarea |
-| B11 | Tareas | 05 | Parcial · Panel de pendientes y vencidas |
-| B12 | Subtareas | 05 | Parcial · Panel de tareas → Subtarea |
-| B13 | Inspector | 03 | Parcial · Seleccionar, acoplar y desacoplar |
-| B14 | Lenguaje natural | 05 | Parcial · Captura ES y EN |
-| B15 | Sugerencias | 05 | Parcial · Guardar plantilla |
-| B16 | Selector de fecha | 03 | Parcial · Minicalendario y selector de fecha y hora con ⌘J |
-| B17 | Series | 02 | Parcial · Mover una aparición |
-| B18 | Etiquetas | 07 | Parcial · Informe agrupado |
-| B19 | Gráficos | 03 | Parcial · Editor → Presentación → Gráfico |
-| B20 | Cumpleaños | 10 | Parcial · Personas y grupos → Leer Contactos → añadir fecha con aviso y edad opcionales |
-| B21 | Festivos | 10 | Parcial · Suscripciones → Calendarios de interés → región. Panel con cobertura de fechas |
-| B22 | Suscripciones | 08 | Parcial · Abrir Suscripciones ICS |
-| B23 | Meteorología | 10 | Parcial · Editor → Mapa, viaje y tiempo → Consultar previsión |
-| B24 | Viajes | 10 | Parcial · Mapa → Calcular viaje, actualización opcional, margen y bloque en Agenda. Pendiente comprobar tráfico real |
-| B25 | Localización | 10 | Parcial · Abrir Mapas |
-| B26 | Alarmas | 06 | Parcial · Alerta relativa |
-| B27 | Silencio | 06 | Parcial · Avisos y descanso → Silenciar |
-| B28 | Edición directa | 03 | Parcial · Arrastrar |
-| B29 | Barra de menús | 06 | Parcial · Filtrar próximos siete días |
-| B30 | Ajustes | 07 | Parcial · Ajustes de miniagenda y de vista |
-| B31 | Formato regional | 07 | Parcial · Formato del sistema |
-| B32 | Zonas | 02 | Parcial · Salida y llegada |
-| B33 | Widgets | 12 | Parcial · Cinco variantes compiladas, pendiente App Group real |
-| B34 | Impresión | 11 | Parcial · Lista e informe |
-| B35 | Buscar | 07 | Parcial · Términos en periodo visible |
-| B36 | Reemplazar | 07 | Parcial · Archivo → Reemplazar en resultados |
-| B37 | Filtros | 07 | Parcial · Guardar búsqueda |
-| B38 | Horas | 07 | Parcial · Comparar suma y ocupación |
-| B39 | Contactos | 09 | Parcial · Personas y grupos → Leer Contactos → Historial y enlace a BusyContacts |
-| B40 | Invitaciones | 09 | Parcial · Revisar ICS, responder por EML y abrir correo para convocar, actualizar o cancelar |
-| B41 | Bloqueos cruzados | 09 | Parcial · Archivo → Reglas de bloqueo |
-| B42 | Disponibilidad | 09 | Parcial · Huecos locales |
-| B43 | Copias | 11 | Parcial · Restaurar JSON |
-| B44 | Unificación visual | 07 | Parcial · Vista y aspecto → Combinar coincidencias |
-| B45 | Etiquetado automático | 07 | Parcial · Simular filtro y aplicar al guardar |
-| B46 | Compartición | 09 | Pendiente |
-| B47 | Intercambio | 11 | Parcial · ICS y CSV |
-| B48 | Restablecimiento | 11 | Pendiente |
-| B49 | Teclado | 12 | Parcial · Hoy y navegación |
-| B50 | Pegar tareas | 05 | Parcial · Una por línea |
-| B51 | Enlaces de aplicación | 12 | Parcial · Enlaces locales e importación ICS con revisión |
-| B52 | Siri | 12 | Parcial · Seis acciones registradas, falta prueba por voz |
-| B53 | AppleScript | 12 | Parcial · Diccionario empaquetado para abrir enlaces locales |
-| B54 | MCP | 14 | Parcial · Asistentes locales → Selección de calendarios |
-| B55 | Raycast | 12 | Parcial · Extensión compilada para buscar, abrir fecha y preparar borrador |
-| B56 | Archivo de eventos | 11 | Parcial · Excluye series |
-| B57 | Archivo de tareas | 11 | Parcial · Solo finalizadas independientes |
-| B58 | Segundo dispositivo | 08 | Parcial · Sincronización directa con dos sesiones Swift en un Mac. Pendiente otro dispositivo |
-| B59 | Trasladar suscripciones | 08 | Pendiente |
-| B60 | Recordatorios | 04 | Parcial · Lectura de tareas con fecha |
-| B61 | Calendario del sistema | 04 | Parcial · EventKit |
-| B62 | iCloud | 08 | Pendiente directo |
-| B63 | Google | 08 | Pendiente directo |
-| B64 | Microsoft Graph | 08 | Pendiente |
-| B65 | Exchange | 08 | Pendiente directo |
-| B66 | CalDAV | 08 | Pendiente directo |
-| B67 | Todoist | 08 | Pendiente |
-| B68 | Fruux | 08 | Pendiente |
-| B69 | Zoom | 10 | Pendiente creación |
-| B70 | Cuentas de videollamadas | 10 | Pendiente |
-| B71 | Red local | 08 | Pendiente |
-| B72 | Metadatos de tareas | 08 | Pendiente |
-| B73 | Interoperabilidad 2Do | 08 | Pendiente |
-| F15 | Bienvenida | 04 | Parcial · Asistente |
-| F16 | Configuración inicial | 04 | Parcial · Modo local |
-| F17 | Clave de cuenta | 13 | Pendiente |
-| F18 | Atajo global | 06 | Parcial · Ajustes → Abrir miniagenda |
-| F19 | Vistas | 03 | Parcial · Incluye trimestre |
-| F20 | Conjuntos | 07 | Parcial · Guardar vista, destinos y atajo, activar por ubicación |
-| F21 | Alta | 05 | Parcial · Texto y formulario |
-| F22 | Reenvío de mensajes | 14 | Pendiente |
-| F23 | Edición | 03 | Parcial · Solo local |
-| F24 | Adjuntos | 03 | Parcial · Editor → Adjuntos → Exportar copia |
-| F25 | Invitaciones | 09 | Parcial · Revisar ICS, responder por EML y abrir correo para convocar, actualizar o cancelar |
-| F26 | Reserva web | 13 | Parcial · Plantillas de equipo, horarios por zona y reservas confirmadas en ICS |
-| F27 | Propuestas | 13 | Parcial · Votos y decisión |
-| F28 | Asistencia | 13 | Parcial · Enlaces locales privados |
-| F29 | Webhooks | 14 | Pendiente |
-| F30 | Conector remoto | 14 | Pendiente |
-| F31 | Asistente local | 14 | Parcial · Asistentes locales → Crear permiso |
-| F32 | Zapier | 14 | Pendiente |
-| F33 | Notificaciones | 06 | Parcial · Probar autorización real |
-| F34 | Salida | 10 | Parcial · Margen manual |
-| F35 | Conferencias | 10 | Parcial · Abrir URL |
-| F36 | Zoom | 10 | Pendiente integración nativa |
-| F37 | Webex | 10 | Pendiente integración nativa |
-| F38 | Teams | 10 | Pendiente integración nativa |
-| F39 | Preferencias | 07 | Parcial · Archivo → Vista y aspecto |
-| F40 | Reflejo | 09 | Pendiente |
-| F41 | Concentración | 12 | Pendiente |
-| F42 | Extensiones | 12 | Parcial · Compartir y widgets compilados, falta validar App Group |
-| F43 | Notas rápidas | 12 | Parcial · Enlazar la cita local seleccionada |
-| F44 | Imprimir | 11 | Parcial · Lista |
-| F45 | Atajos del sistema | 12 | Parcial · Consulta y búsqueda ejecutadas con datos temporales |
-| F46 | Teclado | 12 | Parcial · Navegación |
-| F47 | Integraciones externas | 12 | Parcial · Mapas y enlaces |
+| Ref. | Entorno | Área | Fase | Estado y recorrido disponible |
+|---|---|---|---|---|
+| [B02](https://www.busymac.com/docs/busycal/70585-getting-started-with-busycal-for-mac) | Mac | Primer inicio | 04 | Parcial · Elegir local, importar o conectar |
+| [B03](https://www.busymac.com/docs/busycal/70586-the-busycal-window) | Mac | Ventana | 03 | Parcial · Dos ventanas con selección, filtro y vista independientes |
+| [B04](https://www.busymac.com/docs/busycal/70587-day-view) | Mac | Día | 03 | Parcial · Cuadrícula por horas y duración por arrastre |
+| [B05](https://www.busymac.com/docs/busycal/70588-week-view) | Mac | Semana | 03 | Parcial · Horas, carril de día completo y solapamientos |
+| [B06](https://www.busymac.com/docs/busycal/70589-month-view) | Mac | Mes | 03 | Parcial · Arrastrar una cita local |
+| [B07](https://www.busymac.com/docs/busycal/70590-year-view) | Mac | Año | 07 | Parcial · Seleccionar día según densidad |
+| [B08](https://www.busymac.com/docs/busycal/70591-list-view) | Mac | Lista | 07 | Parcial · Tabla mensual y agenda continua por semanas |
+| [B09](https://www.busymac.com/docs/busycal/70592-calendar-list) | Mac | Panel de calendarios | 03 | Parcial · Ocultar y aislar por nombre |
+| [B10](https://www.busymac.com/docs/busycal/70593-event-types) | Mac | Tipos de cita | 03 | Parcial · Evento o tarea |
+| [B11](https://www.busymac.com/docs/busycal/70594-tasks) | Mac | Tareas | 05 | Parcial · Panel de pendientes y vencidas |
+| [B12](https://www.busymac.com/docs/busycal/sub-tasks) | Mac | Subtareas | 05 | Parcial · Panel de tareas → Subtarea |
+| [B13](https://www.busymac.com/docs/busycal/70595-info-panel) | Mac | Inspector | 03 | Parcial · Seleccionar, acoplar y desacoplar |
+| [B14](https://www.busymac.com/docs/busycal/70605-quick-entry) | Mac | Lenguaje natural | 05 | Parcial · Captura ES y EN |
+| [B15](https://www.busymac.com/docs/busycal/event-suggestions) | Mac | Sugerencias | 05 | Parcial · Guardar plantilla |
+| [B16](https://www.busymac.com/docs/busycal/date-picker) | Mac | Selector de fecha | 03 | Parcial · Minicalendario y selector de fecha y hora con ⌘J |
+| [B17](https://www.busymac.com/docs/busycal/70596-repeating-events) | Mac | Series | 02 | Parcial · Mover una aparición |
+| [B18](https://www.busymac.com/docs/busycal/70597-tags) | Mac | Etiquetas | 07 | Parcial · Informe agrupado |
+| [B19](https://www.busymac.com/docs/busycal/70598-graphics) | Mac | Gráficos | 03 | Parcial · Editor → Presentación → Gráfico |
+| [B20](https://www.busymac.com/docs/busycal/70599-birthdays-and-anniversaries) | Mac | Cumpleaños | 10 | Parcial · Personas y grupos → Leer Contactos → añadir fecha con aviso y edad opcionales |
+| [B21](https://www.busymac.com/docs/busycal/70600-holidays) | Mac | Festivos | 10 | Parcial · Suscripciones → Calendarios de interés → región. Panel con cobertura de fechas |
+| [B22](https://www.busymac.com/docs/busycal/70601-subscribing-to-public-calendars) | Mac | Suscripciones | 08 | Parcial · Abrir Suscripciones ICS |
+| [B23](https://www.busymac.com/docs/busycal/70602-weather) | Mac | Meteorología | 10 | Parcial · Editor → Mapa, viaje y tiempo → Consultar previsión |
+| [B24](https://www.busymac.com/docs/busycal/70603-locations-maps-travel-time) | Mac | Viajes | 10 | Parcial · Mapa → Calcular viaje, actualización opcional, margen y bloque en Agenda. Pendiente comprobar tráfico real |
+| [B25](https://www.busymac.com/docs/busycal/event-map-view) | Mac | Localización | 10 | Parcial · Abrir Mapas |
+| [B26](https://www.busymac.com/docs/busycal/70604-alarms) | Mac | Alarmas | 06 | Parcial · Alerta relativa |
+| [B27](https://www.busymac.com/docs/busycal/116037-do-not-disturb) | Mac | Silencio | 06 | Parcial · Avisos y descanso → Silenciar |
+| [B28](https://www.busymac.com/docs/busycal/142890-quick-edits) | Mac | Edición directa | 03 | Parcial · Arrastrar |
+| [B29](https://www.busymac.com/docs/busycal/70606-busycal-menu) | Mac | Barra de menús | 06 | Parcial · Filtrar próximos siete días |
+| [B30](https://www.busymac.com/docs/busycal/70607-preferences) | Mac | Ajustes | 07 | Parcial · Ajustes de miniagenda y de vista |
+| [B31](https://www.busymac.com/docs/busycal/70608-date-and-time-format) | Mac | Formato regional | 07 | Parcial · Formato del sistema |
+| [B32](https://www.busymac.com/docs/busycal/70609-time-zones) | Mac | Zonas | 02 | Parcial · Salida y llegada |
+| [B33](https://www.busymac.com/docs/busycal/145200-widgets) | Extensión | Widgets | 12 | Parcial · Cinco variantes compiladas, pendiente App Group real |
+| [B34](https://www.busymac.com/docs/busycal/70610-printing) | Mac | Impresión | 11 | Parcial · Lista e informe |
+| [B35](https://www.busymac.com/docs/busycal/70611-searching-finding-and-filtering-events) | Mac | Buscar | 07 | Parcial · Términos en periodo visible |
+| [B36](https://www.busymac.com/docs/busycal/find-and-replace) | Mac | Reemplazar | 07 | Parcial · Archivo → Reemplazar en resultados |
+| [B37](https://www.busymac.com/docs/busycal/70612-smart-filters) | Mac | Filtros | 07 | Parcial · Guardar búsqueda |
+| [B38](https://www.busymac.com/docs/busycal/70613-time-tracking) | Mac | Horas | 07 | Parcial · Comparar suma y ocupación |
+| [B39](https://www.busymac.com/docs/busycal/70614-contacts) | Mac | Contactos | 09 | Parcial · Personas y grupos → Leer Contactos → Historial y enlace a BusyContacts |
+| [B40](https://www.busymac.com/docs/busycal/70615-meetings-and-invitations) | Mac | Invitaciones | 09 | Parcial · Revisar ICS, responder por EML y abrir correo para convocar, actualizar o cancelar |
+| [B41](https://www.busymac.com/docs/busycal/142884-cross-calendar-blocking-events) | Mac | Bloqueos cruzados | 09 | Parcial · Archivo → Reglas de bloqueo |
+| [B42](https://www.busymac.com/docs/busycal/70616-free-busy-availability-viewer) | Mac | Disponibilidad | 09 | Parcial · Huecos locales |
+| [B43](https://www.busymac.com/docs/busycal/70617-backing-up-and-restoring) | Mac | Copias | 11 | Parcial · Restaurar JSON |
+| [B44](https://www.busymac.com/docs/busycal/133794-combine-identical-events) | Mac | Unificación visual | 07 | Parcial · Vista y aspecto → Combinar coincidencias |
+| [B45](https://www.busymac.com/docs/busycal/130480-automatic-tagging) | Mac | Etiquetado automático | 07 | Parcial · Simular filtro y aplicar al guardar |
+| [B46](https://www.busymac.com/docs/busycal/77661-sharing-calendars) | Sincronización | Compartición | 09 | Pendiente |
+| [B47](https://www.busymac.com/docs/busycal/70618-exporting-importing-and-merging-calendars) | Mac | Intercambio | 11 | Parcial · ICS y CSV |
+| [B48](https://www.busymac.com/docs/busycal/70619-resetting-busycal) | Mac | Restablecimiento | 11 | Parcial · Archivo → Mantenimiento → Restablecer ajustes |
+| [B49](https://www.busymac.com/docs/busycal/70620-keyboard-shortcuts) | Mac | Teclado | 12 | Parcial · Hoy y navegación |
+| [B50](https://www.busymac.com/docs/busycal/135995-paste-as-task) | Mac | Pegar tareas | 05 | Parcial · Una por línea |
+| [B51](https://www.busymac.com/docs/busycal/70621-url-handler) | Mac | Enlaces de aplicación | 12 | Parcial · Enlaces locales e importación ICS con revisión |
+| [B52](https://www.busymac.com/docs/busycal/siri-and-shortcuts) | Extensión | Siri | 12 | Parcial · Seis acciones registradas, falta prueba por voz |
+| [B53](https://www.busymac.com/docs/busycal/70624-applescript) | Mac | AppleScript | 12 | Parcial · Diccionario empaquetado para abrir enlaces locales |
+| [B54](https://www.busymac.com/docs/busycal/70624-mcp) | Mac | MCP | 14 | Parcial · Asistentes locales → Selección de calendarios |
+| [B55](https://www.busymac.com/docs/busycal/70624-raycast) | Extensión | Raycast | 12 | Parcial · Extensión compilada para buscar, abrir fecha y preparar borrador |
+| [B56](https://www.busymac.com/docs/busycal/70622-archiving-old-events) | Mac | Archivo de eventos | 11 | Parcial · Excluye series |
+| [B57](https://www.busymac.com/docs/busycal/archiving-old-tasks) | Mac | Archivo de tareas | 11 | Parcial · Solo finalizadas independientes |
+| [B58](https://www.busymac.com/docs/busycal/70623-syncing-busycal-with-an-ios-device) | Sincronización | Segundo dispositivo | 08 | Parcial · Sincronización directa con dos sesiones Swift en un Mac. Pendiente otro dispositivo |
+| [B59](https://www.busymac.com/docs/busycal/70629-syncing-calendar-subscriptions-with-an-ios-device) | Sincronización | Trasladar suscripciones | 08 | Pendiente |
+| [B60](https://www.busymac.com/docs/busycal/114450-using-busycal-with-reminders) | Mac | Recordatorios | 04 | Parcial · Lectura de tareas con fecha |
+| [B61](https://www.busymac.com/docs/busycal/140077-using-busycal-with-apple-calendar) | Mac | Calendario del sistema | 04 | Parcial · EventKit |
+| [B62](https://www.busymac.com/docs/busycal/70630-using-busycal-with-icloud) | Sincronización | iCloud | 08 | Pendiente directo |
+| [B63](https://www.busymac.com/docs/busycal/70636-using-busycal-with-google) | Sincronización | Google | 08 | Pendiente directo |
+| [B64](https://www.busymac.com/docs/busycal/140983-using-busycal-with-office-365-microsoft-graph) | Sincronización | Microsoft Graph | 08 | Pendiente |
+| [B65](https://www.busymac.com/docs/busycal/70642-using-busycal-with-exchange-office-365) | Sincronización | Exchange | 08 | Pendiente directo |
+| [B66](https://www.busymac.com/docs/busycal/70647-using-busycal-with-caldav) | Sincronización | CalDAV | 08 | Pendiente directo |
+| [B67](https://www.busymac.com/docs/busycal/128557-using-busycal-with-todoist) | Sincronización | Todoist | 08 | Pendiente |
+| [B68](https://www.busymac.com/docs/busycal/70651-using-busycal-with-fruux) | Sincronización | Fruux | 08 | Pendiente |
+| [B69](https://www.busymac.com/docs/busycal/119897-using-busycal-with-zoom) | Mac | Zoom | 10 | Pendiente creación |
+| [B70](https://www.busymac.com/docs/busycal/meeting-accounts) | Mac | Cuentas de videollamadas | 10 | Pendiente |
+| [B71](https://www.busymac.com/docs/busycal/70655-using-busycal-on-a-lan) | Sincronización | Red local | 08 | Pendiente |
+| [B72](https://www.busymac.com/docs/busycal/144591-syncing-extended-task-properties) | Sincronización | Metadatos de tareas | 08 | Pendiente |
+| [B73](https://www.busymac.com/docs/busycal/using-busycal-with-2do) | Sincronización | Interoperabilidad 2Do | 08 | Pendiente |
+| [F15](https://flexibits.com/fantastical/help) | Mac | Bienvenida | 04 | Parcial · Asistente |
+| [F16](https://flexibits.com/fantastical/help/getting-started) | Mac | Configuración inicial | 04 | Parcial · Modo local |
+| [F17](https://flexibits.com/fantastical/help/account-key) | Servicio | Clave de cuenta | 13 | Parcial · Recuperación de cuenta de reservas con clave de un solo uso |
+| [F18](https://flexibits.com/fantastical/help/customize-your-shortcut) | Mac | Atajo global | 06 | Parcial · Ajustes → Abrir miniagenda |
+| [F19](https://flexibits.com/fantastical/help/calendar-views) | Mac | Vistas | 03 | Parcial · Incluye trimestre |
+| [F20](https://flexibits.com/fantastical/help/calendar-sets) | Mac | Conjuntos | 07 | Parcial · Guardar vista, destinos y atajo, activar por ubicación |
+| [F21](https://flexibits.com/fantastical/help/adding-events-and-tasks) | Mac | Alta | 05 | Parcial · Texto y formulario |
+| [F22](https://flexibits.com/fantastical/help/forward-emails-to-fantastical) | Servicio | Reenvío de mensajes | 14 | Parcial · Extraer borradores del correo reenviado por entrada estándar |
+| [F23](https://flexibits.com/fantastical/help/editing-events-and-tasks) | Mac | Edición | 03 | Parcial · Solo local |
+| [F24](https://flexibits.com/fantastical/help/attachments) | Mac | Adjuntos | 03 | Parcial · Editor → Adjuntos → Exportar copia |
+| [F25](https://flexibits.com/fantastical/help/invitations) | Mac | Invitaciones | 09 | Parcial · Revisar ICS, responder por EML y abrir correo para convocar, actualizar o cancelar |
+| [F26](https://flexibits.com/fantastical/help/openings) | Web | Reserva web | 13 | Parcial · Plantillas de equipo, horarios por zona y reservas confirmadas en ICS |
+| [F27](https://flexibits.com/fantastical/help/proposals) | Web | Propuestas | 13 | Parcial · Votos y decisión |
+| [F28](https://flexibits.com/fantastical/help/rsvp) | Web | Asistencia | 13 | Parcial · Enlaces locales privados |
+| [F29](https://flexibits.com/fantastical/help/webhooks) | Servicio | Webhooks | 14 | Parcial · Encolar una reserva y reintentar la entrega firmada con transporte simulado |
+| [F30](https://flexibits.com/fantastical/help/fantastical-connector-mcp-for-claude) | Servicio | Conector remoto | 14 | Parcial · Revisar propuestas de MCP por HTTP en el Mac, probado en localhost |
+| [F31](https://flexibits.com/fantastical/help/fantastical-mcp-server-in-app) | Mac | Asistente local | 14 | Parcial · Asistentes locales → Crear permiso |
+| [F32](https://flexibits.com/fantastical/help/zapier-integration) | Servicio | Zapier | 14 | Parcial · Validar firma y deduplicación con entregas simuladas |
+| [F33](https://flexibits.com/fantastical/help/notifications) | Mac | Notificaciones | 06 | Parcial · Probar autorización real |
+| [F34](https://flexibits.com/fantastical/help/travel-time) | Mac | Salida | 10 | Parcial · Margen manual |
+| [F35](https://flexibits.com/fantastical/help/conference-call-support) | Mac | Conferencias | 10 | Parcial · Abrir URL |
+| [F36](https://flexibits.com/fantastical/help/zoom-integration) | Mac | Zoom | 10 | Pendiente integración nativa |
+| [F37](https://flexibits.com/fantastical/help/webex-integration) | Mac | Webex | 10 | Pendiente integración nativa |
+| [F38](https://flexibits.com/fantastical/help/microsoft-teams-integration) | Mac | Teams | 10 | Pendiente integración nativa |
+| [F39](https://flexibits.com/fantastical/help/settings) | Mac | Preferencias | 07 | Parcial · Archivo → Vista y aspecto |
+| [F40](https://flexibits.com/fantastical/help/calendar-mirroring) | Mac | Reflejo | 09 | Parcial · Crear una regla de bloqueo y cancelar el original para retirar el reflejo local |
+| [F41](https://flexibits.com/fantastical/help/focus-filters) | Extensión | Concentración | 12 | Parcial · Filtro de concentración registrado en Xcode, pendiente activación en el sistema |
+| [F42](https://flexibits.com/fantastical/help/widgets-and-extensions) | Extensión | Extensiones | 12 | Parcial · Compartir y widgets compilados, falta validar App Group |
+| [F43](https://flexibits.com/fantastical/help/quick-notes) | Mac | Notas rápidas | 12 | Parcial · Enlazar la cita local seleccionada |
+| [F44](https://flexibits.com/fantastical/help/printing) | Mac | Imprimir | 11 | Parcial · Lista |
+| [F45](https://flexibits.com/fantastical/help/app-shortcuts) | Extensión | Atajos del sistema | 12 | Parcial · Consulta y búsqueda ejecutadas con datos temporales |
+| [F46](https://flexibits.com/fantastical/help/keyboard-shortcuts) | Mac | Teclado | 12 | Parcial · Navegación |
+| [F47](https://flexibits.com/fantastical/help/integration) | Mac | Integraciones externas | 12 | Parcial · Mapas y enlaces |

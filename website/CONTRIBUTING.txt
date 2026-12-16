@@ -21,3 +21,10 @@ Capturas de la app en una sesión gráfica de macOS
 swift run OwnCalendar --smoke-test --screenshots -AppleLocale es_ES -AppleLanguages '(es)'
 
 El ejecutable Debug de SwiftPM imprime la carpeta temporal con las capturas PNG de la agenda de demostración. Revisa las imágenes antes de copiarlas a docs/images/. Usa una imagen por párrafo en Markdown y añade una fila shot_ con el nombre del archivo sin extensión en labels.py. El sitio reutiliza las imágenes en los cinco idiomas y traduce las descripciones.
+
+Revisión de paridad
+
+python3 -m scripts.check_parity --offline
+python3 -m scripts.check_parity
+
+La primera orden coteja enlaces y referencias con docs/manuals.json. La segunda compara los índices y la huella de cada capítulo público de Mac con la última revisión. El flujo mensual marca cambios, altas y bajas. Si cambia un capítulo, revisa las diferencias en el producto correspondiente y actualiza docs/paridad.md y los cuatro diccionarios antes de renovar las huellas con --record. No reasignes identificadores existentes cuando cambie el orden de un índice. Registra las incidencias reproducibles en las pruebas del módulo afectado. Un cambio editorial también puede cambiar la huella. Las pruebas de migración, copia local y restauración del servicio se ejecutan en un trabajo independiente.
