@@ -158,7 +158,10 @@ struct MiniWindowMode: NSViewRepresentable {
 }
 
 @MainActor enum RelaunchAudit {
-  static let enabled = smoke && Bundle.main.bundleIdentifier == "dev.owncalendar.mac.RelaunchCheck"
+  static let enabled =
+    smoke && CommandLine.arguments.contains("--audit-relaunch")
+    && (Bundle.main.bundleIdentifier == "dev.owncalendar.mac.RelaunchCheck"
+      || ProcessInfo.processInfo.environment["OWNCAL_RUNNER"] == "github-hosted")
   static let seed = CommandLine.arguments.contains("--seed-scenes")
   static let baseDate = Double.random(in: 700_000_000..<800_000_000).rounded()
   static var scenes: [() -> [String]] = []

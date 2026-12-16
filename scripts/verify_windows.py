@@ -1,5 +1,6 @@
 """Quit and relaunch an isolated macOS test bundle, retaining native scene state."""
 import argparse
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -10,12 +11,29 @@ ID = "dev.owncalendar.mac.RelaunchCheck"
 
 def launch(app, *args):
     invocation = [app / "Contents/MacOS/OwnCalendar", "--smoke-test",
-                  "-NSQuitAlwaysKeepsWindows", "YES", *args]
+                  "--audit-relaunch", "-NSQuitAlwaysKeepsWindows", "YES", *args]
     # Wait for the app itself, independent of inheritable pipes held by macOS helpers.
-    with tempfile.TemporaryFile(mode="w+t", encoding="utf-8") as log:
+    with tempfile.TemporaryDirectory() as log_dir, tempfile.TemporaryFile(
+            mode="w+t", encoding="utf-8") as log:
         try:
-            subprocess.run(invocation, stdout=log, check=True,
-                           timeout=240 if "--audit-split" in args else 120)
+            with subprocess.Popen(invocation, stdout=log) as process:
+                try:
+                    code = process.wait(timeout=240 if "--audit-split" in args else 90)
+                except subprocess.TimeoutExpired:
+                    try:
+                        if os.environ.get("OWNCAL_RUNNER") == "github-hosted":
+                            trace = Path(log_dir) / "trace.txt"
+                            subprocess.run(["sample", str(process.pid), "1", "-file", trace],
+                                           timeout=10, check=False)
+                            if trace.exists():
+                                stack = trace.read_text(errors="replace").partition("Call graph:")[2]
+                                print(stack[:4500])
+                    finally:
+                        if process.poll() is None:
+                            process.kill()
+                    raise
+                if code:
+                    raise subprocess.CalledProcessError(code, invocation)
         finally:
             log.seek(0)
             output = log.read()
@@ -42,6 +60,9 @@ def main():
     parser.add_argument("--tiles", action="store_true", help="Check ordinary side-by-side windows on a wide display")
     parser.add_argument("--split", action="store_true", help="Wait for manual Split View pairing")
     args = parser.parse_args()
+    if os.environ.get("OWNCAL_RUNNER") == "github-hosted":
+        verify(ROOT / ".build/ownCalendar.app", args)
+        return
     with tempfile.TemporaryDirectory(dir=ROOT / ".build") as temp:
         app = Path(temp) / "RelaunchCheck.app"
         subprocess.run(["ditto", ROOT / ".build/ownCalendar.app", app], check=True)
@@ -49,15 +70,19 @@ def main():
                         app / "Contents/Info.plist"], check=True)
         subprocess.run(["codesign", "--force", "--sign", "-", "--entitlements",
                         ROOT / "ownCalendar.entitlements", app], check=True)
-        if launch(app, "--seed-scenes") != launch(app):
-            raise RuntimeError("Native scene or frame changed after relaunch")
-        print("Two independent dates, views, inspector settings and frames restored after quit")
-        if args.tiles:
-            launch(app, "--audit-tiles")
-        if args.split:
-            print("Pair both ownCalendar windows in Split View using the green window button. "
-                  "Keep the mini calendar visible. Timeout: 120 seconds.", flush=True)
-            launch(app, "--audit-split")
+        verify(app, args)
+
+
+def verify(app, args):
+    if launch(app, "--seed-scenes") != launch(app):
+        raise RuntimeError("Native scene or frame changed after relaunch")
+    print("Two independent dates, views, inspector settings and frames restored after quit")
+    if args.tiles:
+        launch(app, "--audit-tiles")
+    if args.split:
+        print("Pair both ownCalendar windows in Split View using the green window button. "
+              "Keep the mini calendar visible. Timeout: 120 seconds.", flush=True)
+        launch(app, "--audit-split")
 
 
 if __name__ == "__main__":

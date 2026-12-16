@@ -67,12 +67,14 @@ jobs:
           .build/dav-env/bin/python scripts/verify_dav.py
       - id: ui
         run: .build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test
-      - id: relaunch
-        run: python3 scripts/verify_windows.py
       - id: accessibility
         run: |
           .build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test --dense-week --audit-accessibility
           .build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test --dense-week --audit-accessibility --english-week
+      - id: relaunch
+        env:
+          OWNCAL_RUNNER: ${{ runner.environment }}
+        run: python3 scripts/verify_windows.py
       - id: dictionary
         run: sdef .build/ownCalendar.app | grep 'open calendar link'
       - uses: actions/setup-node@v4
