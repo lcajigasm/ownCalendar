@@ -12,6 +12,8 @@ Plan a week, turn a sentence into an event and find time for a meeting without c
 
 ![A week in ownCalendar with a design review, train journeys and personal plans](docs/images/week.png)
 
+[Download the illustrated offline guide in all five languages](https://lcajigasm.github.io/ownCalendar/ownCalendar-help.zip). Extract the ZIP and open `index.html`. Search works without a network connection.
+
 ## Install a preview
 
 1. Sign in to GitHub and open [macOS preview builds](https://github.com/lcajigasm/ownCalendar/actions/workflows/preview.yml). Choose a successful run on `main` and download the **ownCalendar-arm64** artifact under **Artifacts**.

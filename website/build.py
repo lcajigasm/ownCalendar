@@ -5,6 +5,7 @@ from html import escape
 from pathlib import Path
 import json
 import shutil
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 from content import ROOT, FILES, pages, strings
 from labels import GROUPS, LANGS, labels
 from icons import icon
@@ -120,6 +121,7 @@ def frame(lang,name,t,body):
 <div class="layout"><nav id="sidebar" aria-label="{t['docs']}">{nav(name,t)}</nav>
 <main id="main">{body}
 <footer><span>ownCalendar 0.1 · {t['note']}</span><a href="../es/{href(name)}" lang="{lang}">{t['translated']}</a>
+<a download href="../ownCalendar-help.zip">{t["offline"]} (ZIP)</a>
 <a href="{REPO}">GitHub {icon('out')}</a></footer>
 </main></div>
 <dialog id="finder" aria-label="{t['search']}"><form method="dialog">{icon('search')}
@@ -146,6 +148,25 @@ def build():
             (dest/href(name)).write_text(frame(lang,name,t,body))
         (dest/'search.json').write_text(json.dumps(search,ensure_ascii=False))
         print(lang,len(ROUTES),'pages',len(search),'sections')
+
+    # Use stable metadata so local and deployed archives can be compared.
+    archive = OUT/'ownCalendar-help.zip'
+    with ZipFile(archive,'w') as bundle:
+        for path in sorted(OUT.rglob('*')):
+            if not path.is_file() or path.suffix not in {'.png','.svg','.css','.js','.html','.json'}:
+                continue
+            data = path.read_bytes()
+            if path.name == 'search.json':
+                # Browsers restrict fetch() for file URLs. Load the local index as a classic script.
+                data = b'window.offlineIndex = ' + data + b';'
+                path = path.with_suffix('.js')
+            elif path.suffix == '.html':
+                data = data.replace(b'<script src="../assets/site.js"',
+                                    b'<script src="search.js"></script><script src="../assets/site.js"')
+                data = data.replace(b'<a download href="../ownCalendar-help.zip">',b'<a href="../index.html">')
+                data = data.replace(b' (ZIP)</a>',b'</a>')
+            entry = ZipInfo(path.relative_to(OUT).as_posix())
+            bundle.writestr(entry,data,compress_type=ZIP_DEFLATED)
 
 if __name__=='__main__':
     build()

@@ -10,12 +10,12 @@ La app se compila con Swift Package Manager y se empaqueta en `.build/ownCalenda
 
 | Fases | Implementado o comprobado | Verificación o desarrollo pendiente |
 |---|---|---|
-| 00–02 | CI configurada. SQLite con índices, cola, borradores y revisiones, captura, motor de fechas, ICS y casos de prueba | CI remota, comparación de productos, proveedores de escritura, compatibilidad RFC completa |
+| 00–02 | CI de macOS verificada en GitHub Actions. SQLite con índices, cola, borradores y revisiones, captura, motor de fechas, ICS y casos de prueba | Comparación de productos, proveedores de escritura, compatibilidad RFC completa |
 | 03–06 | Seis vistas, editor, plantillas, tareas, asistente EventKit de lectura, agenda de menú y avisos múltiples | Interacción exhaustiva, permisos reales, escrituras remotas y ciclo de vida de avisos |
 | 07–10 | Informe por cliente, etiqueta y calendario, huecos, suscripciones, conciliación por carpeta, mapa y previsión opcional | Impresión física, servidor ICS real, conectores directos, reuniones y tráfico real |
 | 11–12 | Archivo verificado, instantáneas rotativas, restauración de ausentes o total | Recuperación en otro Mac, extensiones y accesibilidad completa |
 | 13 | Páginas de prueba locales. RSVP privado con exportación administrativa. Se prueban simultaneidad, formularios y votación | Servicio público, integración en vivo y entrega de correo |
-| 14–15 | MCP local y HTTP con permisos probados en loopback, pruebas automatizadas, firma local, guía y revisión de patrones de secretos | Automatización externa, firma de distribución, beta y lanzamiento |
+| 14–15 | MCP local y HTTP, pruebas automatizadas, DMG arm64 con firma ad hoc verificado tras copiar la app, guía ilustrada sin conexión y revisión de secretos | Automatización externa, firma de distribución, beta y lanzamiento |
 
 **Alcance de las integraciones** — La bandeja procesa archivos iTIP de un evento desde la agenda y el panel de avisos. El editor abre el servicio de correo con el ICS o exporta EML. El usuario confirma en correo. Se prueba la actualización selectiva de una aparición y la cancelación de otra sin contactar a destinatarios reales. El receptor de correo utiliza una tubería local del servidor de correo y revisión JSON. El conector de Zapier genera una clave de deduplicación y valida firmas con entregas simuladas. Faltan pruebas con SMTP y Zapier reales. Véanse los pasos en [GUIDE.es.md](GUIDE.es.md).
 

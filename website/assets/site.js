@@ -49,7 +49,7 @@ document.querySelectorAll('pre').forEach(pre => {
   };
   pre.prepend(copy);
 });
-let index;
+let index = window.offlineIndex;
 const normalize = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function render() {
   results.replaceChildren();

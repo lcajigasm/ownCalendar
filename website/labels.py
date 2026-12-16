@@ -3,6 +3,7 @@ GROUPS = {'basics':['start','calendar','migration','sources','meetings'],
           'services':['sync','booking','automation','extensions'],
           'reference':['shortcuts','privacy','development','performance','coverage','plan']}
 TEXT = """
+offline|Ayuda sin conexión|Offline guide|Guide hors ligne|Offline-Handbuch|Guida offline
 shot_week|Semana con citas de ejemplo|Sample week|Semaine d’exemple|Beispielwoche|Settimana di esempio
 shot_month|Calendarios por color en la vista mensual|Color-coded calendars in month view|Calendriers en couleur dans la vue mensuelle|Farbcodierte Kalender in der Monatsansicht|Calendari a colori nella vista mensile
 shot_agenda|Lista de citas|Agenda list|Liste des rendez-vous|Terminliste|Elenco degli appuntamenti

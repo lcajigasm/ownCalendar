@@ -49,6 +49,19 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(OUT))) as s
         assert page.locator('html').get_attribute('data-theme')=='dark'
         page.locator('#theme').click()
         print('Chrome',width,len(LANGS)*len(ROUTES),'pages OK',flush=True)
+    from tempfile import TemporaryDirectory
+    from zipfile import ZipFile
+    from pathlib import Path
+    with TemporaryDirectory() as folder, ZipFile(OUT/'ownCalendar-help.zip') as archive:
+        archive.extractall(folder)
+        page.context.set_offline(True)
+        for lang in LANGS:
+            page.goto((Path(folder)/lang/'index.html').as_uri())
+            page.locator('figure img').evaluate('img => { img.loading="eager"; return img.decode() }')
+            page.keyboard.press('Control+k')
+            page.locator('#query').fill('webcal')
+            page.wait_for_selector('#results b',timeout=4000)
+        print('Offline search and screenshots OK',flush=True)
     assert not errors,errors
     browser.close()
     server.shutdown()
