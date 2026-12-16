@@ -62,20 +62,31 @@ def bind(book, secret, admin):
         con.execute("INSERT OR IGNORE INTO bindings VALUES(?,?)",(source["id"],page[0]))
 
 
+STALE = "r.revoked=1 OR r.updated IS NULL OR r.updated>:now OR r.expires IS NULL OR r.expires<=:now"
+
+
+def freshness(con, token):
+    row = con.execute(f"""
+        SELECT min(r.updated), max({STALE})
+        FROM bindings b JOIN resources r ON b.resource=r.id WHERE b.page=:page
+    """, {"page": token, "now": time.time()}).fetchone()
+    return row[0], bool(row[1])
+
+
 def blocked(con, token, slot):
-    return bool(con.execute("""
-      SELECT 1 FROM bindings b JOIN resources r ON b.resource=r.id WHERE b.page=? AND (
-        r.revoked=1 OR r.expires IS NULL OR r.expires<=? OR
-        EXISTS(SELECT 1 FROM coverage v WHERE v.resource=r.id AND (v.first>? OR v.last<?)) OR
-        EXISTS(SELECT 1 FROM occupied o WHERE o.resource=r.id AND o.start<? AND o.finish>?) OR
+    return bool(con.execute(f"""
+      SELECT 1 FROM bindings b JOIN resources r ON b.resource=r.id WHERE b.page=:page AND (
+        {STALE} OR
+        EXISTS(SELECT 1 FROM coverage v WHERE v.resource=r.id AND (v.first>:start OR v.last<:finish)) OR
+        EXISTS(SELECT 1 FROM occupied o WHERE o.resource=r.id AND o.start<:finish AND o.finish>:start) OR
         EXISTS(SELECT 1 FROM bindings linked JOIN answers a ON a.page=linked.page
             JOIN choices c ON c.receipt=a.receipt JOIN slots s ON s.id=c.slot
-            WHERE linked.resource=r.id AND s.id<>? AND a.seats>0 AND s.start<? AND s.finish>?)
-      ) LIMIT 1""",(token,time.time(),slot["start"],slot["finish"],slot["finish"],slot["start"],slot["id"],
-                    slot["finish"],slot["start"])).fetchone())
+            WHERE linked.resource=r.id AND s.id<>:slot AND a.seats>0 AND s.start<:finish AND s.finish>:start)
+      ) LIMIT 1""", {"page": token, "slot": slot["id"], "now": time.time(),
+                     "start": slot["start"], "finish": slot["finish"]}).fetchone())
 
 
-def exchange(book, secret, payload):
+def exchange(book, secret, payload, *, observed=None):
     """Only free/busy intervals cross the source boundary. Reservations are SQL projections."""
     with book.transaction() as con:
         source = authorized(con,secret)
@@ -102,6 +113,10 @@ def exchange(book, secret, payload):
                 raise ValueError("Cobertura incorrecta")
             con.execute("INSERT OR REPLACE INTO coverage VALUES(?,?,?)",(rid,*bounds))
             now = int(time.time())
+            if observed is not None:
+                if not observed <= now < observed + ttl:
+                    raise ValueError("La consulta ha caducado")
+                now = observed
             con.execute("DELETE FROM occupied WHERE resource=?",(rid,))
             con.executemany("INSERT OR IGNORE INTO occupied VALUES(?,?,?)",[(rid,*pair) for pair in busy])
             con.execute("UPDATE resources SET updated=?,expires=?,revision=revision+1 WHERE id=?",

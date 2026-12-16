@@ -377,8 +377,7 @@ def handler(book):
                     settings = book.settings(con,token)
                     receipt = book.resolve(con,token,receipt,settings)
                     zone = ZoneInfo(parse_qs(urlsplit(self.path).query).get("zone",[settings.get("zone","UTC")])[0])
-                    freshness = con.execute("""SELECT count(*),min(updated),min(expires),max(revoked)
-                        FROM resources JOIN bindings ON id=resource WHERE page=?""",(token,)).fetchone()
+                    updated, stale = resources.freshness(con, token)
                     slots = book.slots(con,token)
                     name, seats, ids = "", 1, set()
                     if receipt:
@@ -401,11 +400,11 @@ def handler(book):
                 body += "".join("<p>"+html.escape(str(settings.get(k,"")))+"</p>" for k in ("brand","description","host","location"))
                 if settings.get("updated"):
                     body += "<p>Actualizado "+datetime.fromtimestamp(settings["updated"],zone).isoformat()+"</p>"
-                if freshness[0]:
-                    if freshness[1]:
-                        body += "<p>Fuentes actualizadas desde "+datetime.fromtimestamp(freshness[1],zone).isoformat()+"</p>"
-                    if freshness[3] or not freshness[2] or freshness[2]<=time.time():
-                        body += "<p>Reservas suspendidas hasta renovar la disponibilidad.</p>"
+                if updated:
+                    body += "<p>Fuentes actualizadas desde "+datetime.fromtimestamp(updated,zone).isoformat()+"</p>"
+                expired = settings.get("validUntil", float("inf")) <= time.time()
+                if page["kind"] == "booking" and (expired or stale):
+                    body += "<p>Reservas suspendidas hasta renovar la disponibilidad.</p>"
                 if not slots:
                     return self.send(body+"<p>Sin horarios disponibles</p></form>")
                 body += f'<input type="hidden" name="request" value="{key()}">'

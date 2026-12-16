@@ -377,6 +377,16 @@ Con el servicio de reservas instalado, ejecuta `python3 Services/resources.py ca
 
 En Buscar hueco → Página y aprobación elige los calendarios que bloquean y abre Publicar ocupación. Usa el servidor HTTPS o `http://127.0.0.1:8765` y la clave del recurso. La publicación reemplaza los intervalos ocupados de esa fuente durante una hora. Incluye márgenes y viajes. Las fechas fuera de la semana publicada quedan bloqueadas. Se conserva además la caducidad original de la página local. Si el Mac se desconecta, el servicio puede seguir funcionando en otro equipo hasta que caduque la disponibilidad.
 
+Para consultar Google desde el servidor, crea un recurso de calendario exclusivo y vincúlalo antes de recibir reservas. Configura OWNCAL_RESOURCE con su clave, OWNCAL_GOOGLE_CALENDAR con el identificador exacto del calendario y OWNCAL_GOOGLE_TOKEN con un token OAuth de acceso a disponibilidad. Proporciona los secretos desde el entorno privado del proceso. Ejecuta el comando en el servidor de reservas.
+
+```sh
+python3 Services/google_availability.py --db bookings.sqlite --ttl 300
+```
+
+Programa la consulta cada minuto con un token vigente. Cada ejecución solicita solo intervalos de ocupación para un máximo de 90 días desde la primera franja futura. Fuera de la cobertura se bloquean las reservas. Si la consulta falla se suspende la disponibilidad de esa fuente. Si el proceso se detiene, los datos caducan a los 300 segundos. No incluyas en ese calendario las reservas del propio servicio. Respuestas de Google simuladas en las pruebas.
+
+[Google Calendar FreeBusy](https://developers.google.com/workspace/calendar/api/v3/reference/freebusy/query)
+
 Los clientes de servidor pueden enviar POST JSON a `/api/resource` con autorización Bearer. Un objeto vacío devuelve revisión, vigencia y reservas pendientes o confirmadas sin nombres. Para sustituir la ocupación externa envía revision, ttl en segundos (1–86400), busy con pares de marcas Unix de inicio y fin, y coverage con el intervalo cubierto. Omitir coverage declara cobertura total. Excluye del envío las propias reservas del servicio. Una revisión obsoleta o un solapamiento confirmado devuelve 409. Vuelve a leer antes de decidir cómo conciliar.
 
 La sala y el calendario propios leen las mismas reservas en SQLite. El registro de respuesta, la ocupación, los borradores y los webhooks se confirman juntos. Si entra un bloqueo antes de aprobar, la solicitud se rechaza y se libera la plaza. El visitante puede revisar otras fechas con su enlace privado. Una repetición con la misma clave y datos devuelve el recibo original sin deshacer modificaciones posteriores. El exportador de EML reanuda una entrega interrumpida si el archivo coincide íntegramente. La reserva no confirma entrega SMTP ni escritura en calendarios de terceros.
