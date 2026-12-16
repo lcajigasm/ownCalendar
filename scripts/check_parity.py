@@ -2,11 +2,12 @@
 from argparse import ArgumentParser
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
+import csv
 import json
 from pathlib import Path
 import re
 import time
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import quote, urljoin, urlsplit
 from urllib.request import Request, urlopen
 
 from bs4 import BeautifulSoup
@@ -40,7 +41,49 @@ def fingerprint(page):
     return sha256(content.encode()).hexdigest()
 
 
-def inspect(prefix):
+def sections(article):
+    """Keep nested headings distinct even if a manual has no fragment links."""
+    path = {}
+    seen = {}
+    for heading in article.select("h2,h3,h4,h5,h6"):
+        name = " ".join(heading.stripped_strings)
+        if not name:
+            continue
+        level = int(heading.name[1])
+        path = {depth: label for depth,label in path.items() if depth < level}
+        path[level] = name
+        label = " / ".join(path.values())
+        seen[label] = seen.get(label,0) + 1
+        identity = sha256(f"{label}:{seen[label]}".encode()).hexdigest()[:12]
+        anchor = heading.get("id")
+        yield identity, label, "#" + quote(anchor,safe="-._~") if anchor else ""
+
+
+def spreadsheet(value):
+    # The manual is external input. Keep formulas inert when importing into Numbers or Excel.
+    return "'" + value if value.lstrip().startswith(("=", "+", "-", "@")) else value
+
+
+def worksheet(file, outlines, text):
+    rows = re.findall(r"^\| \[([BF]\d+)\]\((https://[^)]+)\) \| ([^|]+) \| ([^|]+) \|",text,re.M)
+    if {r[1] for r in rows} != set(outlines) or len(rows) != len(outlines):
+        raise ValueError("Chapter metadata does not match the reviewed manuals")
+    writer = csv.writer(file)
+    writer.writerow(["ID","Producto","Versión","Plan","Entorno","Capítulo","Apartado","Enlace",
+                     "Red","Pasos","Acciones","Errores","Resultado","Incidencia","Estado"])
+    count = 0
+    for code,url,surface,chapter in rows:
+        product = "BusyCal" if code.startswith("B") else "Fantastical"
+        for key,label,fragment in [("", "", ""), *outlines[url]]:
+            for network in ("Con red","Sin red"):
+                row = [code + ("." + key if key else ""),product,"","",surface,chapter,label,
+                       url + fragment,network,"","","","","","Sin probar"]
+                writer.writerow(map(spreadsheet,row))
+                count += 1
+    return count
+
+
+def inspect(prefix, outlines=None):
     url,selector = INDEX[prefix]
     page = fetch(url)
     links = [urljoin(url,a["href"]) for a in page.select(selector)]
@@ -53,7 +96,10 @@ def inspect(prefix):
         time.sleep(0.45)
         for attempt in range(3):
             try:
-                result[link] = fingerprint(fetch(link))
+                chapter = fetch(link)
+                result[link] = fingerprint(chapter)
+                if outlines is not None:
+                    outlines[link] = list(sections(chapter.select_one("article")))
                 break
             except (OSError,ValueError):
                 if attempt == 2:
@@ -85,12 +131,18 @@ if __name__ == "__main__":
     parser = ArgumentParser()
     parser.add_argument("--record",action="store_true",help="Save the reviewed baseline locally")
     parser.add_argument("--offline",action="store_true",help="Check the matrix against the recorded baseline")
+    parser.add_argument("--worksheet",type=Path,help="Generate a new local CSV of chapter and section trials")
     args = parser.parse_args()
+    if args.worksheet and (args.offline or args.record):
+        parser.error("--worksheet requires live verification against the existing baseline")
+    if args.worksheet and args.worksheet.exists():
+        parser.error("Choose a new worksheet path to preserve the existing test log")
+    outlines = {p: {} if args.worksheet else None for p in INDEX}
     if args.offline:
         current = json.loads(BASELINE.read_text())
     else:
         with ThreadPoolExecutor(2) as pool:
-            current = dict(zip(INDEX,pool.map(inspect,INDEX)))
+            current = dict(zip(INDEX,pool.map(inspect,INDEX,outlines.values())))
     if args.record:
         BASELINE.write_text(json.dumps(current,indent=2)+"\n")
     expected = json.loads(BASELINE.read_text())
@@ -107,3 +159,9 @@ if __name__ == "__main__":
     if changed:
         raise SystemExit(1)
     print(len(entries),"manual references verified")
+    if args.worksheet:
+        args.worksheet.parent.mkdir(parents=True, exist_ok=True)
+        with args.worksheet.open("x",encoding="utf-8-sig",newline="") as file:
+            count = worksheet(file,{url:items for group in outlines.values() for url,items in group.items()},
+                              (ROOT/"docs"/"paridad.md").read_text())
+        print(count,"trials in",args.worksheet)

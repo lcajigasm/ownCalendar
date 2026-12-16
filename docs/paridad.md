@@ -4,6 +4,14 @@
 
 Fuentes del inventario de Mac consultadas para el plan inicial: [BusyCal](https://www.busymac.com/docs/busycal/70585-getting-started-with-busycal-for-mac/) y [Fantastical](https://flexibits.com/fantastical/help). Las referencias B enlazan a BusyCal y las F a Fantastical. Revisión documental del 16 de diciembre de 2026. BusyCal instalado 2026.4.8 (202640802). Versión de Fantastical y planes de ambos sin verificar. Los resultados parciales describen ownCalendar. No se han completado los recorridos con cuentas de prueba de ambos productos.
 
+Para desglosar cada capítulo, ejecuta estos comandos desde el repositorio. El CSV local en español incluye una fila por capítulo y apartado para cada modo de conexión. El programa comprueba antes los dos manuales y conserva los archivos existentes. Elige otro nombre si repites la prueba. Añade filas para funciones sin título propio y registra los resultados con datos ficticios.
+
+```sh
+python3 -m venv .build/manual-env
+.build/manual-env/bin/python -m pip install -r website/requirements.txt
+.build/manual-env/bin/python -m scripts.check_parity --worksheet .build/paridad.csv
+```
+
 | Ref. | Entorno | Área | Fase | Estado y recorrido disponible |
 |---|---|---|---|---|
 | [B02](https://www.busymac.com/docs/busycal/70585-getting-started-with-busycal-for-mac) | Mac | Primer inicio | 04 | Parcial · Elegir local, importar o conectar |
