@@ -143,6 +143,15 @@ python3 scripts/check_secrets.py
 
 The Bonjour test publishes a temporary service visible only on this Mac, discovers it and checks its removal. The sync test disconnects the client after the server commits a write, restores the queue and verifies that retrying creates no duplicate. See [local network setup](https://lcajigasm.github.io/ownCalendar/en/sync.html#part-1) for the optional HTTPS proxy announcement.
 
+The [two-Mac profile test](https://github.com/lcajigasm/ownCalendar/actions/workflows/profile.yml) sends an encrypted profile from Apple silicon to Intel and back. Each Mac downloads the same public UK bank holiday feed. The test transfers a disposable account's calendar history between loopback servers, rotates credentials and checks that private edits never reach the shared calendar. Only synthetic data uses the publicly reproducible test key. The test does not connect to your accounts or iCloud Drive. The [first successful round trip](https://github.com/lcajigasm/ownCalendar/actions/runs/49898013624) used macOS 26.7.3 on arm64 and macOS 15.8.3 on x86_64. The Intel runner also exercised all six views and the Spanish and English accessibility checks.
+
+To repeat all three phases on one Mac with separate temporary stores and an internet connection, run
+
+```sh
+swift build --product ProfileChecks
+python3 scripts/verify_profile.py
+```
+
 To run the CalDAV integration tests, use Python 3.12 and temporary local servers. The test creates a calendar on each server, adds an event and a task, tests cache reuse and a failed download, then edits the event and deletes the task.
 
 ```sh
