@@ -1,0 +1,17 @@
+#!/bin/bash
+set -eo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p .build
+args=()
+if [[ "${1:-}" == "--clean" ]]; then
+    args=(--scratch-path "$(mktemp -d .build/verify.XXXXXXXX)")
+fi
+swift build "${args[@]}"
+bin=$(swift build "${args[@]}" --show-bin-path)
+"$bin/Checks"
+bundle=.build/ownCalendar.app
+mkdir -p "$bundle/Contents/MacOS"
+cp "$bin/OwnCalendar" "$bundle/Contents/MacOS/"
+cp Info.plist "$bundle/Contents/"
+codesign --force --sign - --entitlements ownCalendar.entitlements "$bundle"
+codesign --verify --strict "$bundle"

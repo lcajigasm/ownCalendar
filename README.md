@@ -1,0 +1,142 @@
+# ownCalendar 0.1 para Mac
+
+Prototipo local en SwiftUI con SQLite. Requiere macOS 14 o superior como objetivo de compilación. Probado en un Mac arm64 con macOS 27.3. No está listo para sustituir una agenda de producción.
+
+## Ejecutar
+
+Desde el directorio del proyecto con Swift disponible en la terminal, ejecutar lo siguiente.
+
+```sh
+scripts/build.sh --clean
+open .build/ownCalendar.app
+```
+
+El paquete Swift no descarga dependencias. El script compila en modo Debug, ejecuta las comprobaciones y firma la aplicación localmente con sandbox. Se puede abrir Package.swift en Xcode con su licencia aceptada. Para probar permisos y avisos hay que usar la app empaquetada con su Info.plist.
+
+## Primer recorrido
+
+1. Elegir «Empezar sin conectar cuentas». Escribir «Dentista el próximo martes de 9 a 10 en Madrid» y pulsar Intro. Comprobar la interpretación, elegir calendario y guardar.
+2. Probar «Tarea: Llamar a Ana cada dos viernes #Casa !30m». El prefijo identifica tareas, # elige lista y !30m indica minutos de aviso. @America/New_York selecciona zona horaria. El formulario manual evita la interpretación automática.
+3. Cambiar entre vistas. Las flechas con Comando avanzan por periodo y ⌘T vuelve a hoy. En semana y mes, arrastrar una aparición a otro día. Pulsar sobre ella para editar. ⌘Z deshace la última operación de agenda. Los cambios se comparten entre ventanas.
+4. En «Panel de tareas» consultar vencimientos, completar y reabrir. El panel incluye hasta un año futuro. En «Archivo» abrir el informe. Para agrupar por cliente, escribir etiquetas separadas por comas como «cliente=Ana, diseño».
+5. En «Huecos» buscar tiempo libre en los siete días a partir de la fecha elegida. Los horarios son laborables de 9 a 18 según el calendario del sistema. Se cuentan todas las fuentes cargadas, incluso las ocultas.
+6. Desde «Archivo» guardar una copia JSON antes de probar una importación. ICS transporta un subconjunto de las propiedades. El formato JSON conserva la agenda local completa. La importación puede actualizar elementos con el mismo UID y aparición.
+
+## Datos y limitaciones
+
+- La base reside en Application Support dentro del contenedor de dev.owncalendar.mac. Se conservan las últimas 20 revisiones y hasta 14 copias diarias locales al abrir, activar o editar con datos. No hay proceso de copia cuando la app está cerrada. La copia en el mismo disco no protege frente a pérdida del equipo.
+- «Recuperar ausentes» añade entradas que no existen. «Restaurar» reemplaza la agenda local. El archivo conserva series, excepciones y tareas sin terminar. Ninguna restauración escribe en cuentas externas.
+- Los archivos JSON y CSV, los datos SQLite y las cachés contienen texto privado sin cifrado propio. Mantenerlos en una ubicación protegida. Los archivos exportados pueden incluir títulos y lugares privados. El historial de sugerencias se borra de la vista actual, pero las revisiones anteriores pueden conservarlo.
+- EventKit consulta las citas de un año a cada lado de hoy y los recordatorios pendientes con fecha. Solo lectura. La conexión es por sesión. Retirar permisos desde Ajustes del Sistema. No se envían invitaciones ni se sincronizan ediciones locales con servidores externos.
+- Suscripciones webcal o HTTPS con autenticación básica opcional. Se guardan URL y credenciales en el Llavero y se descartan alarmas. No se siguen redirecciones. Las consultas continúan mientras la app esté abierta. Las reglas de repetición no admitidas pueden impedir importar un calendario completo.
+- Las alarmas locales necesitan autorización y se programan para las próximas 60 alertas dentro de un año. Comprobar los avisos directamente antes de confiar en ellos. Las citas de clientes conectados conservan su propio sistema de avisos.
+- No hay telemetría incorporada. Consulta [datos y permisos](docs/privacidad.md) para conocer las conexiones opcionales. Los títulos de las videollamadas y las URL recibidas no autorizan acciones por sí mismos.
+
+## Páginas de prueba en este Mac
+
+Con Python 3.11 o posterior, seleccionar huecos futuros en «Huecos». Elegir reserva, sondeo o asistencia. Esta última utiliza una única fecha. Exportar las opciones a pagina.json. El archivo incluye título, horarios y límite de plazas. No contiene los eventos usados para calcularlos.
+
+```sh
+python3 Services/booking.py create /ruta/a/pagina.json
+python3 Services/booking.py serve
+```
+
+Abrir en el mismo Mac el enlace impreso por create. El servidor escucha solo en 127.0.0.1:8765 y usa bookings.sqlite en el directorio actual. Las fechas usan la zona de la página. Añade ?zone=America/New_York al enlace para elegir otra. Las reservas exportadas caducan tras una hora. En páginas privadas usa python3 Services/booking.py invite ADMIN para generar un enlace por participante. Conservar en privado el código de administración. La persona invitada guarda su enlace de modificación y puede indicar cero plazas para cancelar. Solo el administrador puede exportar la lista de asistentes. Desde otra terminal, en el mismo directorio, se pueden ejecutar estas operaciones sustituyendo ADMIN por el código.
+
+```sh
+python3 Services/booking.py export ADMIN
+python3 Services/booking.py decide ADMIN
+python3 Services/booking.py revoke ADMIN
+```
+
+La decisión se aplica a sondeos y elige la opción más votada, con desempate por fecha más temprana. Se puede añadir el identificador de opción para decidir manualmente. El servicio trabaja con una instantánea. No actualiza el calendario del Mac, no comprueba cambios de disponibilidad posteriores ni envía correo. Evitar exponer el servidor de desarrollo a Internet. Para detenerlo usar Control+C.
+
+## Verificación reproducible
+
+```sh
+scripts/build.sh --clean
+.build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test
+python3 -m unittest discover -s Services -v
+python3 scripts/secrets.py
+xcrun swift-format lint -r --strict Sources
+```
+
+La prueba de ventana necesita sesión gráfica y usa una base temporal. Las pruebas web usan una base efímera y un puerto local aleatorio. El análisis de secretos busca patrones conocidos y no sustituye una auditoría. El flujo de GitHub Actions está configurado pero no se ha ejecutado en GitHub.
+
+Consultar [el plan](TODO.md) y [la matriz de cobertura](docs/paridad.md) para el trabajo pendiente.
+
+## Migración desde Calendario, BusyCal o Fantastical
+
+1. Guarda una copia de la aplicación anterior. En ownCalendar activa «Ver calendarios y tareas» para identificar las cuentas ya conectadas en el Mac. Comprueba los nombres, fechas y grupos desde «Gestionar calendarios». El acceso a estos orígenes es de lectura.
+2. En la aplicación anterior exporta por separado cada calendario local a ICS. Evita importar lo que ya aparece a través del sistema. El comprobador compara UID y aparición dentro de la agenda local. Una cuenta externa y el ICS correspondiente podrían aparecer dos veces.
+3. En Archivo elige Importar ICS, asigna el destino y revisa el recuento y el informe por elemento. Guarda el informe antes de continuar. Las propiedades sin editor no se pueden modificar en la interfaz. Comprueba asistentes, excepciones, avisos y adjuntos en el original. Si algo falla, deshaz con ⌘Z antes de otra edición.
+4. Reconstruye cada filtro en el campo de búsqueda. Por ejemplo, escribe «todas tipo:evento tag:viajes lugar:Madrid» y pulsa el marcador. Para reproducir las plantillas, abre una cita representativa, ajusta la hora, repetición y avisos, pulsa Guardar plantilla y cancela el editor. Repite por cada lista.
+5. Contrasta los recuentos en la misma zona y periodo. Exporta una copia JSON y comprueba su restauración con datos de prueba. Conserva la aplicación anterior hasta validar los flujos que utilizas.
+
+## Funciones locales adicionales
+
+- «Vista y aspecto» controla periodo, zona regional, densidad y agrupación visual. «Volver» permite recuperar el punto de partida al entrar en un día desde el año. En día o semana, haz doble clic para crear, arrastra para cambiar de hora y usa ⌥ al soltar para copiar. El borde inferior modifica la duración.
+- Usa «fts:dent» para buscar por prefijo en el índice local o «alguna persona:Ana nota:viaje» para buscar por campos. El reemplazo muestra una simulación y afecta a series enteras.
+- «Intercambiar por carpeta» compara una colección local con agenda-compartida.json. Elige una carpeta propia de confianza y un único calendario por carpeta. La última revisión compartida sirve de base para resolver conflictos. Repite la comparación en el segundo Mac antes de publicar. No hay sincronización automática ni pruebas en un segundo equipo.
+- «Asistentes locales» genera un permiso por carpeta. Usa una carpeta privada vacía y ejecuta el servidor de entrada y salida estándar con `python3 Services/assistant.py /ruta/al/permiso`. Para importar el asunto y nombres de adjuntos de un correo local como borrador usa `--mail /ruta/mensaje.eml`. No se envían correos. En el panel pulsa Actualizar y revisa cada propuesta antes de guardarla. Revoca el acceso y elimina la carpeta cuando dejes de usar la integración.
+
+## Proyecto Xcode
+
+Abre [ownCalendar.xcodeproj](ownCalendar.xcodeproj) y selecciona el esquema compartido OwnCalendar y el destino Mi Mac. El proyecto consume el producto local CalendarCore de Package.swift. Ejecuta `scripts/xcode.sh` para compilar Debug y Release en Apple Silicon, verificar las firmas y ejecutar las pruebas de ventana con datos temporales. Los registros quedan en .build/Debug.log y .build/Release.log. La firma ad hoc sirve para desarrollo local.
+
+En día y semana puedes elegir cuántas horas caben en la ventana desde Jornada. Los botones de zoom vuelven al modo manual. La captura admite expresiones como «Tarea: Revisar en 3 días a las 9 cada mes #Casa !20m» y «Review day after tomorrow from 22 to 2 every week».
+
+En Suscripciones ICS se puede pausar una fuente o reconstruir su caché. La reconstrucción omite los validadores HTTP y conserva la copia anterior hasta completar la nueva descarga. Los reintentos empiezan al minuto y duplican la espera hasta una hora.
+
+## Enlaces y automatización
+
+Abrir un archivo ICS presenta la simulación de importación. Los enlaces webcal abren el formulario de suscripción. Los siguientes enlaces abren la interfaz, sin escritura automática.
+
+| URL | Resultado |
+|---|---|
+| `owncalendar://day?date=2026-12-16` | Día indicado |
+| `owncalendar://search?q=tipo%3Atarea` | Buscar en el periodo de la ventana |
+| `owncalendar://new?text=Viaje%20a%20Madrid` | Revisar borrador |
+| `owncalendar://item?id=UUID` | Abrir el elemento local cuyo enlace se copió desde la ficha |
+
+### Webhooks de reservas
+
+El servicio guarda cada alta de página, respuesta, cambio, cancelación, resolución de sondeo y revocación en SQLite junto a la operación. Las entregas solo salen al ejecutar el trabajador. Usa el código administrativo de una página en OWNCAL_ADMIN, el destino HTTPS en OWNCAL_WEBHOOK y una clave privada en OWNCAL_SIGNING_KEY. Nunca guardes esas variables en el repositorio. Antes de activar la entrega revisa el historial, ya que el trabajador procesa también los cambios antiguos de la página.
+
+- `python3 Services/hooks.py history` muestra el estado, los intentos y los códigos HTTP.
+- `python3 Services/hooks.py deliver` procesa hasta cien entregas pendientes de esa página. Ejecútalo periódicamente para reintentar tras un fallo. La espera crece de 30 segundos a una hora.
+- Para un receptor como Zapier usa la URL HTTPS de captura del flujo de destino. Verifica X-OwnCalendar-Signature como HMAC SHA-256 hexadecimal de X-OwnCalendar-Time, un punto y los bytes del cuerpo. Rechaza marcas de tiempo antiguas y deduplica por Idempotency-Key. Solo se ha probado con receptor simulado.
+
+Los mensajes incluyen identificador, tipo, plazas, horas de inicio y una huella de la respuesta según el evento. El nombre y el enlace de modificación no se incluyen.
+
+## Extensiones de macOS
+
+El proyecto Xcode incorpora Widgets.appex y Share.appex. La compilación local con firma ad hoc permite verificar los binarios y el empaquetado. Para el intercambio de datos se necesita un equipo de desarrollo con los tres identificadores de aplicación registrados y acceso al grupo `group.dev.owncalendar.mac`. El archivo Extensions/Provisioned.xcconfig selecciona los permisos de App Group para una compilación con perfiles válidos. No se incluyen perfiles en el repositorio. La compilación de Swift Package Manager empaqueta solo la aplicación principal.
+
+Los widgets leen como máximo 200 apariciones locales de los próximos siete días. Se excluyen elementos ocultos, completados y externos. Las citas confidenciales se presentan como «Ocupado» sin nombre del calendario. La selección de calendarios admite una lista separada por comas. La extensión de compartir permite revisar texto, un enlace o un nombre de archivo. Guarda un borrador para la siguiente activación de la aplicación. No copia los archivos compartidos ni guarda una cita automáticamente.
+
+### Aprobación de reservas
+
+En Huecos selecciona Reserva y abre «Página y aprobación». Elige aprobación automática o manual y configura la pregunta y la dirección de respuesta. El comando de creación imprime la URL privada de la bandeja. La decisión requiere pulsar Aceptar o Rechazar. Visitar el enlace no modifica el estado. Los visitantes pueden volver a elegir otra fecha con su enlace privado o cancelar indicando cero plazas. La aprobación manual caduca tras una hora o al cerrar la página, lo que suceda antes.
+
+Usa `python3 Services/mailbox_export.py ADMIN /ruta/privada` para exportar correos pendientes y recordatorios cuya hora haya llegado. Los archivos .eml son borradores sin enviar. Los enlaces de revisión son locales al Mac que ejecuta el servicio. Guarda la carpeta y los identificadores administrativos en privado.
+
+### Invitaciones por archivo
+
+En Archivo → Invitaciones abre un ICS con un evento, UID, DTSTAMP, organizador y método REQUEST, REPLY, COUNTER o CANCEL. También puedes acceder a las pendientes desde Avisos locales. Comprueba el origen en el correo antes de aplicar cambios. Introduce tu dirección invitada para preparar la respuesta. Aceptar una propuesta modifica la cita local. El organizador debe preparar después la convocatoria actualizada en el editor. Usa direcciones separadas por comas sin espacios. Guardar un evento no envía correo. Preparar una convocatoria o cancelación genera un archivo EML que se debe revisar y enviar desde un cliente compatible. Guarda también el evento para conservar el número de revisión. No se ha comprobado el envío externo.
+
+### Conector de Zapier
+
+Configura Catch Raw Hook como receptor del trabajador de reservas. En el paso Python de Code by Zapier copia el contenido de Services/zapier.py. Asigna raw al cuerpo original, timestamp a X-OwnCalendar-Time, signature a X-OwnCalendar-Signature, key a Idempotency-Key y secret al mismo secreto privado del trabajador. Limita el acceso a la configuración del flujo. El margen de entrega es de cinco minutos. Usa Increment Value en Storage by Zapier con delivery_key como clave e incremento 1. Filtra por resultado igual a 1 antes de ejecutar acciones y pasa id al destino como clave idempotente. Si falla una acción después del incremento, reintenta desde esa acción. Las pruebas locales simulan el receptor y comprueban que los reintentos producen la misma clave. El historial HTTP acredita la recepción del hook, no el resultado de los pasos posteriores.
+
+### Entrada de correos reenviados
+
+Ejecuta `python3 Services/inbound.py register --domain correo.example.org` con un dominio propio. Conserva la dirección y la clave privada por separado. Configura el agente de transporte de correo para entregar el mensaje original por entrada estándar a `python3 Services/inbound.py receive`, con RECIPIENT igual al destinatario del sobre, sin interpolar cabeceras en comandos. Usa en todas las operaciones la misma ruta absoluta de base de datos mediante --db en un directorio privado. No se configura DNS ni un servidor SMTP.
+
+Con la clave en OWNCAL_MAIL_KEY, usa `python3 Services/inbound.py review` para revisar los candidatos JSON antes de introducirlos en captura rápida o importar el ICS. El reconocimiento de texto es heurístico. Los ICS se conservan como texto sin ejecutar. Del resto de adjuntos solo se retienen el nombre y el tipo. El original se descarta al procesarlo. Los borradores se deduplican por dirección y Message-ID mientras se conservan. Usa discard --id con el identificador de borrador para borrarlo, o revoke para retirar la dirección y todos sus borradores. La limpieza se ejecuta al abrir la base de datos. Programa purge diariamente para eliminar borradores de más de 30 días incluso sin tráfico. El servidor de correo y las copias externas tienen sus propias políticas de retención.
+
+### Ensayo de restauración del servicio
+
+Ejecuta `python3 Services/snapshot.py bookings.sqlite copia.sqlite` y luego `python3 Services/snapshot.py copia.sqlite ensayo.sqlite` en una carpeta privada. Repite con inbound.sqlite usando otros destinos. Las copias incluyen claves, mensajes y trabajos pendientes. Almacénalas cifradas y aplica una política de caducidad. El comando usa la API de respaldo de SQLite, verifica integridad y referencias y rechaza destinos existentes. Solo restaura copias de confianza.
+
+Compara respuestas y entregas pendientes con los trabajadores detenidos. Revisa las revocaciones y los borrados posteriores a la copia, así como entregas que ya se procesaron. Restablece esos cambios antes de habilitar tráfico. En caso de fallo conserva la base original y vuelve a apuntar los procesos a ella. Las pruebas de servicio ensayan esta recuperación con datos sintéticos.

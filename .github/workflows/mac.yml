@@ -1,0 +1,19 @@
+name: macOS
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '15 8 1 * *'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/secrets.py
+      - run: scripts/build.sh
+      - run: xcrun swift-format lint -r --strict Sources
+      - run: python3 -m unittest discover -s Services -v
+      - run: .build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test

@@ -1,0 +1,31 @@
+# Datos y permisos del prototipo
+
+La agenda se conserva en SQLite dentro del contenedor del Mac, con revisiones, borradores y copias. La restauración y el vaciado de la agenda no borran el historial. El archivo JSON puede contener documentos, referencias persistentes y revisiones previas de carpetas compartidas. Protege las copias igual que los originales.
+
+| Acción | Datos y destino |
+|---|---|
+| Conectar Calendario y Recordatorios | EventKit proporciona datos del sistema para mostrarlos. Se descartan de la vista al desconectar. |
+| Leer Contactos | Se consultan nombres, grupos, correos y fechas en memoria. Los datos elegidos pueden quedar en las citas. Olvidar sugerencias vacía la lista. |
+| Suscribirse | El servidor elegido recibe consultas HTTPS. El Llavero conserva dirección y credenciales. Quitar la suscripción elimina la entrada y su caché. |
+| Buscar lugares y rutas | Mapas de Apple recibe las búsquedas y los extremos del viaje. El autocompletado es opcional. |
+| Consultar el tiempo | Se envían las coordenadas del lugar a [Open-Meteo](https://open-meteo.com/en/docs). Desactiva las consultas y borra la caché desde el panel del mapa. La fase lunar se calcula localmente. Revisar las [condiciones del proveedor](https://open-meteo.com/en/terms) antes de distribuir. |
+| Intercambiar por carpeta | Los destinatarios pueden leer títulos, lugares, coordenadas, notas y asistentes incluso de eventos privados. No se exportan los adjuntos ni las anotaciones locales en esta operación. |
+| Asistente | El permiso contiene horarios y títulos de siete días, con títulos confidenciales ocultos. El registro conserva acciones y horas. Cualquier proceso con acceso a la carpeta puede leer los archivos. La caducidad impide nuevas consultas desde el servidor, no borra archivos existentes. |
+| Reservas | El servidor de desarrollo utiliza SQLite en la carpeta de ejecución y escucha en la interfaz local. Guarda nombres, respuestas y horas. Revocar una página no elimina el historial. |
+
+No se incluyen métricas ni informes automáticos de fallos. Las dependencias de ejecución son los marcos del sistema, SQLite y la biblioteca estándar de Python. La firma de desarrollo local no es una firma para distribución.
+
+## Tratamiento y retirada de datos
+
+La app solicita acceso a calendarios y contactos para las consultas que activa el usuario. La ubicación se usa para calcular una ruta desde la posición actual. El acceso a archivos elegidos y sus marcadores permite volver a abrir documentos vinculados. Las conexiones salientes permiten consultas al proveedor elegido. El grupo de aplicaciones solo se configura al habilitar el perfil de extensiones. Puedes retirar permisos en Ajustes del Sistema. Retirarlos no elimina las copias ya importadas.
+
+La bandeja conserva invitaciones, direcciones y comentarios en la agenda local y sus respaldos. Un EML puede revelar asistentes y detalles de una cita. Revísalo antes de enviarlo. La app no entrega el archivo al destinatario. Los mensajes reenviados al servidor se procesan con la política de retención descrita en la [guía](../README.md#entrada-de-correos-reenviados). La URL de captura de Zapier y las claves de administración permiten acceder a datos y deben permanecer privadas. Los webhooks incluyen horarios, plazas e identificadores seudónimos. No contienen nombres ni direcciones de invitados. El receptor controla sus propias copias.
+
+El servidor HTTP omite el registro de solicitudes. La cola de entregas registra identificador, estado y hora. Las pruebas de ventana imprimen nombres de vistas y resultados. No publiques registros de terceros, copias, mensajes ni enlaces de administración en incidencias. Para retirar los datos por completo, cierra las aplicaciones y trabajadores y elimina también los almacenes privados, archivos exportados y copias bajo tu control tras verificar qué información se perderá. El prototipo no automatiza el borrado en otros dispositivos ni servicios. Las claves de páginas distintas se comprueban por separado. Falta validar el aislamiento entre organizaciones antes de ofrecer alojamiento público.
+
+## Componentes y atribuciones
+
+- Los marcos de Apple se usan a través del sistema instalado. Conserva los créditos visibles de MapKit.
+- [SQLite](https://www.sqlite.org/copyright.html) se utiliza desde el sistema y la biblioteca estándar de Python. Su código principal es de dominio público.
+- El servicio requiere una instalación independiente de [Python](https://docs.python.org/3/license.html). No se redistribuye el intérprete.
+- La previsión procede de [Open-Meteo](https://open-meteo.com/). Antes de publicar revisa los términos aplicables al uso previsto y la atribución de cada fuente.

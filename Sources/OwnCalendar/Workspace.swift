@@ -1,0 +1,735 @@
+import Core
+import SwiftUI
+
+enum Period: String, CaseIterable {
+  case day = "Día"
+  case week = "Semana"
+  case month = "Mes"
+  case quarter = "Trimestre"
+  case year = "Año"
+  case list = "Agenda"
+  var unit: Calendar.Component {
+    switch self {
+    case .day: return .day
+    case .week: return .weekOfYear
+    case .year: return .year
+    default: return .month
+    }
+  }
+  func range(_ date: Date) -> Range<Date> {
+    let c = Calendar.current
+    var start = c.dateInterval(of: unit, for: date)!.start
+    if self == .quarter {
+      start = c.date(
+        byAdding: .month, value: -((c.component(.month, from: date) - 1) % 3), to: start)!
+    }
+    if self == .list { start = c.startOfDay(for: date) }
+    return start..<c.date(byAdding: unit, value: self == .quarter ? 3 : 1, to: start)!
+  }
+}
+struct Draft: Identifiable {
+  var row: Item
+  var original: Item?
+  var single = false
+  var future = false
+  var source: String?
+  var id: UUID { row.id }
+}
+struct Workspace: View {
+  @EnvironmentObject var state: AgendaState
+  @Environment(\.colorScheme) var scheme
+  @AppStorage("introduced") var introduced = false
+  @LocalState private var reporting = false
+  @LocalState private var findingTime = false
+  @LocalState private var taskPanel = false
+  @LocalState private var feedPanel = false
+  @LocalState private var mirror: Mirror?
+  @LocalState private var replacePanel = false
+  @LocalState private var backDate: Date?
+  @LocalState private var backPeriod = Period.year
+  @LocalState private var alarmPanel = false
+  @LocalState private var collections = false
+  @LocalState private var syncPanel = false
+  @LocalState private var assistantPanel = false
+  @LocalState private var batch = false
+  @LocalState private var printing = false
+  @LocalState private var people = false
+  @LocalState private var invitations = false
+  @LocalState private var joint = false
+  @LocalState private var date = Date()
+  @LocalState var period = Period.month
+  @LocalState private var query = ""
+  @LocalState private var input = ""
+  @LocalState private var muted: Set<String> = []
+  @LocalState private var draft: Draft?
+  @LocalState private var showTasks = false
+  @LocalState private var reveal = false
+  @LocalState private var selection: Item?
+  var c: Calendar { settings.calendar }
+  @LocalState private var appearance = false
+  var groups: [String] {
+    Set(
+      (state.agenda.items + state.external).map(\.group) + state.feeds.entries.map(\.name)
+        + state.agenda.localGroups + (state.agenda.mirrors ?? []).map(\.destination) + [
+          "Personal"
+        ]
+    ).sorted()
+  }
+  var body: some View {
+    let range = interval(date)
+    let allRows = state.indexed(range, query: query).filter {
+      !muted.contains($0.group) && (reveal || !$0.hidden) && (!showTasks || $0.task)
+        && (query.hasPrefix("fts:") || $0.search(query))
+    }
+    let rows = settings.visible(allRows)
+    NavigationSplitView {
+      sidebar.environment(\.colorScheme, settings.theme == "Mixto" ? .dark : scheme)
+        .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 300)
+    } detail: {
+      VStack(spacing: 12) {
+        HStack {
+          Button {
+            step(-1)
+          } label: {
+            Image(systemName: "chevron.left")
+          }.keyboardShortcut(.leftArrow, modifiers: .command)
+          if let previous = backDate {
+            Button("Volver") {
+              date = previous
+              period = backPeriod
+              backDate = nil
+            }
+          }
+          Button("Hoy") { date = Date() }.keyboardShortcut("t")
+          Button {
+            step(1)
+          } label: {
+            Image(systemName: "chevron.right")
+          }.keyboardShortcut(.rightArrow, modifiers: .command)
+          Spacer()
+          Picker("", selection: $period) {
+            ForEach(Period.allCases, id: \.self) { Text($0.rawValue) }
+          }.pickerStyle(.segmented).fixedSize()
+        }
+        HStack {
+          Text(date, format: .dateTime.month(.wide).year()).font(.largeTitle.bold())
+          Spacer()
+          TextField("Buscar en este periodo", text: $query).frame(maxWidth: 230).textFieldStyle(
+            .roundedBorder
+          ).help(
+            "todas, alguna o ninguna · fecha:2026-03-15 cuenta:Casa cal:Trabajo tipo:tarea persona:Ana lugar:Madrid nota:tren tag:viaje estado:pendiente"
+          )
+          Button {
+            state.edit { $0.filters[query] = query }
+          } label: {
+            Image(systemName: "bookmark")
+          }.disabled(query.isEmpty)
+        }
+        HStack {
+          TextField("Ej. Dentista el próximo martes de 9 a 10 en Madrid", text: $input).onSubmit {
+            add()
+          }.textFieldStyle(.roundedBorder)
+          Button("Manual") { draft = Draft(row: Item(input, at: newDate)) }
+          Button("Crear", systemImage: "plus") { add() }.keyboardShortcut(
+            "n", modifiers: [.command, .shift]
+          ).buttonStyle(.borderedProminent)
+          Button("Huecos") { findingTime = true }.sheet(isPresented: $findingTime) {
+            FindTime(day: date)
+          }
+          Menu("Archivo") {
+            Button("Invitaciones…") { invitations = true }
+            Button("Disponibilidad conjunta…") { joint = true }
+            Button("Vista y aspecto…") { appearance = true }
+            Menu("Mantenimiento") {
+              Button("Restablecer ajustes…") { state.maintenance(clear: false) }
+              Button("Vaciar agenda local…") { state.maintenance(clear: true) }
+            }
+            Button("Reconstruir índices") { state.rebuild() }
+            Button("Restaurar copia SQLite…") { state.restoreSQLite() }
+            Button("Reemplazar en resultados…") { replacePanel = true }
+            Button("Reglas de bloqueo…") { mirror = Mirror() }
+            Button("Informe de tiempo…") { reporting = true }
+            Button("Pegar líneas como tareas") {
+              let lines =
+                NSPasteboard.general.string(forType: .string)?.split(whereSeparator: {
+                  $0.isNewline
+                }) ?? []
+              guard !lines.isEmpty, lines.count <= 500 else {
+                state.error = "Copia entre 1 y 500 líneas"
+                return
+              }
+              state.edit { agenda in
+                for line in lines {
+                  var row = Item(String(line), at: newDate)
+                  row.task = true
+                  agenda.save(row)
+                }
+              }
+            }
+            Button("Importar ICS…") { state.read(backup: false) }
+            Button("Exportar periodo visible como citas independientes…") {
+              state.write(
+                Data(Exchange.ics(rows.filter { $0.remote == nil }.map(\.standalone)).utf8),
+                name: "periodo.ics")
+            }
+            Menu("Exportar calendario local") {
+              ForEach(Set(state.agenda.items.map(\.group)).sorted(), id: \.self) { name in
+                Button(name) {
+                  state.write(
+                    Data(Exchange.ics(state.agenda.items.filter { $0.group == name }).utf8),
+                    name: "calendario.ics")
+                }
+              }
+            }
+            Button("Exportar agenda local…") {
+              state.write(Data(Exchange.ics(state.agenda.items).utf8), name: "agenda.ics")
+            }
+            Button("Exportar selección visible CSV…") {
+              state.write(Data(Exchange.csv(rows).utf8), name: "agenda.csv")
+            }
+            Button("Edición múltiple…") { batch = true }
+            Button("Imprimir o guardar PDF…") { printing = true }.keyboardShortcut("p")
+            Divider()
+            Button("Archivar anteriores a la fecha seleccionada…") {
+              state.archive(before: c.startOfDay(for: date))
+            }
+            Button("Recuperar ausentes de archivo o copia…") { state.recover() }
+            Menu("Copias diarias locales") {
+              ForEach(state.snapshots, id: \.self) { url in
+                let timestamp =
+                  Double(url.deletingPathExtension().lastPathComponent.dropFirst(12)) ?? 0
+                Button(
+                  Date(timeIntervalSince1970: timestamp).formatted(date: .long, time: .omitted)
+                ) { state.restore(url) }
+              }
+            }.disabled(state.snapshots.isEmpty)
+            Button("Crear copia…") { state.backup() }
+            Button("Restaurar copia…") { state.read(backup: true) }
+          }
+        }
+        if !input.isEmpty {
+          let parsed = capture(input)
+          HStack {
+            let term = input.split(separator: " ").last.map(String.init) ?? ""
+            if term.count > 1 {
+              ForEach(state.contacts.suggestions(term).prefix(2)) { person in
+                Button(person.name) {
+                  var item = parsed
+                  item.guests = person.emails
+                  draft = Draft(row: item, source: input)
+                }
+              }
+              ForEach(
+                Set(
+                  state.agenda.items.filter {
+                    !$0.confidential && !$0.hidden && $0.place.localizedStandardContains(term)
+                  }.map(\.place)
+                ).sorted().prefix(2), id: \.self
+              ) { place in
+                Button(place) {
+                  var item = parsed
+                  item.place = place
+                  draft = Draft(row: item, source: input)
+                }
+              }
+            }
+          }
+          HStack {
+            Button {
+              add()
+            } label: {
+              Text(
+                [
+                  parsed.title, parsed.start.formatted(), parsed.group, parsed.place,
+                  parsed.frequency.rawValue,
+                ].filter { !$0.isEmpty }.joined(separator: " · ")
+              ).lineLimit(1)
+            }
+            if let warning = ambiguity(input) { Text(warning).foregroundStyle(.orange) }
+          }.font(.caption)
+        }
+        ForEach(
+          rows.filter {
+            $0.local.sticky || ($0.local.daily && c.isDate($0.start, inSameDayAs: date))
+          }, id: \.key
+        ) { note in
+          Button(note.title + " · " + note.local.annotation) { selection = note }.buttonStyle(
+            .plain
+          ).lineLimit(1).padding(5).background(.yellow.opacity(0.2))
+        }
+        if period == .day || period == .week {
+          TimeGrid(
+            first: range.lowerBound, days: period == .day ? 1 : settings.days, rows: rows,
+            date: $date,
+            selection: $selection, draft: $draft)
+        } else if period == .month
+          || (period == .quarter && (settings.quarterWeeks > 0 || settings.mobile))
+        {
+          grid(range, rows)
+        } else if period == .quarter || period == .year {
+          overview(range, rows)
+        } else {
+          if period == .list {
+            HStack {
+              ForEach(-3...3, id: \.self) { offset in
+                let day = c.date(byAdding: .day, value: offset, to: date)!
+                Button {
+                  date = day
+                } label: {
+                  Text(day, format: .dateTime.weekday().day()).frame(maxWidth: .infinity)
+                }.tint(offset == 0 ? Color.accentColor : .secondary)
+              }
+            }
+            AgendaTable(rows: rows) { row in
+              backPeriod = period
+              backDate = date
+              date = row.start
+              period = .day
+              selection = row
+            }
+          } else {
+            agendaList(rows)
+          }
+        }
+        let stats = durations(rows, in: range)
+        HStack {
+          Text("\(rows.count) elementos")
+          Spacer()
+          Text("Suma \(stats.total) min   ·   Ocupación \(stats.occupied) min")
+        }.foregroundStyle(.secondary).font(.callout)
+      }.padding()
+    }.modifier(
+      ExternalNavigation(
+        period: $period, date: $date, draft: $draft, query: $query, selected: $selection)
+    )
+    .sheet(isPresented: $invitations) { InvitationsView() }
+    .sheet(isPresented: $joint) { CommonTimeView(day: date) }.sheet(isPresented: $appearance) {
+      AppearancePanel(value: settings)
+    }
+    .preferredColorScheme(
+      settings.theme == "Oscuro"
+        ? .dark : settings.theme == "Claro" || settings.theme == "Mixto" ? .light : nil
+    )
+    .environment(
+      \.locale, settings.region.isEmpty ? Locale.current : Locale(identifier: settings.region)
+    )
+    .tint(
+      ["Azul": Color.blue, "Rojo": .red, "Verde": .green, "Morado": .purple][settings.accent]
+        ?? .accentColor
+    )
+    .onAppear { dock() }.onChange(of: settings.dock) { _, _ in dock() }.onReceive(
+      NotificationCenter.default.publisher(for: .NSCalendarDayChanged)
+    ) { _ in dock() }
+    .task {
+      if smoke {
+        for view in Period.allCases {
+          period = view
+          try? await Task.sleep(for: .milliseconds(160))
+          print("Vista", view.rawValue)
+        }
+        draft = Draft(row: Item("Prueba"))
+        try? await Task.sleep(for: .milliseconds(500))
+        guard NSApp.windows.contains(where: { $0.attachedSheet != nil }) else { exit(4) }
+        draft = nil
+      }
+    }.sheet(isPresented: Binding(get: { !introduced && !smoke }, set: { introduced = !$0 })) {
+      Welcome(presented: Binding(get: { !introduced }, set: { introduced = !$0 }))
+    }.sheet(isPresented: $reporting) { ReportView(rows: rows, range: range) }.sheet(item: $draft) {
+      Editor(draft: $0)
+    }
+    .sheet(
+      isPresented: Binding(get: { state.preview != nil }, set: { if !$0 { state.preview = nil } })
+    ) {
+      if let preview = state.preview { Migration(preview: preview) }
+    }
+    .sheet(isPresented: $printing) {
+      PrintPanel(visible: rows, from: range.lowerBound, to: range.upperBound)
+    }
+    .sheet(isPresented: $batch) {
+      BatchEditor(ids: Set(rows.filter { $0.remote == nil }.map(\.id)), target: date)
+    }
+    .sheet(item: $mirror) { MirrorPanel(rule: $0) }
+    .sheet(isPresented: $replacePanel) {
+      ReplacePanel(ids: Set(rows.filter { $0.remote == nil }.map(\.id)))
+    }
+    .popover(item: $selection) { row in
+      VStack(alignment: .leading, spacing: 10) {
+        Text(row.title).font(.title2.bold())
+        if settings.combine {
+          ForEach(
+            allRows.filter {
+              Preferences.matchKey($0) == Preferences.matchKey(row) && $0.key != row.key
+            }, id: \.key
+          ) { other in
+            Button("Ver original · " + other.group) { selection = other }
+          }
+        }
+        Text(row.start.formatted() + " – " + row.end.formatted())
+        Text(row.group).foregroundStyle(.secondary)
+        if !row.place.isEmpty {
+          Text(row.place)
+          if let query = row.place.addingPercentEncoding(withAllowedCharacters: .alphanumerics),
+            let url = URL(string: "https://maps.apple.com/?q=" + query)
+          {
+            Link("Buscar en Mapas", destination: url)
+          }
+        }
+        if !row.local.annotation.isEmpty {
+          Text(row.local.annotation).padding().background(.yellow.opacity(0.18))
+        }
+        if !row.notes.isEmpty { Text(row.notes).lineLimit(8).textSelection(.enabled) }
+        CallMenu(item: row)
+        if let url = meeting(row) {
+          Link("Abrir enlace", destination: url)
+          Button("Copiar enlace") {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(url.absoluteString, forType: .string)
+          }
+        }
+        if row.remote == nil {
+          Button("Copiar enlace permanente") {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(
+              "owncalendar://item?id=" + row.id.uuidString, forType: .string)
+          }
+          if !row.task && row.busy {
+            Button("Bloquear en otro calendario…") {
+              var rule = Mirror()
+              rule.source = row.group
+              rule.origin = row.id
+              selection = nil
+              mirror = rule
+            }
+          }
+          if row.task {
+            Button(row.done ? "Reabrir" : "Completar") {
+              state.edit { $0.complete(row, now: Date()) }
+              selection = nil
+            }
+          }
+          if row.frequency != .once {
+            Button("Editar esta aparición") {
+              selection = nil
+              draft = Draft(row: row, original: row, single: true)
+            }
+            Button("Editar desde aquí") {
+              selection = nil
+              draft = Draft(row: row, original: row, future: true)
+            }
+            Button("Editar serie") {
+              selection = nil
+              if let base = state.agenda.items.first(where: { $0.id == row.id }) {
+                draft = Draft(row: base, original: base)
+              }
+            }
+          } else {
+            Button("Editar") {
+              selection = nil
+              draft = Draft(row: row, original: row)
+            }
+          }
+        } else {
+          Text("Datos del Mac · Solo lectura")
+        }
+        Button("Duplicar en local") {
+          selection = nil
+          duplicate(row)
+        }
+      }.padding().frame(width: 330)
+    }
+    .alert(
+      "ownCalendar",
+      isPresented: Binding(get: { state.error != nil }, set: { if !$0 { state.error = nil } })
+    ) {
+      Button("Cerrar") { state.error = nil }
+    } message: {
+      Text(state.error ?? "")
+    }
+  }
+  var sidebar: some View {
+    List {
+      DatePicker("Ir a fecha", selection: $date, displayedComponents: .date).datePickerStyle(
+        .graphical
+      ).labelsHidden()
+      Section("Calendarios") {
+        Button("Gestionar calendarios…") { collections = true }.sheet(isPresented: $collections) {
+          CollectionPanel()
+        }
+        ForEach(groups, id: \.self) { group in
+          Toggle(
+            group,
+            isOn: Binding(
+              get: { !muted.contains(group) },
+              set: { if $0 { muted.remove(group) } else { muted.insert(group) } })
+          )
+          .contextMenu {
+            Button("Mostrar solo este") { muted = Set(groups).subtracting([group]) }
+            Button("Mostrar todos") { muted = [] }
+          }
+        }
+        Button("Panel de tareas…") { taskPanel = true }.sheet(isPresented: $taskPanel) {
+          TaskPanel()
+        }
+        Toggle("Solo tareas", isOn: $showTasks)
+        Toggle("Mostrar ocultos", isOn: $reveal)
+      }
+      Section("Captura reciente") {
+        ForEach(state.agenda.suggestions ?? [], id: \.self) { entry in
+          Button(entry) { input = entry }
+        }
+        if !(state.agenda.suggestions ?? []).isEmpty {
+          Button("Borrar historial") { state.edit { $0.suggestions = [] } }
+        }
+      }
+      Section("Plantillas") {
+        ForEach(state.agenda.templates) { row in
+          Button(row.title) {
+            duplicate(
+              row.moved(
+                to: c.date(
+                  bySettingHour: c.component(.hour, from: row.start),
+                  minute: c.component(.minute, from: row.start), second: 0, of: date) ?? newDate))
+          }.contextMenu {
+            Button("Eliminar") { state.edit { $0.templates.removeAll { $0.id == row.id } } }
+          }
+        }
+      }
+      Section("Búsquedas") {
+        ForEach(state.agenda.filters.keys.sorted(), id: \.self) { name in
+          Button(name) { query = name }.contextMenu {
+            Button("Eliminar") { state.edit { $0.filters[name] = nil } }
+          }
+        }
+      }
+      if state.recovering { Text("Recuperación · Solo lectura").foregroundStyle(.orange) }
+      if !state.recoveredDrafts.isEmpty {
+        Section("Borradores recuperados") {
+          ForEach(state.recoveredDrafts) { entry in
+            Button(entry.title.isEmpty ? "Sin título" : entry.title) {
+              draft = Draft(row: entry, original: state.agenda.items.first { $0.id == entry.id })
+            }.contextMenu { Button("Descartar") { state.discard(entry) } }
+          }
+        }
+      }
+      Section("Mac") {
+        Button("Personas y grupos…") { people = true }.sheet(isPresented: $people) {
+          ContactsPanel(contacts: state.contacts)
+        }
+        Button("Asistentes locales…") { assistantPanel = true }.sheet(isPresented: $assistantPanel)
+        { AssistantPanel() }
+        Button("Intercambiar por carpeta…") { syncPanel = true }.sheet(isPresented: $syncPanel) {
+          SyncPanel()
+        }
+        Button("Suscripciones ICS…") { feedPanel = true }.sheet(isPresented: $feedPanel) {
+          FeedPanel(feeds: state.feeds)
+        }
+        Button(state.connected ? "Desconectar" : "Ver calendarios y tareas") {
+          Task { await state.connect() }
+        }
+        if state.connected {
+          Text("Solo lectura · " + state.accessNote).font(.caption)
+        }
+        if state.connected { Button("Actualizar") { state.refresh() } }
+        Button("Avisos y descanso…") { alarmPanel = true }.sheet(isPresented: $alarmPanel) {
+          AlarmPanel()
+        }
+        if !state.alerts { Button("Activar avisos") { state.enableAlerts() } }
+      }
+    }.listStyle(.sidebar)
+  }
+  var newDate: Date { c.date(bySettingHour: 10, minute: 0, second: 0, of: date) ?? date }
+  func add() {
+    var row = input.isEmpty ? Item(at: newDate) : capture(input)
+    if showTasks { row.task = true }
+    if !input.contains("#") {
+      row.group =
+        row.task ? state.agenda.taskGroup ?? "Entrada" : state.agenda.eventGroup ?? "Personal"
+    }
+    draft = Draft(row: row, source: input)
+    input = ""
+    date = row.start
+  }
+  func duplicate(_ item: Item) {
+    var copy = item
+    copy.id = UUID()
+    copy.uid = UUID().uuidString
+    copy.remote = nil
+    copy.identity = nil
+    copy.original = nil
+    copy.successor = nil
+    copy.excluded = []
+    draft = Draft(row: copy)
+  }
+  func step(_ n: Int) {
+    if period == .week || (period == .month && settings.weeks > 0)
+      || (period == .quarter && settings.quarterWeeks > 0)
+    {
+      let range = interval(date)
+      let count = c.dateComponents([.day], from: range.lowerBound, to: range.upperBound).day ?? 7
+      date = c.date(byAdding: .day, value: n * count, to: date) ?? date
+      return
+    }
+    date = c.date(byAdding: period.unit, value: n * (period == .quarter ? 3 : 1), to: date) ?? date
+  }
+  func agendaList(_ rows: [Item]) -> some View {
+    List(rows, id: \.key) { row in
+      HStack {
+        Text(row.start, format: .dateTime.weekday().day().month()).frame(
+          width: 110, alignment: .leading)
+        Text(
+          row.allDay
+            ? "Todo el día"
+            : row.start.formatted(date: .omitted, time: .shortened) + " – "
+              + row.end.formatted(date: .omitted, time: .shortened)
+        ).monospacedDigit().frame(width: 130)
+        chip(row)
+        Spacer()
+        Text(row.group).foregroundStyle(.secondary)
+        if let url = meeting(row) { Link("Entrar", destination: url) }
+      }.padding(.vertical, 4)
+    }.overlay {
+      if rows.isEmpty { ContentUnavailableView("Sin elementos", systemImage: "calendar") }
+    }
+  }
+  func chip(_ row: Item) -> some View {
+    Button {
+      selection = row
+    } label: {
+      HStack(spacing: 4) {
+        if settings.showBadges && !row.local.icon.isEmpty { Text(row.local.icon) }
+        if settings.showBadges && !row.local.graphic.isEmpty {
+          Image(systemName: row.local.graphic)
+        }
+        if row.local.sticky || row.local.daily { Image(systemName: "note.text") }
+        if row.task { Image(systemName: row.done ? "checkmark.circle.fill" : "circle") }
+        if !row.allDay && (period == .month || period == .week) {
+          Text(row.start, style: .time).monospacedDigit()
+          if settings.showEnd { Text(row.end, style: .time) }
+        }
+        Text(row.title).strikethrough(row.done).lineLimit(1)
+      }.font(.system(size: Double(settings.size))).padding(4).frame(
+        maxWidth: .infinity, alignment: .leading
+      ).background(
+        (["Rojo": Color.red, "Verde": .green, "Azul": .blue, "Morado": .purple][
+          row.local.color.isEmpty ? state.agenda.colors?[row.group] ?? "" : row.local.color]
+          ?? (row.task ? Color.orange : Color.accentColor)).opacity(0.18),
+        in: RoundedRectangle(cornerRadius: 5))
+    }.buttonStyle(.plain).draggable(row.key)
+  }
+  func grid(_ range: Range<Date>, _ rows: [Item]) -> some View {
+    let offset = (c.component(.weekday, from: range.lowerBound) - c.firstWeekday + 7) % 7
+    let count = c.dateComponents([.day], from: range.lowerBound, to: range.upperBound).day!
+    let weeks = (offset + count + 6) / 7
+    let columns = (0..<7).filter { index in
+      settings.weekends
+        || !c.isDateInWeekend(c.date(byAdding: .day, value: index - offset, to: range.lowerBound)!)
+    }
+    return VStack(spacing: 2) {
+      HStack {
+        if settings.numbers { Text("S").frame(width: 24) }
+        ForEach(columns, id: \.self) { index in
+          Text(c.shortWeekdaySymbols[(index + c.firstWeekday - 1) % 7]).frame(maxWidth: .infinity)
+            .foregroundStyle(.secondary)
+        }
+      }
+      ForEach(0..<weeks, id: \.self) { week in
+        HStack(spacing: 2) {
+          if settings.numbers {
+            let start = c.date(byAdding: .day, value: week * 7 - offset, to: range.lowerBound)!
+            Text(String(c.component(.weekOfYear, from: start))).font(.caption).frame(width: 24)
+          }
+          ForEach(columns, id: \.self) { index in
+            let n = week * 7 + index - offset
+            if n >= 0 && n < count {
+              cell(c.date(byAdding: .day, value: n, to: range.lowerBound)!, rows)
+            } else {
+              Color.clear.frame(maxWidth: .infinity)
+            }
+          }
+        }
+      }
+    }.frame(maxHeight: .infinity)
+  }
+  func cell(_ day: Date, _ rows: [Item]) -> some View {
+    let next = c.date(byAdding: .day, value: 1, to: day)!
+    let entries = rows.filter { $0.start < next && $0.end > day }
+    return VStack(alignment: .leading, spacing: 2) {
+      HStack {
+        Button {
+          date = day
+          period = .day
+        } label: {
+          Text(day, format: .dateTime.day()).bold().foregroundStyle(
+            c.isDateInToday(day) ? Color.accentColor : Color.primary)
+        }
+        Spacer()
+        Button {
+          date = day
+          draft = Draft(row: Item(at: newDate))
+        } label: {
+          Image(systemName: "plus").foregroundStyle(.secondary)
+        }
+      }.buttonStyle(.plain)
+      if entries.count > 2 {
+        Button("Ver las \(entries.count) citas") {
+          backDate = date
+          backPeriod = period
+          date = day
+          period = .day
+        }.font(.caption).buttonStyle(.plain)
+      }
+      ScrollView { VStack(spacing: 2) { ForEach(entries, id: \.key) { chip($0) } } }
+    }.padding(CGFloat(settings.density)).frame(maxWidth: .infinity, maxHeight: .infinity)
+      .background(
+        .quaternary.opacity(c.isDate(day, inSameDayAs: date) ? 0.9 : 0.35),
+        in: RoundedRectangle(cornerRadius: 6)
+      )
+      .dropDestination(for: String.self) { keys, _ in
+        guard
+          let row = rows.first(where: { $0.key == keys.first })
+            ?? state.agenda.items.first(where: { $0.task && $0.key == keys.first }),
+          row.remote == nil
+        else {
+          return false
+        }
+        let delta = c.dateComponents([.day], from: c.startOfDay(for: row.start), to: day).day!
+        var moved = row.moved(to: c.date(byAdding: .day, value: delta, to: row.start)!)
+        moved.undated = nil
+        state.edit { $0.replace(row, with: moved, single: true) }
+        return true
+      }
+  }
+  func overview(_ range: Range<Date>, _ rows: [Item]) -> some View {
+    ScrollView {
+      LazyVGrid(columns: [GridItem(.adaptive(minimum: 180))], spacing: 24) {
+        ForEach(0..<(period == .quarter ? 3 : 12), id: \.self) { i in
+          let month = c.date(byAdding: .month, value: i, to: range.lowerBound)!
+          VStack {
+            Button {
+              date = month
+              period = .month
+            } label: {
+              Text(month, format: .dateTime.month(.wide)).bold()
+            }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 7)) {
+              ForEach(
+                0..<((c.component(.weekday, from: month) - c.firstWeekday + 7) % 7), id: \.self
+              ) { _ in Color.clear }
+              ForEach(0..<c.range(of: .day, in: .month, for: month)!.count, id: \.self) { n in
+                let d = c.date(byAdding: .day, value: n, to: month)!
+                let count = rows.filter { c.isDate($0.start, inSameDayAs: d) }.count
+                Button("\(n+1)") {
+                  backDate = date
+                  backPeriod = period
+                  date = d
+                  period = .day
+                }.buttonStyle(.plain).frame(width: 23, height: 23).background(
+                  Color.accentColor.opacity(min(0.85, Double(count) * 0.18)), in: Circle())
+              }
+            }
+          }
+        }
+      }
+    }.frame(maxHeight: .infinity)
+  }
+}

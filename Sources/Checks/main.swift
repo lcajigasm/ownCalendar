@@ -1,0 +1,598 @@
+import Core
+import Foundation
+import SQLite3
+
+var passed = 0
+func check(_ value: Bool, _ name: String) throws {
+  guard value else { throw Failure(name) }
+  passed += 1
+  print("OK", name)
+}
+var c = Calendar(identifier: .gregorian)
+c.timeZone = TimeZone(identifier: "Europe/Madrid")!
+func date(_ year: Int, _ month: Int, _ day: Int, _ hour: Int = 10) -> Date {
+  c.date(from: DateComponents(year: year, month: month, day: day, hour: hour))!
+}
+let now = date(2026, 3, 27)
+let dentist = capture("Dentista el próximo martes de 9 a 10 en Madrid", now: now, calendar: c)
+try check(
+  dentist.start == date(2026, 3, 31, 9) && dentist.end == date(2026, 3, 31)
+    && dentist.title == "Dentista" && dentist.place == "Madrid", "Captura ES")
+let reminder = capture("Task Call Ana every two fridays at 12", now: now, calendar: c)
+try check(
+  reminder.interval == 2 && reminder.task && reminder.start == date(2026, 4, 3, 12), "Captura EN")
+var row = Item("Prueba, 🎉; " + String(repeating: "ñ", count: 70), at: now)
+row.notes = "uno\ndos\\tres"
+row.zone = c.timeZone.identifier
+row.frequency = .daily
+row.alert = 15
+row.count = 4
+let span = now..<date(2026, 4, 30)
+let dates = row.occurrences(span).map(\.start)
+try check(dates == (27...30).map { date(2026, 3, $0) }, "Horario de verano y COUNT")
+var monthly = row.moved(to: date(2024, 1, 31))
+monthly.frequency = .monthly
+try check(
+  monthly.occurrences(date(2024, 1, 1)..<date(2024, 5, 1)).map(\.start) == [
+    date(2024, 1, 31), date(2024, 3, 31),
+  ], "Día 31")
+var leap = row.moved(to: date(2024, 2, 29))
+leap.frequency = .yearly
+try check(
+  leap.occurrences(date(2024, 1, 1)..<date(2029, 1, 1)).map(\.start) == [
+    date(2024, 2, 29), date(2028, 2, 29),
+  ], "Bisiesto")
+var agenda = Agenda()
+agenda.save(row)
+let occurrence = agenda.rows(span)[2]
+agenda.replace(occurrence, with: occurrence.moved(to: date(2026, 5, 3)), single: true)
+try check(
+  agenda.rows(span).count == 3 && agenda.rows(date(2026, 5, 1)..<date(2026, 5, 5)).count == 1,
+  "Excepción trasladada")
+let ics = Exchange.ics(agenda.items)
+try check(ics.components(separatedBy: "\r\n").allSatisfy { $0.utf8.count <= 75 }, "Plegado UTF-8")
+let imported = try Exchange.parse(ics)
+var restored = Agenda()
+Exchange.merge(imported, into: &restored)
+Exchange.merge(try Exchange.parse(ics), into: &restored)
+try check(
+  restored.items.count == 2 && restored.rows(span).map(\.start) == agenda.rows(span).map(\.start)
+    && restored.items.first?.notes == row.notes && restored.items.first?.title == row.title
+    && restored.items.first?.alert == 15, "ICS doble importación")
+try check(
+  (try? Exchange.parse(ics.replacingOccurrences(of: "FREQ=DAILY", with: "FREQ=YEARLY;BYMONTH=3")))
+    == nil, "Rechazo de regla incompleta")
+let stats = durations([row, row.moved(to: now.addingTimeInterval(1800))], in: span)
+try check(stats.total == 120 && stats.occupied == 90, "Tiempo solapado")
+let dir = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+defer { try? FileManager.default.removeItem(at: dir) }
+let path = dir.appending(path: "agenda.sqlite")
+do {
+  let db = try Store(path)
+  try db.commit(agenda)
+  try db.commit(restored)
+}
+let db = try Store(path)
+try check(try db.load() == restored, "Reinicio SQLite")
+try check(try db.load(previous: true) == agenda, "Historial de revisiones")
+var client = row
+client.tags = "cliente=Ana, proyecto, proyecto"
+client.travel = 15
+let lines = report(
+  [client, client.moved(to: now.addingTimeInterval(1800))],
+  range: now.addingTimeInterval(-3600)..<span.upperBound, by: .client, travel: true, allDay: false)
+try check(
+  lines.count == 1 && lines[0].id == "Ana" && lines[0].total == 150 && lines[0].occupied == 105,
+  "Informe por cliente con viajes")
+client.allDay = true
+try check(
+  report([client], range: span, by: .tag, travel: false, allDay: false).isEmpty,
+  "Excluir días completos")
+try check(
+  report([client], range: span, by: .tag, travel: false, allDay: true).count == 2,
+  "Etiquetas sin duplicar")
+let lastFriday = """
+  BEGIN:VCALENDAR
+  BEGIN:VEVENT
+  UID:friday
+  DTSTART;TZID=Europe/Madrid:20260130T100000
+  RRULE:FREQ=MONTHLY;BYDAY=FR;BYSETPOS=-1;COUNT=24
+  RDATE;TZID=Europe/Madrid:20260204T100000
+  END:VEVENT
+  END:VCALENDAR
+  """
+let friday = try Exchange.parse(lastFriday)[0]
+let expected = [
+  [30, 27, 27, 24, 29, 26, 31, 28, 25, 30, 27, 25],
+  [29, 26, 26, 30, 28, 25, 30, 27, 24, 29, 26, 31],
+]
+var independent = [date(2026, 2, 4)]
+for y in 0...1 { for m in 1...12 { independent.append(date(2026 + y, m, expected[y][m - 1])) } }
+let twoYears = date(2026, 1, 1)..<date(2028, 1, 1)
+try check(
+  try Exchange.parse(Exchange.ics([friday]))[0].occurrences(twoYears).map(\.start)
+    == independent.sorted(), "Últimos viernes de dos años y RDATE")
+let flight = """
+  BEGIN:VCALENDAR
+  BEGIN:VEVENT
+  UID:flight
+  DTSTART;TZID=Europe/Madrid:20260315T100000
+  DTEND;TZID=America/New_York:20260315T130000
+  END:VEVENT
+  END:VCALENDAR
+  """
+let trip = try Exchange.parse(Exchange.ics(Exchange.parse(flight)))[0]
+try check(
+  trip.end.timeIntervalSince(trip.start) == 8 * 3600 && trip.arrivalZone == "America/New_York",
+  "Madrid–Nueva York")
+var missing = row.moved(to: date(2026, 3, 28, 2))
+missing.count = 2
+try check(
+  missing.occurrences(span).map(\.start) == [date(2026, 3, 28, 2), date(2026, 3, 30, 2)],
+  "Hora inexistente")
+let repeated = date(2026, 10, 25, 2)
+var fold = row.moved(to: date(2026, 10, 24, 2))
+fold.count = 2
+try check(
+  fold.occurrences(date(2026, 10, 23)..<date(2026, 10, 27)).last?.start == repeated
+    && c.component(.hour, from: repeated.addingTimeInterval(3600)) == 2, "Hora repetida")
+let slots = openings(
+  in: date(2026, 3, 27, 9)..<date(2026, 3, 30, 9), busy: [row], minutes: 30, padding: 15,
+  calendar: c)
+try check(
+  slots.first?.start == date(2026, 3, 27, 9)
+    && slots.allSatisfy {
+      $0.end <= now.addingTimeInterval(-900) || $0.start >= row.end.addingTimeInterval(900)
+    }, "Disponibilidad con márgenes y fin de semana")
+var task = row
+task.task = true
+task.afterCompletion = true
+var list = Agenda()
+list.save(task)
+let finish = date(2026, 3, 31)
+try check(list.tasks(.overdue, now: finish, calendar: c).count == 1, "Vencimiento original")
+list.complete(task, now: finish)
+try check(
+  list.tasks(.next, now: finish, calendar: c).map(\.start) == [date(2026, 4, 1)],
+  "Repetir desde finalización")
+list.complete(list.items.first { $0.done }!, now: finish)
+try check(list.items == [task], "Reapertura sin copias")
+let rich = capture(
+  "Tarea: Llamar a Ana cada dos viernes #Casa !30m @America/New_York", now: now, calendar: c)
+try check(
+  rich.task && rich.group == "Casa" && rich.alert == 30 && rich.interval == 2
+    && rich.zone == "America/New_York", "Captura con zona, lista y aviso")
+try check(ambiguity("Cita 1/2") != nil, "Aviso de ambigüedad")
+let backup = try Backup.encode(agenda)
+try check(try Backup.decode(backup) == agenda, "Copia versionada")
+var box = try JSONSerialization.jsonObject(with: backup) as! [String: Any]
+box["digest"] = "AAAA"
+let corrupt = try JSONSerialization.data(withJSONObject: box)
+try check((try? Backup.decode(corrupt)) == nil, "Rechazo de copia corrupta")
+var archive = agenda
+archive.save(task)
+archive.save(dentist)
+try check(
+  archive.archivalCandidates(before: Date.distantFuture) == [dentist],
+  "Archivo conserva series y tareas abiertas")
+let rotation = Rotation(directory: dir.appending(path: "rotation"))
+for day in 1...4 { try rotation.save(agenda, at: date(2026, 4, day), keep: 2) }
+try check(try rotation.snapshots().count == 2, "Rotación de copias")
+let subscription = try Subscription.materialize(Data(ics.utf8), id: UUID(), name: "Remoto")
+try check(
+  subscription.allSatisfy { $0.remote != nil && $0.group == "Remoto" && $0.alert == -1 },
+  "Solo lectura sin alarmas externas")
+let req = Subscription.request(
+  url: URL(string: "https://example.invalid/calendar")!, user: "a", password: "b", etag: "v1",
+  modified: nil)
+try check(
+  req.value(forHTTPHeaderField: "Authorization") == "Basic YTpi"
+    && req.value(forHTTPHeaderField: "If-None-Match") == "v1",
+  "Autenticación y consulta condicional")
+var series = Agenda()
+series.save(row)
+let pivot = series.rows(span)[1]
+let last = series.rows(span)[3]
+series.replace(last, with: last.moved(to: last.start.addingTimeInterval(7200)), single: true)
+try check(
+  series.rows(span).last?.occurrenceID == last.occurrenceID, "Identidad de excepción movida")
+try series.split(pivot, future: pivot.moved(to: pivot.start.addingTimeInterval(1800)))
+try check(
+  series.rows(span).count == 4 && series.rows(span)[1].start == pivot.start.addingTimeInterval(1800)
+    && series.rows(span).last?.start == last.start.addingTimeInterval(7200),
+  "División conserva excepción y COUNT")
+try series.split(series.rows(span)[2], future: nil)
+try check(series.rows(span).count == 2, "Eliminar desde aquí")
+var privateEvent = dentist
+privateEvent.guests = ["Ana"]
+privateEvent.notes = "No compartir"
+privateEvent.tags = "viajes"
+privateEvent.link = "https://example.invalid"
+privateEvent.confidential = true
+var firstRule = Mirror()
+firstRule.source = privateEvent.group
+firstRule.destination = "Otro"
+firstRule.padding = 10
+firstRule.title = true
+firstRule.location = true
+var reverse = Mirror()
+reverse.source = "Otro"
+reverse.destination = firstRule.source
+var blocks = Agenda()
+blocks.mirrors = [firstRule, reverse]
+blocks.save(privateEvent)
+let mirrored = blocks.rows(span)
+try check(
+  mirrored.count == 2 && mirrored[0].title == "Ocupado" && mirrored[0].place.isEmpty
+    && mirrored[0].link.isEmpty && mirrored[0].notes.isEmpty && mirrored[0].guests == nil
+    && mirrored[0].start == privateEvent.start.addingTimeInterval(-600),
+  "Reflejo privado sin ciclos")
+blocks.replace(privateEvent, with: nil, single: false)
+try check(blocks.rows(span).isEmpty, "Cancelar elimina reflejos")
+try check(
+  privateEvent.search("todas fecha:2026-03-31 lugar:madrid persona:Ana tag:viajes")
+    && privateEvent.search("alguna lugar:Paris tipo:evento")
+    && !privateEvent.search("ninguna nota:compartir"), "Búsquedas por campos y operadores")
+try check(
+  privateEvent.replacing("dentista", with: "Clínica")?.title == "Clínica"
+    && mirrored[0].replacing("Ocupado", with: "Nuevo") == nil, "Reemplazo excluye solo lectura")
+let feedID = UUID()
+let firstFeed = try Subscription.materialize(Data(ics.utf8), id: feedID, name: "Cuenta")
+let secondFeed = try Subscription.materialize(Data(ics.utf8), id: feedID, name: "Cuenta")
+try check(
+  firstFeed.map(\.id) == secondFeed.map(\.id) && Set(firstFeed.map(\.id)).count == 2,
+  "IDs remotos estables")
+var inbox = Item("Entrada", at: now)
+inbox.task = true
+inbox.undated = true
+inbox.progress = 35
+inbox.section = "Proyecto"
+var planner = Agenda()
+planner.save(inbox)
+try check(
+  planner.rows(span).isEmpty && planner.tasks(.inbox, now: now).count == 1
+    && planner.tasks(.overdue, now: finish).isEmpty, "Tarea sin fecha en bandeja")
+let unscheduled = try Exchange.parse(Exchange.ics([inbox]))[0]
+try check(unscheduled.undated == true && unscheduled.progress == 35, "ICS sin fecha ficticia")
+var fileItem = dentist
+fileItem.local.annotation = "NOTA PRIVADA"
+fileItem.attachments = [Attachment("ejemplo.txt", .copy(Data("ADJUNTO PRIVADO".utf8)))]
+fileItem.alarms = [
+  Alarm(.start, minutes: 20), Alarm(.end, minutes: -5), Alarm(.absolute, date: now),
+]
+planner.save(fileItem)
+try check(
+  try Backup.decode(Backup.encode(planner)) == planner, "Adjunto y anotación sobreviven a la copia")
+let publicFile = Exchange.ics([fileItem])
+try check(!publicFile.contains("PRIVAD"), "ICS excluye anotaciones y adjuntos locales")
+let importedAlarms = try Exchange.parse(publicFile)[0]
+try check(
+  importedAlarms.alarms?.map { $0.trigger(fileItem) }
+    == fileItem.alarms?.map { $0.trigger(fileItem) }, "Avisos absolutos y relativos ICS")
+let pending = planner.reminders(now: now, calendar: c)
+try check(
+  pending.count == 3 && pending.last?.date == fileItem.end.addingTimeInterval(300),
+  "Avisos múltiples")
+var policy = AlarmPlan()
+policy.quiet = true
+try check(
+  policy.adjusted(date(2026, 3, 28, 23), calendar: c) == date(2026, 3, 29, 8),
+  "Descanso con cambio de hora")
+policy.dismissed.insert(pending[0].id)
+policy.snoozed[pending[1].id] = finish
+planner.policy = policy
+try check(
+  planner.reminders(now: now, calendar: c).count == 2
+    && planner.reminders(now: now, calendar: c).contains { $0.date == finish },
+  "Posponer y descartar")
+for host in [
+  "zoom.us", "meet.google.com", "teams.microsoft.com", "webex.com", "call.example.invalid",
+] {
+  var video = Item()
+  video.notes = "https://" + host + "/123 Código: 789 Tel: +34 123 456 789"
+  let call = CallDetails(video)
+  try check(
+    call.url?.host == host && call.number == "+34123456789" && call.code == "789", "Reunión " + host
+  )
+}
+let legacy = dir.appending(path: "old.sqlite")
+var handle: OpaquePointer?
+try check(sqlite3_open(legacy.path, &handle) == SQLITE_OK, "Preparar base antigua")
+let oldData = try JSONEncoder().encode(planner).base64EncodedString()
+try check(
+  sqlite3_exec(
+    handle,
+    "CREATE TABLE revisions(id INTEGER PRIMARY KEY,payload BLOB NOT NULL);INSERT INTO revisions(payload) VALUES ('\(oldData)')",
+    nil, nil, nil) == SQLITE_OK, "Esquema 0")
+sqlite3_close(handle)
+let migrated = try Store(legacy)
+let prior = try FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)
+  .first { $0.lastPathComponent.hasPrefix("pre-v1-") }!
+try check(try Store.validateRestore(prior) == planner, "Copia anterior a migración")
+try check(
+  try migrated.lookup(span, group: dentist.group, text: "dent") == [fileItem.id],
+  "FTS y búsqueda por intervalo")
+let readonly = try Store(legacy, readOnly: true)
+try check((try? readonly.commit(Agenda())) == nil, "Recuperación de solo lectura")
+var changeLog = Set<UUID>()
+migrated.didChange = { changeLog = $0 }
+var outgoing = Item("Mensaje")
+outgoing.identity = RemoteKey("test", "cuenta", "grupo", "remoto")
+try migrated.saveDraft(outgoing)
+var working = planner
+working.save(outgoing)
+var duplicate = working
+duplicate.items.append(outgoing)
+try check(
+  (try? migrated.commit(duplicate, closing: outgoing.id)) == nil, "Rollback por clave duplicada")
+try check(try migrated.drafts() == [outgoing], "Rollback conserva borrador")
+try migrated.commit(working, closing: outgoing.id)
+try check(
+  try migrated.drafts().isEmpty && changeLog == [outgoing.id],
+  "Publicación incremental y cierre de borrador")
+try migrated.commit(planner)
+try check(
+  try migrated.pending().count == 2 && migrated.pending().last!.contains("delete"),
+  "Compensación y borrado en cola")
+try migrated.acknowledge(1)
+try migrated.rebuild()
+try check(
+  try migrated.pending().count == 1 && migrated.lookup(span, text: "dentista") == [fileItem.id],
+  "Reconstrucción conserva operaciones")
+let migrationText = """
+  BEGIN:VCALENDAR
+  BEGIN:VEVENT
+  UID:float1
+  SUMMARY:Flotante
+  DTSTART:20260329T090000
+  X-EXAMPLE:custom
+  END:VEVENT
+  BEGIN:VEVENT
+  UID:invalid
+  DTSTART:invalid
+  END:VEVENT
+  END:VCALENDAR
+  """
+let preview = try ImportPreview(migrationText)
+let simulated = preview.simulate(in: Agenda(), destination: "Migración")
+try check(
+  simulated.0.items.count == 1 && preview.rejected == [2] && simulated.1.count == 2,
+  "Aislar evento no válido e informar")
+let floating = preview.accepted[0]
+let floatingExport = Exchange.ics([floating])
+try check(
+  floatingExport.contains("DTSTART:20260329T090000") && floatingExport.contains("X-EXAMPLE:custom"),
+  "Conservar hora flotante y propiedades desconocidas")
+let pacific = floating.displayed(in: TimeZone(identifier: "America/Los_Angeles")!)
+try check(pacific.calendar.component(.hour, from: pacific.start) == 9, "Hora flotante en otro huso")
+var civil = row
+civil.allDay = true
+civil.start = date(2026, 3, 29, 0)
+civil.end = date(2026, 3, 30, 0)
+let coastal = civil.displayed(in: TimeZone(identifier: "America/Los_Angeles")!)
+try check(
+  coastal.calendar.component(.day, from: coastal.start) == 29
+    && coastal.end.timeIntervalSince(coastal.start) == 86400, "Día civil al cambiar de zona")
+var mergedPlanner = planner
+Exchange.merge(try Exchange.parse(publicFile), into: &mergedPlanner)
+try check(
+  mergedPlanner.items.last?.local.annotation == "NOTA PRIVADA"
+    && mergedPlanner.items.last?.attachments == fileItem.attachments,
+  "Importar conserva datos locales")
+let layout = Placement.layout(
+  [row, row.moved(to: now.addingTimeInterval(900)), row.moved(to: now.addingTimeInterval(7200))],
+  in: span)
+try check(
+  layout.map(\.lanes) == [2, 2, 1] && layout.map(\.lane) == [0, 1, 0],
+  "Columnas de solapamiento independientes")
+let night = row.moved(to: date(2026, 3, 28, 23).addingTimeInterval(1800))
+try check(
+  Placement.layout([night], in: date(2026, 3, 29, 0)..<date(2026, 3, 30, 0)).count == 1,
+  "Cruce de medianoche")
+var team = Agenda()
+try team.rename("", to: "Trabajo", color: "Azul")
+team.eventGroup = "Trabajo"
+var teamEvent = dentist
+teamEvent.group = "Trabajo"
+try team.write(teamEvent)
+try team.rename("Trabajo", to: "Oficina", color: "Rojo")
+try check(
+  team.eventGroup == "Oficina" && team.read(span).first?.group == "Oficina"
+    && team.colors?["Oficina"] == "Rojo", "Colección y valores predeterminados")
+let protectedSource = ReadOnlySource(team.items, origin: "ICS", updated: now)
+try check(
+  (try? protectedSource.remove(teamEvent)) == nil && (try? protectedSource.write(teamEvent)) == nil
+    && protectedSource.collections.first?.writable == false, "Adaptador de lectura")
+team.deleteGroup("Oficina")
+try check(
+  team.items.isEmpty && team.eventGroup == nil && protectedSource.read(span).count == 1,
+  "Eliminar colección no afecta a otra fuente")
+var left = dentist
+var right = dentist
+left.title = "Desde A"
+right.place = "Desde B"
+let automatic = try Reconciliation(base: [dentist], local: [left], incoming: [right])
+try check(
+  automatic.conflicts.isEmpty && automatic.items[0].place == right.place
+    && automatic.items[0].title == left.title, "Fusión de cambios independientes")
+right.title = "Desde B"
+var collision = try Reconciliation(base: [dentist], local: [left], incoming: [right])
+try check(collision.conflicts.first?.fields == ["title"], "Conflicto concurrente del mismo campo")
+collision.resolve(collision.conflicts[0], keepLocal: true, copy: true)
+try check(
+  collision.items.count == 2 && collision.items[0].uid != collision.items[1].uid,
+  "Resolver conservando copia")
+try check(
+  try Reconciliation(base: [dentist], local: [], incoming: [right]).conflicts.count == 1,
+  "Borrado frente a modificación")
+let sharedPath = dir.appending(path: "shared.json")
+let publication = SharedRevision(items: [fileItem])
+try publication.publish(to: sharedPath, expected: nil)
+try publication.publish(to: sharedPath, expected: nil)
+try check(
+  try SharedRevision.read(from: sharedPath)?.items.first?.attachments == nil
+    && publication.items[0].details == nil, "Reintento idempotente y privacidad")
+try check(
+  (try? SharedRevision(items: [left]).publish(to: sharedPath, expected: nil)) == nil,
+  "Rechazar escritura obsoleta")
+let meteo = try JSONDecoder().decode(
+  Forecast.self,
+  from: Data(
+    #"{"daily":{"time":["2026-03-29"],"temperature_2m_max":[21],"temperature_2m_min":[5],"precipitation_probability_max":[15],"sunrise":["2026-03-29T07:15"],"sunset":["2026-03-29T20:01"]}}"#
+      .utf8))
+try check(
+  meteo.description(0).contains("15 %") && meteo.description(0).contains("07:15")
+    && !Forecast.moon("2026-03-29").isEmpty, "Previsión, salida y fase lunar")
+var prefs = Preferences()
+prefs.combine = true
+var copyOfAppointment = dentist
+copyOfAppointment.id = UUID()
+copyOfAppointment.group = "Otra"
+try check(
+  prefs.visible([dentist, copyOfAppointment]).count == 1, "Combinar visualmente entre calendarios")
+prefs.combine = false
+try check(prefs.visible([dentist, copyOfAppointment]).count == 2, "Recuperar originales")
+planner.preferences = prefs
+let roundTrip = try Backup.decode(Backup.encode(planner))
+try check(
+  roundTrip.preferences == prefs && roundTrip.policy == planner.policy,
+  "Restaurar preferencias y avisos")
+var floatingAlert = floating
+floatingAlert.alert = 10
+var floatingAgenda = Agenda()
+floatingAgenda.save(floatingAlert)
+let alertInPacific = floatingAgenda.reminders(now: now, calendar: pacific.calendar)
+try check(
+  alertInPacific.first?.date == pacific.start.addingTimeInterval(-600),
+  "Aviso flotante en la zona de visualización")
+let relativeES = capture(
+  "Tarea: Revisar en 3 días a las 9 cada mes #Casa !20m", now: now, calendar: c)
+try check(
+  relativeES.task && relativeES.frequency == .monthly && relativeES.start == date(2026, 3, 30, 9)
+    && relativeES.alert == 20, "Fecha relativa y repetición mensual")
+let relativeEN = capture("Review day after tomorrow from 22 to 2 every week", now: now, calendar: c)
+try check(
+  relativeEN.start == date(2026, 3, 29, 22) && relativeEN.end == date(2026, 3, 30, 2)
+    && relativeEN.frequency == .weekly, "Captura nocturna EN")
+try check(
+  [1, 2, 3, 10].map(Subscription.delay) == [60, 120, 240, 3600], "Espera progresiva con límite")
+try check(
+  try Navigation(URL(string: "owncalendar://new?text=Viaje%20a%20Par%C3%ADs")!)
+    == .draft("Viaje a París"), "Enlace externo abre solo borrador")
+for invalid in [
+  "owncalendar://delete?id=1", "owncalendar://new?text=a&text=b",
+  "owncalendar://day?date=2026-02-29", "webcal://user:pass@example.invalid/test.ics",
+  "file:///tmp/test.pdf",
+] {
+  try check((try? Navigation(URL(string: invalid)!)) == nil, "Rechazar acción externa no válida")
+}
+var widgetAgenda = Agenda()
+widgetAgenda.save(privateEvent)
+var hidden = Item("Oculta", at: now)
+hidden.hidden = true
+widgetAgenda.save(hidden)
+let widgetText = String(decoding: try widgetAgenda.widgetData(now: now), as: UTF8.self)
+try check(
+  widgetText.contains("Ocupado") && !widgetText.contains("Dentista")
+    && !widgetText.contains("Oculta") && !widgetText.contains("Ana")
+    && !widgetText.contains("No compartir"), "Widgets sin datos sensibles")
+var birthday = Item("Aniversario", at: now)
+birthday.uid = "contact-test"
+birthday.allDay = true
+birthday.group = "Familia"
+var familyAgenda = Agenda()
+familyAgenda.save(birthday)
+var familyPolicy = AlarmPlan()
+familyPolicy.accountDefaults = ["Local/aniversario": 360, "Local/día": 60]
+familyAgenda.policy = familyPolicy
+try check(
+  familyAgenda.reminders(now: now, calendar: c).first?.date == now.addingTimeInterval(-21600),
+  "Preferencia de aniversario por cuenta")
+familyAgenda.policy?.defaults["Familia/aniversario"] = 15
+try check(
+  familyAgenda.reminders(now: now, calendar: c).first?.date == now.addingTimeInterval(-900),
+  "La preferencia del calendario tiene prioridad")
+var madrid = Schedule("Ana", group: "ES")
+madrid.zone = "Europe/Madrid"
+var ny = Schedule("Lee", group: "US")
+ny.zone = "America/New_York"
+var room = Schedule("Sala", group: "Room")
+room.room = true
+let afternoon = date(2026, 3, 27, 15)
+let groupSlots = CommonSlot.find(
+  afternoon..<afternoon.addingTimeInterval(3600), people: [madrid, ny, room], items: [],
+  minutes: 30, margin: 0)
+try check(groupSlots.count == 3 && groupSlots.allSatisfy(\.available), "Huecos entre husos y sala")
+try check(
+  Schedule("Desconocido").status(groupSlots[0].window, items: [], margin: 0) == .unknown,
+  "Disponibilidad desconocida")
+var later = Item("Viaje", at: afternoon.addingTimeInterval(3600))
+later.travel = 45
+later.group = "ES"
+try check(
+  madrid.status(groupSlots[0].window, items: [later], margin: 0) == .busy, "Viaje impide reunión")
+madrid.pause = 15
+madrid.resume = 16
+try check(madrid.status(groupSlots[0].window, items: [], margin: 0) == .busy, "Descanso personal")
+var meetingTest = dentist
+meetingTest.participants = [
+  Attendee("org@example.org", role: .organizer), Attendee("guest@example.org", role: .optional),
+  Attendee("room@example.org", role: .room),
+]
+meetingTest.sequence = 4
+meetingTest.comment = "Prueba"
+let incomingICS = Exchange.ics([meetingTest]).replacingOccurrences(
+  of: "BEGIN:VCALENDAR\r\n", with: "BEGIN:VCALENDAR\r\nMETHOD:REQUEST\r\n")
+let incomingMeeting = try Invitation.parse(incomingICS)
+try check(
+  incomingMeeting.sequence == 4 && incomingMeeting.row.participants?.last?.role == .room
+    && incomingMeeting.row.comment == "Prueba", "Invitación iTIP")
+var inboxTest = Agenda()
+try inboxTest.receive(incomingMeeting)
+try check((try? inboxTest.receive(incomingMeeting)) == nil, "Duplicado")
+try inboxTest.apply(incomingMeeting, response: "ACCEPTED")
+try check(inboxTest.items.first?.status == "ACCEPTED", "Aceptar invitación")
+let oldMeeting = Invitation(.request, row: meetingTest, sequence: 3, stamp: "20261216T000000Z")
+try check((try? inboxTest.receive(oldMeeting)) == nil, "Solicitud antigua")
+let cancelTest = Invitation(.cancel, row: meetingTest, sequence: 5, stamp: "20261216T010000Z")
+try inboxTest.receive(cancelTest)
+try inboxTest.apply(cancelTest, response: "")
+try check(
+  inboxTest.items.isEmpty && (try? inboxTest.receive(incomingMeeting)) == nil,
+  "Cancelación definitiva")
+let emlTest = try incomingMeeting.message(to: ["guest@example.org"])
+try check(String(decoding: emlTest, as: UTF8.self).contains("method=REQUEST"), "Mensaje iMIP")
+try check(
+  (try? incomingMeeting.message(to: ["guest@example.org\r\nBcc: other@example.org"])) == nil,
+  "Cabecera inválida")
+var instanceTest = meetingTest
+instanceTest.original = meetingTest.start
+let instanceNotice = Invitation(.request, row: instanceTest, sequence: 4, stamp: "20261216T015000Z")
+try check(
+  (try? inboxTest.receive(instanceNotice)) == nil, "Serie cancelada bloquea una excepción antigua")
+var seriesTest = Agenda()
+seriesTest.save(meetingTest)
+let staleException = Invitation(.cancel, row: instanceTest, sequence: 2, stamp: "20261216T023000Z")
+try seriesTest.receive(staleException)
+try check(
+  (try? seriesTest.apply(staleException, response: "")) == nil
+    && seriesTest.items[0].excluded.isEmpty, "No cancelar una aparición de una serie actualizada")
+var replyTest = meetingTest
+replyTest.participants = [
+  Attendee("org@example.org", role: .organizer),
+  Attendee("guest@example.org", role: .optional, response: "TENTATIVE"),
+]
+let provisional = Invitation(.reply, row: replyTest, sequence: 4, stamp: "20261216T030000Z")
+try seriesTest.receive(provisional)
+try seriesTest.apply(provisional, response: "")
+try check(seriesTest.items.first?.participants?[1].response == "TENTATIVE", "Respuesta provisional")
+replyTest.start = replyTest.start.addingTimeInterval(3600)
+replyTest.end = replyTest.end.addingTimeInterval(3600)
+let proposalTest = Invitation(.counter, row: replyTest, sequence: 4, stamp: "20261216T033000Z")
+try seriesTest.receive(proposalTest)
+try seriesTest.apply(proposalTest, response: "ACCEPTED")
+try check(
+  seriesTest.items.first?.start == replyTest.start && seriesTest.items.first?.sequence == 5,
+  "Aceptar propuesta de hora")
+print(passed, "comprobaciones superadas")
