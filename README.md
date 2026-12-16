@@ -117,6 +117,16 @@ scripts/package.sh
 
 The script builds in a fresh directory. It checks the signed permissions of the app and both extensions, requires Hardened Runtime and rejects Release builds that allow debugger attachment. It mounts the DMG, copies the app to a temporary directory, ejects the image and runs the copy with a temporary agenda. The DMG and SHA-256 file are in `.build/dist/`.
 
+### Check a development build with shared data
+
+Register the app, Widgets and Share identifiers for the same team and enable `group.dev.owncalendar.mac` for all three. Use [Provisioned.xcconfig](Extensions/Provisioned.xcconfig) when building in Xcode. With the development team ID in `TEAM_ID` and the path to the built app in `APP_PATH`, run
+
+```sh
+python3 scripts/verify_bundle.py --provisioned "$TEAM_ID" "$APP_PATH"
+```
+
+This local check compares each signed identifier, team, signing certificate and shared group with its embedded [provisioning profile](https://developer.apple.com/documentation/technotes/tn3125-inside-code-signing-provisioning-profiles). The ad hoc preview fails this check by design. On the provisioned Mac, share a sample selection, open the resulting draft, and check that a private appointment appears as busy in the widget. Distribution signing and notarization require separate verification.
+
 ## Verify a change
 
 Open a [macOS run](https://github.com/lcajigasm/ownCalendar/actions/workflows/mac.yml) and read **Summary** for the commit, runner, architecture and outcome of each check. Compilation, simulated contracts and local execution have separate rows. A skipped check provides no evidence. The provider tests below use synthetic Calendar and Reminders records and simulated responses from Zoom, Teams, Webex, Google Meet, Google Calendar, Tasks, Microsoft Graph and Todoist. Google and Microsoft OAuth callbacks run on temporary loopback ports with simulated token exchanges. The tests require no account tokens.

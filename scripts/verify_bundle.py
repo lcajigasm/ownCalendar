@@ -19,7 +19,7 @@ def verify_release(bundle, expected_id, permissions):
         raise ValueError(f"Falta Hardened Runtime en {expected_id}")
 
 
-def verify(bundle, expected_id, release):
+def verify(bundle, expected_id, release, team=None):
     info = plistlib.loads((bundle/"Contents"/"Info.plist").read_bytes())
     if info.get("CFBundleIdentifier") != expected_id:
         raise ValueError(f"Identificador incorrecto en {bundle}")
@@ -32,6 +32,12 @@ def verify(bundle, expected_id, release):
     permissions = plistlib.loads(data)
     if permissions.get("com.apple.security.app-sandbox") is not True:
         raise ValueError(f"Falta sandbox en {expected_id}")
+    if team is not None:
+        if __package__:
+            from .check_profiles import check_bundle_profile
+        else:
+            from check_profiles import check_bundle_profile
+        check_bundle_profile(bundle, expected_id, permissions, team)
     if release:
         verify_release(bundle, expected_id, permissions)
     if expected_id == "dev.owncalendar.mac":
@@ -60,9 +66,11 @@ def verify(bundle, expected_id, release):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("app", type=Path)
-    parser.add_argument("--preview-release", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--preview-release", action="store_true")
+    mode.add_argument("--provisioned", metavar="TEAM_ID", help="Check development profiles and App Group")
     args = parser.parse_args()
     app = args.app
-    verify(app, "dev.owncalendar.mac", args.preview_release)
+    verify(app, "dev.owncalendar.mac", args.preview_release, args.provisioned)
     for name in ("Widgets", "Share"):
-        verify(app/"Contents"/"PlugIns"/(name+".appex"), "dev.owncalendar.mac."+name, args.preview_release)
+        verify(app/"Contents"/"PlugIns"/(name+".appex"), "dev.owncalendar.mac."+name, args.preview_release, args.provisioned)
