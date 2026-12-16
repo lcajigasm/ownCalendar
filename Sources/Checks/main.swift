@@ -1,6 +1,11 @@
-import Core
+import Automation
+import CalendarUI
+import Domain
 import Foundation
+import Providers
 import SQLite3
+import Storage
+import Sync
 
 var passed = 0
 func check(_ value: Bool, _ name: String) throws {

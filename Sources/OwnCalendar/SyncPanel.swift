@@ -1,5 +1,6 @@
-import Core
+import Domain
 import SwiftUI
+import Sync
 
 struct SyncPanel: View {
   @EnvironmentObject var state: AgendaState

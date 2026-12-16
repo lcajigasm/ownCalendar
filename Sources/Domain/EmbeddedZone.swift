@@ -161,7 +161,7 @@ extension Item {
   }
 }
 extension Item {
-  var validEmbeddedZone: Bool {
+  package var validEmbeddedZone: Bool {
     guard let embeddedZone else { return true }
     return (try? EmbeddedZone(embeddedZone.definition)) == embeddedZone
   }

@@ -1,15 +1,20 @@
-import Core
+import Domain
 import SwiftUI
 
-struct ReportView: View {
-  @EnvironmentObject var state: AgendaState
+public struct ReportView: View {
+  private let exportCSV: (Data) -> Void
+  public init(rows: [Item], range: Range<Date>, exportCSV: @escaping (Data) -> Void) {
+    self.rows = rows
+    self.range = range
+    self.exportCSV = exportCSV
+  }
   @Environment(\.dismiss) var dismiss
   let rows: [Item]
   let range: Range<Date>
-  @LocalState var dimension = Dimension.group
-  @LocalState var travel = false
-  @LocalState var allDay = false
-  var body: some View {
+  @ReportState var dimension = Dimension.group
+  @ReportState var travel = false
+  @ReportState var allDay = false
+  public var body: some View {
     let lines = report(rows, range: range, by: dimension, travel: travel, allDay: allDay)
     VStack(alignment: .leading, spacing: 16) {
       Text("Tiempo ocupado").font(.title)
@@ -34,10 +39,10 @@ struct ReportView: View {
               + line.id.replacingOccurrences(of: "\"", with: "\"\"")
             return "\"\(key)\",\(line.total),\(line.occupied)"
           }
-          state.write(
+          exportCSV(
             Data(
               ([dimension.rawValue + ",Suma (min),Ocupado (min)"] + csv).joined(separator: "\r\n")
-                .utf8), name: "tiempo.csv")
+                .utf8))
         }
         Button("Imprimir…") {
           let view = NSTextView(frame: NSRect(x: 0, y: 0, width: 500, height: 700))
@@ -53,3 +58,4 @@ struct ReportView: View {
     }.padding(24).frame(width: 580, height: 500)
   }
 }
+private typealias ReportState<Value> = SwiftUI.State<Value>

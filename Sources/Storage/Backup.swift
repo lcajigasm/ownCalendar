@@ -1,4 +1,5 @@
 import CryptoKit
+import Domain
 import Foundation
 
 public enum Backup {
@@ -31,7 +32,7 @@ public enum Backup {
           && (0...1440).contains(row.travel) && row.remote == nil
           && (0...1_000_000).contains(row.count) && (1...7).contains(row.lastWeekday ?? 1)
           && row.validRecurrenceFields
-          && (TimeZone(identifier: row.zone) != nil || row.customZone != nil)
+          && (TimeZone(identifier: row.zone) != nil || row.customZoneName != nil)
           && row.validEmbeddedZone
       })
     else { throw Failure("Copia no válida") }

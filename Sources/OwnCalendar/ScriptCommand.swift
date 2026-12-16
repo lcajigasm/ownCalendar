@@ -1,5 +1,6 @@
 import AppKit
-import Core
+import Automation
+import Domain
 
 @objc(OwnCalendarLinkCommand)
 final class CalendarLinkCommand: NSScriptCommand {

@@ -1,4 +1,6 @@
-import Core
+import Automation
+import CalendarUI
+import Domain
 import SwiftUI
 import WidgetKit
 

@@ -1,4 +1,6 @@
-import Core
+import Automation
+import CalendarUI
+import Domain
 import SwiftUI
 
 enum Period: String, CaseIterable {
@@ -334,7 +336,9 @@ struct Workspace: View {
       }
     }.sheet(isPresented: Binding(get: { !introduced && !smoke }, set: { introduced = !$0 })) {
       Welcome(presented: Binding(get: { !introduced }, set: { introduced = !$0 }))
-    }.sheet(isPresented: $reporting) { ReportView(rows: rows, range: range) }.sheet(item: $draft) {
+    }.sheet(isPresented: $reporting) {
+      ReportView(rows: rows, range: range) { data in state.write(data, name: "tiempo.csv") }
+    }.sheet(item: $draft) {
       Editor(draft: $0)
     }
     .sheet(

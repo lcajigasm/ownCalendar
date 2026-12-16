@@ -1,5 +1,6 @@
+import Automation
 import Contacts
-import Core
+import Domain
 import SwiftUI
 
 struct Person: Identifiable {

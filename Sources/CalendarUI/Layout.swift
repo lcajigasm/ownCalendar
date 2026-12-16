@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 
 public struct Placement: Identifiable {

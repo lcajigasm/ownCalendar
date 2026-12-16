@@ -1,5 +1,6 @@
-import Core
+import Domain
 import MapKit
+import Providers
 import SwiftUI
 
 struct LocationPanel: View {

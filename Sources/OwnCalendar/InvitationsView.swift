@@ -1,4 +1,4 @@
-import Core
+import Domain
 import SwiftUI
 
 struct MeetingFields: View {
@@ -54,7 +54,7 @@ struct MeetingFields: View {
       }
     }
   }
-  func export(_ method: Core.Method) {
+  func export(_ method: Domain.Method) {
     do {
       let people = (row.participants ?? []).filter { $0.role != .organizer }.map(\.address)
       let targets =

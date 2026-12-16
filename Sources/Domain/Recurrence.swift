@@ -182,7 +182,7 @@ extension Item {
     "BYMONTH": 1...12, "BYMONTHDAY": (-31)...31, "BYHOUR": 0...23, "BYMINUTE": 0...59,
     "BYSECOND": 0...59, "BYYEARDAY": (-366)...366,
   ]
-  var validRecurrenceFields: Bool {
+  package var validRecurrenceFields: Bool {
     for (name, values) in recurrenceFilters ?? [:] {
       guard let range = Self.filterRanges[name], !values.isEmpty, values.count <= 732,
         values.allSatisfy(range.contains)

@@ -1,4 +1,5 @@
-import Core
+import Automation
+import Domain
 import PDFKit
 import SwiftUI
 

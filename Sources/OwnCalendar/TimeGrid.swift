@@ -1,4 +1,5 @@
-import Core
+import CalendarUI
+import Domain
 import SwiftUI
 
 struct TimeGrid: View {

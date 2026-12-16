@@ -1,4 +1,4 @@
-import Core
+import Domain
 import SwiftUI
 
 struct ImportDraft: Decodable { let title: String, group: String, grant: String }

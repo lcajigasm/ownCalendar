@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 
 public struct Difference: Identifiable, Equatable {
@@ -85,24 +86,7 @@ public struct Reconciliation {
     conflicts.removeAll { $0.id == diff.id }
   }
 }
-public struct SharedRevision: Codable, Equatable {
-  public let version: Int
-  public let token: UUID
-  public let items: [Item]
-  public init(items: [Item]) {
-    version = 1
-    token = UUID()
-    self.items = items.map { item in
-      var row = item
-      row.attachments = nil
-      row.details = nil
-      row.hidden = false
-      row.identity = nil
-      row.remote = nil
-      row.unmapped = nil
-      return row
-    }
-  }
+extension SharedRevision {
   public static func read(from file: URL) throws -> SharedRevision? {
     guard FileManager.default.fileExists(atPath: file.path) else { return nil }
     let data = try Data(contentsOf: file)

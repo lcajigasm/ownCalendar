@@ -178,3 +178,20 @@ Las zonas con identificador conocido o alias X-LIC-LOCATION siguen las reglas de
 En Personas y grupos pulsa Leer Contactos y busca por nombre, apodo, empresa, grupo o dirección. La captura rápida enlaza a la persona sin añadir correos. En el editor puedes asociar sin invitar, seleccionar una dirección o añadir las direcciones de un grupo. Desvincular retira la asociación local. Los correos añadidos a la cita se editan por separado y siguen contando para el historial. Las direcciones de la ficha personal aparecen como opciones de organizador y de respuesta.
 
 El historial combina el identificador local con las direcciones de invitados y participantes. Si hay una aplicación registrada para el [esquema de BusyContacts](https://www.busymac.com/docs/busycontacts/56235-url-handler/), puedes abrir la ficha por correo o identificador. Se ha probado la codificación de enlaces con datos sintéticos. Falta validar la apertura con BusyContacts instalado y el acceso a una libreta real.
+
+### Módulos Swift
+
+El paquete local publica seis bibliotecas independientes y el producto agregado CalendarCore que enlaza Xcode. La aplicación y Checks importan los módulos que utilizan. Cada biblioteca depende únicamente de Domain o del sistema.
+
+| Módulo | Responsabilidad |
+|---|---|
+| Domain | Agenda, reglas de calendario, intercambio iCalendar, tipos compartidos y contratos de proveedores |
+| Storage | SQLite, migraciones, copias, validación y rotación |
+| Sync | Conciliación de revisiones y publicación coordinada en carpetas compartidas |
+| Providers | Adaptador de lectura, suscripciones ICS y previsión meteorológica |
+| CalendarUI | Distribución de eventos, informes SwiftUI y proyección de datos para widgets |
+| Automation | Captura de texto, navegación por enlaces y asociaciones con contactos |
+
+Las ventanas, el estado de la sesión y los puentes con macOS están en Sources/OwnCalendar. Las extensiones de widgets y de compartir tienen destinos Xcode propios. Los servicios Python se ejecutan por separado desde Services.
+
+Ejecuta `scripts/build.sh --clean` y `scripts/xcode.sh --clean` para crear directorios de compilación nuevos. La segunda comprobación lee los identificadores y los permisos de sandbox de los tres productos firmados en cada configuración. La firma local no acredita el acceso al App Group en un equipo aprovisionado.
