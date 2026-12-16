@@ -17,6 +17,11 @@ extension AgendaState {
     return client
   }
 
+  func displayShared(_ rows: [Item], grant: UUID) {
+    sharedRows[grant] = ReadOnlySource(
+      rows, origin: "ownCalendar · " + String(grant.uuidString.prefix(8)), updated: Date())
+  }
+
   func clearShared(_ id: UUID) {
     for grant in Array(subscriptions.keys) where subscriptions[grant] == id {
       subscriptions[grant] = nil
@@ -36,7 +41,7 @@ extension AgendaState {
       do {
         let client = try sharedClient(replica)
         let rows = try await client.sharedEntries(replica.account, grant: grant)
-        if subscriptions[grant] == id { sharedRows[grant] = rows.map(\.item) }
+        if subscriptions[grant] == id { displayShared(rows.map(\.item), grant: grant) }
       } catch {
         sharedRows[grant] = nil
         if let status = (error as? OriginError)?.status, [401, 403].contains(status) {
@@ -106,7 +111,7 @@ struct SharingPanel: View {
               entries = try await client.sharedEntries(account, grant: selected.id)
               selectedEntry = nil
               if state.subscriptions[selected.id] == replica.id {
-                state.sharedRows[selected.id] = entries.map(\.item)
+                state.displayShared(entries.map(\.item), grant: selected.id)
               }
             }
           }

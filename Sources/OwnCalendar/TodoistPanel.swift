@@ -40,7 +40,7 @@ import SwiftUI
     guard !busy else { return }
     board = nil
     needsRefresh = false
-    state.todoistItems = []
+    state.todoistSource = nil
     token = ""
     pending = false
     review = nil
@@ -73,7 +73,7 @@ import SwiftUI
       needsRefresh = false
       pending = await client.hasPending()
       review = try? await client.review(account: self.board?.account ?? "")
-      state.todoistItems = result.datedItems()
+      state.todoistSource = ReadOnlySource(result.datedItems(), origin: "Todoist", updated: Date())
       return true
     } catch TodoistFailure.acceptedWithoutRefresh {
       pending = false

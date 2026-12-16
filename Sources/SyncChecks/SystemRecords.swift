@@ -33,5 +33,19 @@ func verifySystemRecords() throws {
     task.zone == "Europe/Madrid", task.identity?.provider == "Reminders",
     task.id != first.id, record("A").reminder(due: nil) == nil
   else { throw Failure("Vencimiento de Recordatorios") }
+  var series = first
+  series.frequency = .weekly
+  let zone = series.calendar.timeZone
+  let second = series.calendar.date(byAdding: .day, value: 7, to: series.start)!
+  let selected = series.moved(to: second)
+  func resolve(_ row: Item) -> Item? {
+    ReadOnlySource([row], origin: "Test", updated: start).resolve(selected, zone: zone)
+  }
+  series.title = "Revised"
+  guard resolve(series)?.title == "Revised", resolve(series)?.start == second,
+    resolve(event(record("B"), start)) == nil
+  else { throw Failure("La selección no conserva la aparición o la cuenta") }
+  series.excluded = [second]
+  guard resolve(series) == nil else { throw Failure("Se conserva una aparición eliminada") }
   print("EventKit y Recordatorios · proyecciones sintéticas OK")
 }

@@ -30,7 +30,7 @@ import SwiftUI
 
   func disconnect(_ state: AgendaState) {
     snapshot = nil
-    state.googleItems = []
+    state.googleSource = nil
     client = nil
     message = ""
     includesTasks = false
@@ -52,7 +52,7 @@ import SwiftUI
       let value = try await client.read(
         previous: snapshot, selection: selection, tasks: includesTasks)
       snapshot = value
-      state.googleItems = value.dated
+      state.googleSource = ReadOnlySource(value.dated, origin: "Google", updated: Date())
       message = ""
     } catch GoogleError.unauthorized {
       disconnect(state)

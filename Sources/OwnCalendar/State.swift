@@ -48,28 +48,37 @@ extension EKCalendarItem {
       self?.indexIssue = message
     }
   }
-  @Published var sharedRows: [UUID: [Item]] = [:]
+  @Published var sharedRows: [UUID: ReadOnlySource] = [:]
   @Published var subscriptions: [UUID: UUID] = [:]
   var updatingSubscriptions = false
   let graph = GraphSession()
-  @Published var graphItems: [Item] = []
+  @Published var graphSource: ReadOnlySource?
   let google = GoogleSession()
-  @Published var googleItems: [Item] = []
+  @Published var googleSource: ReadOnlySource?
   let todoist = TodoistSession()
-  @Published var todoistItems: [Item] = []
-  var allExternal: [Item] {
-    external + graphItems + googleItems + todoistItems + sharedRows.values.flatMap { $0 }
-  }
-  @Published var external: [Item] = []
+  @Published var todoistSource: ReadOnlySource?
+  @Published private(set) var systemEvents: ReadOnlySource?
+  @Published private(set) var systemReminders: ReadOnlySource?
   @Published var error: String?
-  @Published var lastRead: Date?
+  private var accountSources: [ReadOnlySource] {
+    [systemEvents, systemReminders, graphSource, googleSource, todoistSource].compactMap { $0 }
+      + sharedRows.values
+  }
+  var allExternal: [Item] { accountSources.flatMap(\.items) }
   var sources: [ReadOnlySource] {
-    [ReadOnlySource(allExternal, origin: "Mac", updated: lastRead)]
+    accountSources
       + feeds.entries.map {
         ReadOnlySource(
           $0.items, origin: ($0.isDAV ? "CalDAV " : "ICS ") + String($0.id.uuidString.prefix(6)),
           updated: $0.last)
       }
+  }
+  func currentSelection(_ selection: Item?) -> Item? {
+    guard let selection, selection.identity != nil else { return selection }
+    for source in sources {
+      if let row = source.resolve(selection) { return row }
+    }
+    return nil
   }
   @Published var connected = false
   @Published var alerts = false
@@ -205,6 +214,7 @@ extension EKCalendarItem {
       pollAccounts()
       syncTimer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
         Task { @MainActor in
+          self?.checkSystemAccess()
           self?.pollAccounts()
           await self?.refreshSubscriptions()
           await self?.refreshTravel()
@@ -238,7 +248,10 @@ extension EKCalendarItem {
     ] {
       lifecycle.append(
         center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-          Task { @MainActor in self?.schedule() }
+          Task { @MainActor in
+            if self?.connected == true { self?.refresh() }
+            self?.schedule()
+          }
         })
     }
     if !smoke && Bundle.main.bundleIdentifier != nil && UserDefaults.standard.bool(forKey: "alerts")
@@ -355,9 +368,7 @@ extension EKCalendarItem {
   }
   func connect() async {
     if connected {
-      connected = false
-      external = []
-      generation += 1
+      disconnectSystem()
       return
     }
     var errors: [String] = []
@@ -371,15 +382,34 @@ extension EKCalendarItem {
     if !connected { errors.append("Sin acceso. Revisa Privacidad y seguridad en Ajustes.") }
     if !errors.isEmpty { error = errors.joined(separator: " ") }
   }
+  private func checkSystemAccess() {
+    guard connected else { return }
+    if (systemEvents != nil && EKEventStore.authorizationStatus(for: .event) != .fullAccess)
+      || (systemReminders != nil && EKEventStore.authorizationStatus(for: .reminder) != .fullAccess)
+    {
+      refresh()
+    }
+  }
+  private func updateAccess(calendars: Bool, reminders: Bool) {
+    connected = calendars || reminders
+    if !calendars { systemEvents = nil }
+    if !reminders { systemReminders = nil }
+    accessNote = [calendars ? "Citas ±1 año" : nil, reminders ? "Tareas con fecha" : nil].compactMap
+    { $0 }.joined(separator: " · ")
+  }
+  private func disconnectSystem() {
+    generation += 1
+    updateAccess(calendars: false, reminders: false)
+  }
   func refresh() {
+    guard !smoke else { return }
     generation += 1
     let version = generation
     var result: [Item] = []
     let calendars = EKEventStore.authorizationStatus(for: .event) == .fullAccess
     let reminders = EKEventStore.authorizationStatus(for: .reminder) == .fullAccess
-    connected = calendars || reminders
-    accessNote = [calendars ? "Citas ±1 año" : nil, reminders ? "Tareas con fecha" : nil].compactMap
-    { $0 }.joined(separator: " · ")
+    updateAccess(calendars: calendars, reminders: reminders)
+    guard connected else { return }
     if calendars {
       let now = Date()
       let predicate = events.predicateForEvents(
@@ -396,9 +426,8 @@ extension EKCalendarItem {
         result.append(row)
       }
     }
-    external = result
-    lastRead = Date()
-    if EKEventStore.authorizationStatus(for: .reminder) == .fullAccess {
+    if calendars { systemEvents = ReadOnlySource(result, origin: "Calendario", updated: Date()) }
+    if reminders {
       events.fetchReminders(
         matching: events.predicateForIncompleteReminders(
           withDueDateStarting: nil, ending: nil, calendars: nil)
@@ -407,10 +436,12 @@ extension EKCalendarItem {
           reminder.systemRecord?.reminder(due: reminder.dueDateComponents)
         }
         Task { @MainActor in
-          guard let self, self.generation == version,
-            EKEventStore.authorizationStatus(for: .reminder) == .fullAccess
-          else { return }
-          self.external.append(contentsOf: tasks)
+          guard let self, self.generation == version else { return }
+          guard EKEventStore.authorizationStatus(for: .reminder) == .fullAccess else {
+            self.refresh()
+            return
+          }
+          self.systemReminders = ReadOnlySource(tasks, origin: "Recordatorios", updated: Date())
         }
       }
     }
@@ -552,5 +583,65 @@ extension EKCalendarItem {
     do { write(try Backup.encode(agenda), name: "ownCalendar.json") } catch {
       self.error = error.localizedDescription
     }
+  }
+}
+
+extension AgendaState {
+  // Exercise the same inspector binding and permission transitions as a connected session.
+  func auditSourceChanges(_ selection: Binding<Item?>) async throws {
+    guard smoke, !connected, allExternal.isEmpty else {
+      throw Failure("Se necesita una agenda de prueba aislada")
+    }
+    let previous = selection.wrappedValue
+    defer {
+      disconnectSystem()
+      googleSource = nil
+      selection.wrappedValue = previous
+    }
+    let now = Date()
+    func sample(_ provider: String, _ account: String) -> Item {
+      var row = Item("Prueba de acceso", at: now)
+      row.group = "Trabajo"
+      row.identify(RemoteKey(provider, account, "calendar", "42"), original: nil)
+      return row
+    }
+    var event = sample("EventKit", "A")
+    var task = sample("Reminders", "A")
+    task.task = true
+    let other = sample("Google Calendar", "B")
+    let prior = now.addingTimeInterval(-3600)
+    googleSource = ReadOnlySource([other], origin: "Google", updated: prior)
+    updateAccess(calendars: true, reminders: true)
+    systemEvents = ReadOnlySource([event], origin: "Calendario", updated: now)
+    systemReminders = ReadOnlySource([task], origin: "Recordatorios", updated: now)
+    let collections = sources.flatMap(\.collections)
+    guard Set(collections.map(\.id)).count == 3,
+      collections.first(where: { $0.origin == "Google" })?.updated == prior
+    else { throw Failure("Se mezclaron las fechas de lectura o los orígenes") }
+    selection.wrappedValue = event
+    try await Task.sleep(for: .milliseconds(200))
+    event.title = "Título actualizado"
+    systemEvents = ReadOnlySource([event], origin: "Calendario", updated: Date())
+    for _ in 0..<50 where selection.wrappedValue?.title != event.title {
+      try await Task.sleep(for: .milliseconds(100))
+    }
+    guard selection.wrappedValue == event else {
+      throw Failure("El inspector conserva una revisión anterior")
+    }
+    updateAccess(calendars: false, reminders: true)
+    for _ in 0..<50 where selection.wrappedValue != nil {
+      try await Task.sleep(for: .milliseconds(100))
+    }
+    guard connected, selection.wrappedValue == nil, currentSelection(event) == nil,
+      currentSelection(task) == task, currentSelection(other) == other
+    else { throw Failure("No se aisló la pérdida de acceso a Calendario") }
+    disconnectSystem()
+    guard !connected, accessNote.isEmpty, currentSelection(task) == nil, allExternal == [other]
+    else { throw Failure("Desconexión incompleta de Recordatorios") }
+    google.disconnect(self)
+    guard currentSelection(other) == nil, currentSelection(previous) == previous else {
+      throw Failure("Desconexión incompleta del proveedor")
+    }
+    print("Inspector y acceso parcial · simulación con tres orígenes OK")
   }
 }

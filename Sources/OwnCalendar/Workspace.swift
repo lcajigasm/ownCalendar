@@ -141,17 +141,23 @@ struct Workspace: View {
     let range = interval(date)
     let allRows = filtered(range)
     let rows = settings.visible(allRows)
+    let current = state.currentSelection(selection)
     windowSheets(range, rows).popover(item: floatingSelection) { row in
-      ScrollView { inspector(row, allRows) }.frame(width: 350, height: 440)
+      if let latest = state.currentSelection(row) {
+        ScrollView { inspector(latest, allRows) }.frame(width: 350, height: 440)
+      }
     }
     .inspector(isPresented: $pinned) {
       ScrollView {
-        if let row = selection {
+        if let row = current {
           inspector(row, allRows)
         } else {
           ContentUnavailableView("Selecciona una cita o tarea", systemImage: "sidebar.right")
         }
       }.inspectorColumnWidth(min: 340, ideal: 360, max: 460)
+    }
+    .onChange(of: current) { _, value in
+      if selection?.identity != nil && selection != value { selection = value }
     }
     .transaction { transaction in
       CalendarMotion.apply(to: &transaction, reduce: reduceMotion)
@@ -181,7 +187,9 @@ struct Workspace: View {
   }
 
   private var floatingSelection: Binding<Item?> {
-    Binding(get: { pinned ? nil : selection }, set: { value in if !pinned { selection = value } })
+    Binding(
+      get: { pinned ? nil : state.currentSelection(selection) },
+      set: { value in if !pinned { selection = value } })
   }
   private func sourceSheets(_ range: Range<Date>, _ rows: [Item]) -> some View {
     calendarWindow(range, rows)
@@ -338,6 +346,10 @@ struct Workspace: View {
             c.isDate(date, equalTo: expected, toGranularity: .weekOfYear)
           else { exit(11) }
           print("Agenda continua y selección entre vistas OK")
+          do { try await state.auditSourceChanges($selection) } catch {
+            print(error.localizedDescription)
+            exit(36)
+          }
           continuous = false
           query = "Control"
           try? await Task.sleep(for: .milliseconds(500))
@@ -767,7 +779,7 @@ struct Workspace: View {
           }
         }
       } else {
-        Text("Datos del Mac · Solo lectura")
+        Text((row.identity?.provider ?? "Calendario") + " · Solo lectura")
       }
       Button("Duplicar en local") {
         selection = nil

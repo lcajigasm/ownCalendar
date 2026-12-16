@@ -13,7 +13,7 @@ import SwiftUI
   private var rooms = false
   func disconnect(_ state: AgendaState) {
     snapshot = nil
-    state.graphItems = []
+    state.graphSource = nil
     client = nil
     mailbox = ""
     message = ""
@@ -46,7 +46,7 @@ import SwiftUI
       let data = try await client.read(
         previous: snapshot, delegate: mailbox, tasks: tasks, rooms: rooms)
       snapshot = data
-      state.graphItems = data.dated
+      state.graphSource = ReadOnlySource(data.dated, origin: "Microsoft 365", updated: Date())
       message =
         data.restricted.isEmpty ? "" : "Sin acceso a " + data.restricted.joined(separator: ", ")
     } catch GraphError.denied {
