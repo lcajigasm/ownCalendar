@@ -306,6 +306,8 @@ En la barra lateral despliega una cuenta y activa o desactiva un calendario. El 
 
 Selecciona una cita para abrir los detalles flotantes. Pulsa Acoplar para mantener el inspector a la derecha y seguir seleccionando elementos. Desacoplar vuelve a la presentación flotante.
 
+En Gestionar calendarios puedes consultar el origen y la hora de la última lectura de cada colección externa. Si cambias una cita en otra aplicación, el inspector mostrará los nuevos datos en la siguiente lectura. Al desconectar el origen, sus detalles desaparecen. Si retiras el permiso de Calendario y mantienes el de Recordatorios, las tareas con fecha siguen disponibles cuando ownCalendar detecta el cambio.
+
 ![Miniagenda](docs/images/mini.png)
 
 Abre el calendario de la barra de menús y pulsa Separar para mantener la miniagenda visible al cambiar de espacio. Ciérrala antes de compartir pantalla si muestra información privada. Activa Ocultar icono del Dock desde la miniagenda o los ajustes. Para recuperar el icono, desactiva la misma opción en la barra de menús. Abrir agenda vuelve a la ventana principal. Salir cierra la aplicación.

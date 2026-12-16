@@ -66,6 +66,8 @@ A push to `main` that changes app code or packaging also builds a signed and not
 
 In **Vista y aspecto**, choose a first weekday, text size and 12-hour or 24-hour clock. Press **⇧⌘L** in the day or week view to list events in order. Move with the arrow keys and press Return or Space to open the inspector.
 
+The inspector follows changes to external events on refresh and clears the details when you disconnect the source. Open **Gestionar calendarios** to check when each external collection was last read.
+
 When VoiceOver is active in a new window, Day and Week open in chronological order. Press ⇧⌘L to switch views. Your manual choice lasts until you close that window. Task labels include pending or completed status. With Differentiate Without Color, timed cards show the calendar name and tasks have a dashed outline.
 
 ![Chronological list in English with a 12-hour clock and sample events](docs/images/chronological-en.png)

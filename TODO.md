@@ -127,6 +127,8 @@ Base técnica del prototipo · SwiftUI para ventanas y ajustes, AppKit para la t
 - [x] Elegir calendario y lista predeterminados. Crear, renombrar, recolorear y eliminar colecciones cuando sea posible. Confirmar alcance de borrado y distinguir ocultar, desconectar y eliminar del servidor.
 - [ ] Verificar en un Mac real con iCloud y otra cuenta configurada en el sistema. Comprobar cambios desde Calendario, Recordatorios y un segundo dispositivo.
 
+La prueba de interfaz simula tres orígenes con el mismo nombre de colección. Comprueba la actualización del inspector, las fechas de lectura independientes y la pérdida de acceso a Calendario sin perder Recordatorios ni Google. La prueba con permisos reales y dos dispositivos sigue pendiente.
+
 **Salida** — Crear en ownCalendar, modificar fuera y borrar desde el Mac. Cada elemento aparece una vez. Revocar acceso deja disponible el contenido local independiente.
 
 ## 05 · Tareas y captura rápida
