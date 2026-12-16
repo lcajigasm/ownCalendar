@@ -6,6 +6,12 @@ Prototipo local en SwiftUI con SQLite. Requiere macOS 14 o superior como objetiv
 
 ## Ejecutar
 
+Para instalar la versión publicada con Homebrew, ejecuta este comando.
+
+```sh
+brew install --cask lcajigasm/tap/owncalendar
+```
+
 Puedes descargar `ownCalendar-<versión>-universal.dmg` de la [última versión](https://github.com/lcajigasm/ownCalendar/releases/latest), abrirlo, arrastrar OwnCalendar a Aplicaciones y expulsar la imagen. La app universal para Apple Silicon e Intel requiere macOS 14 o posterior. Está firmada con Developer ID y notarizada por Apple. Los cambios de código o empaquetado en `main` generan también una imagen firmada en las [compilaciones de prueba](https://github.com/lcajigasm/ownCalendar/actions/workflows/preview.yml). Para crear la imagen localmente con Xcode, ejecuta el siguiente comando. Sin las variables de firma, la imagen local tiene firma ad hoc y no incluye el App Group.
 
 ```sh

@@ -19,7 +19,13 @@ Plan a week, turn a sentence into an event and find time for a meeting without c
 
 ## Install
 
-Download `ownCalendar-<version>-universal.dmg` from the [latest release](https://github.com/lcajigasm/ownCalendar/releases/latest), open it, drag **OwnCalendar** to **Applications** and launch it from there. Releases run on Apple silicon and Intel Macs with macOS 14 or later. They are signed with Developer ID and notarized by Apple. The app and both extensions share the `group.dev.owncalendar.mac` App Group, so widgets and the Share extension work with your agenda. Updates are manual.
+Install with Homebrew from the [ownCalendar cask](https://github.com/lcajigasm/homebrew-tap/blob/main/Casks/owncalendar.rb).
+
+```sh
+brew install --cask lcajigasm/tap/owncalendar
+```
+
+Or download `ownCalendar-<version>-universal.dmg` from the [latest release](https://github.com/lcajigasm/ownCalendar/releases/latest), open it, drag **OwnCalendar** to **Applications** and launch it from there. Releases run on Apple silicon and Intel Macs with macOS 14 or later. They are signed with Developer ID and notarized by Apple. The app and both extensions share the `group.dev.owncalendar.mac` App Group, so widgets and the Share extension work with your agenda. Updates are manual.
 
 A push to `main` that changes app code or packaging also builds a signed and notarized disk image. To try it, sign in to GitHub, open [macOS preview builds](https://github.com/lcajigasm/ownCalendar/actions/workflows/preview.yml), choose a successful run and download the **ownCalendar-universal** artifact. In the extracted folder, run `shasum -a 256 -c *.dmg.sha256` and compare the digest with the one on the run’s **Summary** page.
 
