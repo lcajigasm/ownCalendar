@@ -305,6 +305,14 @@ python3 Services/sync_server.py serve
 
 En la barra lateral abre **Sincronización directa…**, introduce `http://127.0.0.1:8766`, pega la clave, elige un calendario local y pulsa **Vincular y sincronizar**. Empieza con un calendario de prueba. Se combinan los elementos locales con los del servidor y los borrados se propagan. Una cuenta corresponde a un calendario. En otro Mac usa la misma clave y un calendario vacío. El servicio escucha únicamente en la interfaz local. Para varios equipos hace falta un proxy HTTPS de confianza que reenvíe las peticiones y la cabecera de autorización sin registrar su contenido. El cliente rechaza redirecciones.
 
+Para anunciar un proxy HTTPS ya configurado en un Mac, ejecuta el siguiente comando en ese mismo equipo. Sustituye 8443 por el puerto del proxy. El certificado debe ser válido para el nombre local del Mac y de confianza para el cliente. Detén el anuncio con Control+C.
+
+```sh
+dns-sd -R ownCalendar _owncalendar._tcp local. 8443
+```
+
+Pulsa Buscar en la red local y permite el acceso cuando macOS lo solicite. La búsqueda dura veinte segundos. Elegir un servidor rellena la dirección y vacía la clave. Verifica el nombre y el puerto con quien administra el servidor antes de introducir la clave. Si la red bloquea Bonjour, escribe la URL HTTPS manualmente.
+
 La aplicación abierta escucha avisos de cambios y consulta cada cinco minutos como respaldo. El servidor admite 120 peticiones por minuto por cuenta y hasta 512 000 caracteres de contenido en base64 por elemento. El cliente renueva las sesiones de 15 minutos. Si pierdes la clave, ejecuta `python3 Services/sync_server.py rotate --account UUID` con el identificador original y utiliza **Renovar clave** en todos los clientes.
 
 El panel permite pausar, sincronizar, reintentar un envío y elegir qué versión conservar ante un conflicto. **Reconstruir caché** vuelve a leer el historial y conserva la cola local. Si el historial está incompleto, los envíos se suspenden. **Desvincular** conserva la agenda local y descarta la cola del vínculo. Comprueba los pendientes antes de desvincular. Consulta [qué datos se comparten](docs/privacidad.md).

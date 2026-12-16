@@ -880,5 +880,13 @@
   "Salas y enlace de Teams": "Salles et lien Teams",
   "Microsoft Graph de lectura, cambios delta, buzón delegado, salas, Teams y To Do. Restricciones simuladas. Faltan cuentas reales": "Microsoft Graph en lecture, changements delta, boîte déléguée, salles, Teams et To Do. Restrictions simulées. Comptes réels à vérifier",
   "Microsoft Entra": "Microsoft Entra",
-  "To Do": "To Do"
+  "To Do": "To Do",
+  "Para anunciar un proxy HTTPS ya configurado en un Mac, ejecuta el siguiente comando en ese mismo equipo. Sustituye 8443 por el puerto del proxy. El certificado debe ser válido para el nombre local del Mac y de confianza para el cliente. Detén el anuncio con Control+C.": "Pour annoncer un proxy HTTPS déjà configuré sur un Mac, exécutez la commande suivante sur ce Mac. Remplacez 8443 par le port du proxy. Le certificat doit couvrir le nom local du Mac et être reconnu par le client. Arrêtez l’annonce avec Contrôle+C.",
+  "Pulsa Buscar en la red local y permite el acceso cuando macOS lo solicite. La búsqueda dura veinte segundos. Elegir un servidor rellena la dirección y vacía la clave. Verifica el nombre y el puerto con quien administra el servidor antes de introducir la clave. Si la red bloquea Bonjour, escribe la URL HTTPS manualmente.": "Cliquez sur Buscar en la red local et autorisez l’accès lorsque macOS le demande. La recherche dure vingt secondes. Choisir un serveur remplit l’adresse et efface la clé. Confirmez le nom et le port auprès de l’administrateur avant de saisir la clé. Si Bonjour est bloqué, saisissez l’URL HTTPS manuellement.",
+  "La búsqueda de Bonjour es opcional. Consulta servicios locales de ownCalendar sin enviar la clave ni el calendario. El anuncio revela el servicio, el nombre de equipo y el puerto a la red local.": "La recherche Bonjour est facultative. Elle recherche les services locaux ownCalendar sans envoyer la clé ni l’agenda. L’annonce révèle le service, le nom de la machine et le port au réseau local.",
+  "Parcial · Bonjour verificado en un Mac": "Partiel · Bonjour vérifié sur un Mac",
+  "Servidores HTTPS": "Serveurs HTTPS",
+  "Nombre y puerto": "Nom et port",
+  "Bonjour opcional, autenticación y reconexión tras perder la respuesta de escritura en un Mac. Pendiente comprobar dos equipos sin Internet": "Bonjour facultatif, authentification et reconnexion après perte de la confirmation d’écriture sur un Mac. Deux machines sans Internet restent à vérifier",
+  "Bonjour": "Bonjour"
 }

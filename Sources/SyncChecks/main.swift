@@ -46,6 +46,15 @@ if CommandLine.arguments.dropFirst().first == "--provider-contracts" {
   try await verifyMicrosoftLogin()
   exit(0)
 }
+if CommandLine.arguments.dropFirst().first == "--local-discovery" {
+  do {
+    try await verifyDiscovery()
+    exit(0)
+  } catch {
+    print(error)
+    exit(1)
+  }
+}
 let env = ProcessInfo.processInfo.environment
 guard let port = env["OWNCAL_TEST_PORT"].flatMap(Int.init), let key = env["OWNCAL_TEST_KEY"],
   let url = URL(string: "http://127.0.0.1:" + String(port))
@@ -72,7 +81,22 @@ func read(_ client: SyncOrigin, _ cursor: Int) async throws -> ChangePage {
 }
 let create = try source.prepare(row.id)
 async let notification = second.watch(account: account, cursor: 0)
-let version = try await post(create)
+if env["OWNCAL_DROP_REPLY"] == "1" {
+  do {
+    _ = try await post(create)
+    throw Failure("No se interrumpió la respuesta")
+  } catch is URLError {
+    source.fail("Red interrumpida", object: row.id)
+    source = try JSONDecoder().decode(Replica.self, from: JSONEncoder().encode(source))
+    source.retryItem(row.id)
+    let retry = try source.prepare(row.id)
+    guard retry.operation == create.operation, retry.payload == create.payload else {
+      throw Failure("Reintento modificado")
+    }
+    print("Corte de red tras escritura · operación conservada al recuperar la cola")
+  }
+}
+let version = try await post(source.prepare(row.id))
 guard try await notification else { throw Failure("No llegó el aviso de cambio") }
 guard try await post(create) == version else { throw Failure("Alta duplicada") }
 try source.accept(await read(first, source.cursor), into: &agendaA)

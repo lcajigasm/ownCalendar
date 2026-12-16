@@ -75,7 +75,7 @@ Fuentes del inventario de Mac consultadas para el plan inicial: [BusyCal](https:
 | [B68](https://www.busymac.com/docs/busycal/70651-using-busycal-with-fruux) | Sincronización | Fruux | 08 | Pendiente |
 | [B69](https://www.busymac.com/docs/busycal/119897-using-busycal-with-zoom) | Mac | Zoom | 10 | Parcial · token manual y respuestas simuladas |
 | [B70](https://www.busymac.com/docs/busycal/meeting-accounts) | Mac | Cuentas de videollamadas | 10 | Parcial · token manual y respuestas simuladas |
-| [B71](https://www.busymac.com/docs/busycal/70655-using-busycal-on-a-lan) | Sincronización | Red local | 08 | Pendiente |
+| [B71](https://www.busymac.com/docs/busycal/70655-using-busycal-on-a-lan) | Sincronización | Red local | 08 | Parcial · Bonjour verificado en un Mac |
 | [B72](https://www.busymac.com/docs/busycal/144591-syncing-extended-task-properties) | Sincronización | Metadatos de tareas | 08 | Pendiente |
 | [B73](https://www.busymac.com/docs/busycal/using-busycal-with-2do) | Sincronización | Interoperabilidad 2Do | 08 | Pendiente |
 | [F15](https://flexibits.com/fantastical/help) | Mac | Bienvenida | 04 | Parcial · Asistente |
@@ -133,7 +133,7 @@ Cada fila describe la conexión indicada en ownCalendar 0.1. El guion indica que
 | Fruux | — | — | — | — | — |
 | Todoist | Tareas activas | Crear, renombrar y completar | Próximo vencimiento | — | — |
 | 2Do | — | — | — | — | — |
-| Red local · descubrimiento | — | — | — | — | — |
+| Red local · descubrimiento | Servidores HTTPS | — | — | — | — |
 
 | Conexión | Listas | Adjuntos | Privacidad | Alarmas | Metadatos |
 | --- | --- | --- | --- | --- | --- |
@@ -150,6 +150,6 @@ Cada fila describe la conexión indicada en ownCalendar 0.1. El guion indica que
 | Fruux | — | — | — | — | — |
 | Todoist | Proyectos y secciones | — | Privadas en la agenda | — | Etiquetas y prioridad |
 | 2Do | — | — | — | — | — |
-| Red local · descubrimiento | — | — | — | — | — |
+| Red local · descubrimiento | — | — | — | — | Nombre y puerto |
 
 Las pruebas de ICS y CalDAV usan dos identificadores de cuenta por origen, una serie con excepción, un asistente, una tarea, un adjunto y un campo desconocido. Los servidores locales Radicale y Xandikos verifican la actualización por ETag. El servidor propio se prueba con tres sesiones de dos cuentas. Faltan pruebas con cuentas externas y otros dispositivos.

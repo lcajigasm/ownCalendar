@@ -21,7 +21,26 @@ def main():
         _, recipient = origin.register()
         book = booking.Book(str(Path(folder)/"reservations.sqlite"))
         room = resources.create(book,"room")
-        with ThreadingHTTPServer(("127.0.0.1",0), handler(origin)) as server, ThreadingHTTPServer(("127.0.0.1",0), booking.handler(book)) as rooms:
+        dropped = threading.Event()
+
+        class LostReply(Exception):
+            pass
+
+        class Interrupted(handler(origin)):
+            def send_response(self, code, message=None):
+                # The origin has already committed /write before it sends its response.
+                if self.path == "/write" and code == 200 and not dropped.is_set():
+                    dropped.set()
+                    raise LostReply()
+                return super().send_response(code, message)
+
+            def do_POST(self):
+                try:
+                    super().do_POST()
+                except LostReply:
+                    self.close_connection = True
+
+        with ThreadingHTTPServer(("127.0.0.1",0), Interrupted) as server, ThreadingHTTPServer(("127.0.0.1",0), booking.handler(book)) as rooms:
             room_thread = threading.Thread(target=rooms.serve_forever)
             room_thread.start()
             thread = threading.Thread(target=server.serve_forever)
@@ -29,7 +48,9 @@ def main():
             try:
                 subprocess.run([binary],check=True,timeout=60,env=dict(os.environ,
                     OWNCAL_BOOK_URL=f"http://127.0.0.1:{rooms.server_port}", OWNCAL_ROOM=room,
-                    OWNCAL_TEST_KEY=key,OWNCAL_RECIPIENT=recipient,OWNCAL_TEST_PORT=str(server.server_port)))
+                    OWNCAL_DROP_REPLY="1",OWNCAL_TEST_KEY=key,OWNCAL_RECIPIENT=recipient,OWNCAL_TEST_PORT=str(server.server_port)))
+                if not dropped.is_set():
+                    raise AssertionError("Falta el corte de conexión tras confirmar la escritura")
                 with book.transaction() as con:
                     blocked = con.execute("SELECT start,finish FROM occupied").fetchall()
                     if [tuple(row) for row in blocked] != [(1900000020-900,1900000020+3900)]:

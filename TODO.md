@@ -169,7 +169,7 @@ Base técnica del prototipo · SwiftUI para ventanas y ajustes, AppKit para la t
 | Todoist | Proyectos, secciones, etiquetas, prioridades, recurrencias y finalización. Verificar cambios en ambos sentidos |
 | 2Do y otros clientes de tareas | Comprobar interoperabilidad mediante almacén común, subtareas y propiedades extendidas. Conservar datos exclusivos del cliente |
 | Suscripciones ICS y webcal | Solo lectura, actualización condicional, frecuencia, autenticación, supresión de alarmas externas y baja sin afectar al origen |
-| Red local | Validar uso compartido mediante servidor local, descubrimiento voluntario, autenticación y reconexión sin Internet |
+| Red local | Bonjour opcional, autenticación y reconexión tras perder la respuesta de escritura en un Mac. Pendiente comprobar dos equipos sin Internet |
 
 - [ ] Sincronizar opcionalmente preferencias, plantillas, filtros y metadatos privados entre Macs mediante almacén separado y versionado. Probar con otro dispositivo que consuma las mismas cuentas y suscripciones.
 

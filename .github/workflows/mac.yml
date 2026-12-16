@@ -52,6 +52,8 @@ jobs:
       - run: xcrun swift-format lint -r --strict Sources
       - id: services
         run: python3 -m unittest discover -s Services -v
+      - id: discovery
+        run: '"$(swift build --show-bin-path)/SyncChecks" --local-discovery'
       - id: clients
         run: python3 -m scripts.verify_sync
       - uses: actions/setup-python@v7
@@ -89,7 +91,8 @@ jobs:
           | Execution | Domain, SQLite schema 0 → 1, rollback and widget snapshots with fixture data | ${{ steps.domain.outcome }} |
           | Execution | UTC, Madrid and Los Angeles | ${{ steps.zones.outcome }} |
           | Execution | Service tests including simulated clocks and failures | ${{ steps.services.outcome }} |
-          | Execution | Native sync, sharing and booking clients over loopback HTTP | ${{ steps.clients.outcome }} |
+          | Execution | Local-only Bonjour publication and discovery | ${{ steps.discovery.outcome }} |
+          | Execution | Native sync, lost response recovery, sharing and booking over loopback HTTP | ${{ steps.clients.outcome }} |
           | Execution | Radicale and Xandikos on loopback | ${{ steps.dav.outcome }} |
           | Execution | AppKit window, views, editor, undo and redo | ${{ steps.ui.outcome }} |
           | Execution | Accessibility actions in the chronological list | ${{ steps.accessibility.outcome }} |

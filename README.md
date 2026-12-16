@@ -111,9 +111,12 @@ scripts/build.sh
 "$(swift build --show-bin-path)/SyncChecks" --provider-contracts
 .build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test
 python3 -m unittest discover -s Services -v
+"$(swift build --show-bin-path)/SyncChecks" --local-discovery
 python3 -m scripts.verify_sync
 python3 scripts/check_secrets.py
 ```
+
+The Bonjour test publishes a temporary service visible only on this Mac, discovers it and checks its removal. The sync test disconnects the client after the server commits a write, restores the queue and verifies that retrying creates no duplicate. See [local network setup](https://lcajigasm.github.io/ownCalendar/en/sync.html#part-1) for the optional HTTPS proxy announcement.
 
 To run the CalDAV integration tests, use Python 3.12 and temporary local servers. The test creates a calendar on each server, adds an event and a task, tests cache reuse and a failed download, then edits the event and deletes the task.
 

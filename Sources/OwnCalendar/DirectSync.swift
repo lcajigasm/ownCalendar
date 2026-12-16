@@ -193,12 +193,75 @@ struct DirectSyncPanel: View {
   @LocalState private var removing: UUID?
   @LocalState private var issue = ""
   @LocalState private var connecting = false
+  @LocalState private var discovery = LocalDiscovery()
+  @LocalState private var results: [URL] = []
+  @LocalState private var searching = false
+  @LocalState private var searchTimer: Task<Void, Never>?
+  private func stopSearch() {
+    searchTimer?.cancel()
+    searchTimer = nil
+    discovery.stop()
+    searching = false
+  }
+  private func findServers() {
+    guard !smoke else { return }
+    stopSearch()
+    results = []
+    issue = ""
+    searching = true
+    do {
+      try discovery.start { urls, failed in
+        if failed {
+          issue = "Revisa el permiso de red local en Ajustes del Sistema."
+          results = []
+          searching = false
+        } else {
+          results = urls
+        }
+      }
+      searchTimer = Task {
+        do { try await Task.sleep(for: .seconds(20)) } catch { return }
+        guard searching else { return }
+        stopSearch()
+        if results.isEmpty { issue = "No se encontraron servidores locales." }
+      }
+    } catch {
+      searching = false
+      issue = error.localizedDescription
+    }
+  }
+  @ViewBuilder private var localSearch: some View {
+    HStack {
+      if searching {
+        ProgressView().controlSize(.small)
+        Button("Detener búsqueda") { stopSearch() }
+      } else {
+        Button("Buscar en la red local") { findServers() }
+      }
+      if !results.isEmpty {
+        Menu("Servidores · \(results.count)") {
+          ForEach(results, id: \.self) { server in
+            Button(server.absoluteString) {
+              key = ""
+              address = server.absoluteString
+              stopSearch()
+              results = []
+              issue =
+                "Comprueba el nombre del servidor con su administrador antes de introducir la clave."
+            }
+          }
+        }.fixedSize()
+      }
+      Text("Bonjour · Confirma la dirección HTTPS antes de vincular.").font(.caption)
+    }.disabled(connecting)
+  }
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
       Text("Sincronización directa · ownCalendar").font(.title2)
       Text(
         "Cada cuenta comparte un calendario local completo, incluidas citas privadas, notas y asistentes. Los adjuntos y anotaciones locales permanecen en el Mac. Los borrados también se propagan."
       )
+      localSearch
       HStack {
         TextField("URL del servidor", text: $address)
         SecureField("Clave de cuenta", text: $key)
@@ -209,6 +272,7 @@ struct DirectSyncPanel: View {
       HStack {
         Button(renewing == nil ? "Vincular y sincronizar" : "Renovar y sincronizar") {
           guard let url = URL(string: address) else { return }
+          stopSearch()
           connecting = true
           Task {
             defer { connecting = false }
@@ -298,6 +362,7 @@ struct DirectSyncPanel: View {
       }
       Button("Cerrar") { dismiss() }.keyboardShortcut(.cancelAction)
     }.padding(20).frame(width: 760, height: 570)
+      .onDisappear { stopSearch() }
       .sheet(item: $sharing) { SharingPanel(replica: $0) }
       .confirmationDialog(
         "Se conservarán los elementos locales y se retirará la cola de esta cuenta.",
