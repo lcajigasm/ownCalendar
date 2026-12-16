@@ -31,6 +31,9 @@ let denseWeek = smoke && CommandLine.arguments.contains("--dense-week")
         }
         guard !WindowCheck.running else { return }
         WindowCheck.running = true
+        #if DEBUG && SWIFT_PACKAGE
+          if CommandLine.arguments.contains("--screenshots") { return }
+        #endif
         if denseWeek {
           let start = Calendar.current.dateInterval(of: .weekOfYear, for: Date())!.start
           var fixture = Agenda()

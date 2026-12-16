@@ -1,0 +1,23 @@
+name: macOS preview
+on:
+  push:
+    branches: [main]
+    paths: ['Sources/**', 'Extensions/**', 'Automation/**', 'scripts/**', 'ownCalendar.xcodeproj/**', '*.plist', '*.entitlements', 'Package.swift', '.github/workflows/preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/package.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ownCalendar-arm64-${{ github.sha }}
+          path: |
+            .build/dist/*.dmg
+            .build/dist/*.dmg.sha256
+          if-no-files-found: error
+          compression-level: 0

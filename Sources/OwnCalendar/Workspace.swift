@@ -208,6 +208,12 @@ struct Workspace: View {
           state.focusSet = current.preset?.id
         }
         if smoke {
+          #if DEBUG && SWIFT_PACKAGE
+            if CommandLine.arguments.contains("--screenshots") {
+              await photograph()
+              return
+            }
+          #endif
           if denseWeek {
             period = .week
             WindowCheck.firstWindow = true
@@ -1021,3 +1027,108 @@ struct Workspace: View {
     }.frame(maxHeight: .infinity)
   }
 }
+
+#if DEBUG && SWIFT_PACKAGE
+  extension Workspace {
+    @MainActor private func photograph() async {
+      do {
+        try await Task.sleep(for: .seconds(1))
+        guard
+          let window = NSApp.windows.first(where: {
+            $0.isVisible && $0.contentView != nil && $0.frame.width >= 900
+          })
+        else { exit(21) }
+        window.setContentSize(NSSize(width: 1320, height: 830))
+        NSApp.appearance = NSAppearance(named: .darkAqua)
+        window.makeKeyAndOrderFront(nil)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(
+          UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        print(folder.path)
+        var sample = Agenda()
+        sample.colors = [
+          "Equipo": "Azul", "Estudio": "Morado", "Personal": "Verde", "Viajes": "Rojo",
+        ]
+        let base = c.date(from: DateComponents(year: 2026, month: 12, day: 14))!
+        date = base.addingTimeInterval(2 * 86400)
+        for (day, hour, name, group) in [
+          (0, 9, "Plan semanal", "Equipo"), (0, 12, "Bocetos", "Estudio"),
+          (0, 16, "Escalada", "Personal"),
+          (1, 8, "Tren a Madrid", "Viajes"), (1, 11, "Taller de color", "Estudio"),
+          (1, 14, "Comida con Leo", "Personal"),
+          (2, 9, "Café con Alba", "Personal"), (2, 11, "Revisión de diseño", "Equipo"),
+          (2, 15, "Prototipos", "Estudio"),
+          (3, 10, "Entrevistas", "Equipo"), (3, 13, "Yoga", "Personal"),
+          (3, 16, "Tren a Valencia", "Viajes"),
+          (4, 8, "Piscina", "Personal"), (4, 11, "Ilustración", "Estudio"),
+          (4, 14, "Demo", "Equipo"),
+          (5, 10, "Mercado", "Personal"), (5, 13, "Exposición", "Estudio"),
+          (6, 9, "Ruta en bici", "Viajes"),
+          (6, 14, "Paella", "Personal"), (-5, 9, "Tipografía", "Estudio"),
+          (-8, 10, "Excursión", "Viajes"),
+          (8, 11, "Retrospectiva", "Equipo"), (10, 12, "Cocina", "Personal"),
+          (14, 10, "Museo", "Estudio"),
+        ] {
+          var item = Item(name, at: base.addingTimeInterval(Double(day * 24 + hour) * 3600))
+          item.group = group
+          item.end = item.start.addingTimeInterval(5400)
+          if name == "Revisión de diseño" {
+            item.place = "Sala Azul"
+            item.notes = "Elegir la portada y revisar la paleta de color."
+          }
+          sample.items.append(item)
+        }
+        state.agenda = sample
+        func save(_ name: String, sheet: Bool = false) async throws {
+          try await Task.sleep(for: .milliseconds(850))
+          guard let view = (sheet ? window.attachedSheet : window)?.contentView,
+            let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds)
+          else {
+            print(name)
+            exit(22)
+          }
+          view.cacheDisplay(in: view.bounds, to: rep)
+          // AppKit leaves the window material transparent in cached view contents.
+          guard let context = NSGraphicsContext(bitmapImageRep: rep) else { exit(24) }
+          NSGraphicsContext.saveGraphicsState()
+          NSGraphicsContext.current = context
+          NSColor(white: 0.14, alpha: 1).setFill()
+          NSRect(x: 0, y: 0, width: rep.pixelsWide, height: rep.pixelsHigh).fill(
+            using: .destinationOver)
+          NSGraphicsContext.restoreGraphicsState()
+          try rep.representation(using: .png, properties: [:])!.write(
+            to: folder.appendingPathComponent(name + ".png"))
+        }
+        for (view, name) in [
+          (Period.week, "week"), (.month, "month"), (.day, "day"), (.list, "agenda"),
+          (.year, "year"),
+        ] {
+          period = view
+          try await save(name)
+        }
+        period = .week
+        draft = Draft(row: sample.items[7])
+        try await save("editor", sheet: true)
+        draft = nil
+        try await Task.sleep(for: .milliseconds(600))
+        state.preview = try ImportPreview(Exchange.ics(Array(sample.items.prefix(5))))
+        try await save("migration", sheet: true)
+        state.preview = nil
+        for (flag, name) in [
+          ($permissions, "permissions"), ($findingTime, "availability"), ($reporting, "report"),
+          ($appearance, "appearance"), ($directSync, "sync"), ($feedPanel, "feeds"),
+          ($automationPanel, "rules"),
+        ] {
+          try await Task.sleep(for: .milliseconds(600))
+          flag.wrappedValue = true
+          try await save(name, sheet: true)
+          flag.wrappedValue = false
+        }
+        exit(0)
+      } catch {
+        print(error)
+        exit(23)
+      }
+    }
+  }
+#endif
