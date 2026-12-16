@@ -16,8 +16,8 @@ esac
 app="$derived/Build/Products/Release/OwnCalendar.app"
 python3 scripts/verify_bundle.py --preview-release "$app"
 version=$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist")
-lipo "$app/Contents/MacOS/OwnCalendar" -verify_arch arm64
-name="ownCalendar-$version-arm64"
+for arch in arm64 x86_64; do lipo "$app/Contents/MacOS/OwnCalendar" -verify_arch "$arch"; done
+name="ownCalendar-$version-universal"
 mkdir -p .build/dist
 tmp=$(mktemp -d "$PWD/.build/package.XXXXXXXX")
 mounted=false
@@ -27,6 +27,42 @@ cleanup() {
   if [[ "$derived" != .build/Xcode ]]; then rm -rf "$derived"; fi
 }
 trap cleanup EXIT
+check=(--preview-release)
+if [[ -n "${MACOS_SIGN_IDENTITY:-}" ]]; then
+  # Developer ID. The App Group is granted by each bundle's own profile, so
+  # every signature carries its application identifier and team. Extensions
+  # are signed before the app that contains them.
+  team="${APPLE_TEAM_ID:?APPLE_TEAM_ID is required to sign with Developer ID}"
+  check=(--distribution "$team")
+  notarize() {
+    xcrun notarytool submit "$1" --wait \
+      --key "$APPLE_API_KEY_PATH" --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER_ID"
+  }
+  sign() {
+    local bundle="$1" permissions="$tmp/$3.entitlements"
+    cp "$2" "$permissions"
+    /usr/libexec/PlistBuddy -c "Add :com.apple.application-identifier string $team.$3" \
+      -c "Add :com.apple.developer.team-identifier string $team" "$permissions"
+    cp "Extensions/Profiles/$4.provisionprofile" "$bundle/Contents/embedded.provisionprofile"
+    codesign --force --options runtime --timestamp --entitlements "$permissions" \
+      --sign "$MACOS_SIGN_IDENTITY" "$bundle"
+  }
+  mkdir "$tmp/signed"
+  ditto "$app" "$tmp/signed/OwnCalendar.app"
+  app="$tmp/signed/OwnCalendar.app"
+  for extension in Widgets Share; do
+    sign "$app/Contents/PlugIns/$extension.appex" Extensions/Extensions.entitlements \
+      "dev.owncalendar.mac.$extension" "$extension"
+  done
+  sign "$app" Extensions/Host.entitlements dev.owncalendar.mac OwnCalendar
+  python3 scripts/verify_bundle.py "${check[@]}" "$app"
+  # The ticket goes on the app as well as on the image: Homebrew and Finder
+  # copy the app out, and Gatekeeper then looks for it on the bundle.
+  ditto -c -k --keepParent "$app" "$tmp/OwnCalendar.zip"
+  notarize "$tmp/OwnCalendar.zip"
+  rm "$tmp/OwnCalendar.zip"
+  xcrun stapler staple "$app"
+fi
 mkdir "$tmp/stage" "$tmp/mount"
 ditto "$app" "$tmp/stage/OwnCalendar.app"
 ln -s /Applications "$tmp/stage/Applications"
@@ -37,14 +73,25 @@ for delay in 1 2 4 0; do
   if [[ "$delay" == 0 ]]; then exit 1; fi
   sleep "$delay"
 done
+if [[ -n "${MACOS_SIGN_IDENTITY:-}" ]]; then
+  codesign --force --timestamp --sign "$MACOS_SIGN_IDENTITY" "$tmp/$name.dmg"
+  notarize "$tmp/$name.dmg"
+  xcrun stapler staple "$tmp/$name.dmg"
+fi
 hdiutil attach -readonly -nobrowse -mountpoint "$tmp/mount" "$tmp/$name.dmg"
 mounted=true
 test "$(readlink "$tmp/mount/Applications")" = /Applications
 ditto "$tmp/mount/OwnCalendar.app" "$tmp/OwnCalendar.app"
 hdiutil detach "$tmp/mount"
 mounted=false
-python3 scripts/verify_bundle.py --preview-release "$tmp/OwnCalendar.app"
+python3 scripts/verify_bundle.py "${check[@]}" "$tmp/OwnCalendar.app"
 codesign --verify --deep --strict "$tmp/OwnCalendar.app"
+if [[ -n "${MACOS_SIGN_IDENTITY:-}" ]]; then
+  xcrun stapler validate "$tmp/$name.dmg"
+  xcrun stapler validate "$tmp/OwnCalendar.app"
+  spctl --assess --type open --context context:primary-signature -vv "$tmp/$name.dmg"
+  spctl --assess --type execute -vv "$tmp/OwnCalendar.app"
+fi
 "$tmp/OwnCalendar.app/Contents/MacOS/OwnCalendar" --smoke-test
 (cd "$tmp" && shasum -a 256 "$name.dmg" > "$name.dmg.sha256" && shasum -a 256 -c "$name.dmg.sha256")
 mv "$tmp/$name.dmg" "$tmp/$name.dmg.sha256" .build/dist/

@@ -2,6 +2,8 @@ name: macOS preview
 on:
   push:
     branches: [main]
+    # A v* tag publishes a release. Path filters do not apply to tags.
+    tags: ['v*']
     paths: ['Sources/**', 'Extensions/**', 'Automation/**', 'scripts/**', 'ownCalendar.xcodeproj/**', '*.plist', '*.entitlements', 'Package.swift', '.github/workflows/preview.yml']
   workflow_dispatch:
 permissions:
@@ -13,10 +15,44 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 -m unittest scripts.test_profiles
-      - run: scripts/package.sh
+      - name: Developer ID certificate and notary key
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$MACOS_CERT_P12" || -z "$APPLE_API_KEY_P8" ]]; then
+            echo "::error::MACOS_CERT_P12 and APPLE_API_KEY_P8 are not set: the disk image is not published unsigned."
+            exit 1
+          fi
+          # A keychain that lives only for this job. Its password is random
+          # and never leaves the runner.
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          keychain_password="$(uuidgen)"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          printf '%s' "$MACOS_CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$keychain" -P "$MACOS_CERT_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/cert.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          security find-identity -v -p codesigning "$keychain" | grep -q "Developer ID Application"
+          printf '%s\n' "$APPLE_API_KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"
+          {
+            echo "MACOS_SIGN_IDENTITY=Developer ID Application"
+            echo "APPLE_API_KEY_PATH=$RUNNER_TEMP/AuthKey.p8"
+          } >> "$GITHUB_ENV"
+      - name: Build, sign, notarize and package
+        env:
+          APPLE_TEAM_ID: 8FE49DVT4T
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: scripts/package.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: ownCalendar-arm64-${{ github.sha }}
+          name: ownCalendar-universal-${{ github.sha }}
           path: |
             .build/dist/*.dmg
             .build/dist/*.dmg.sha256
@@ -25,10 +61,10 @@ jobs:
       - name: Record disk image checksum and installation checks
         run: |
           {
-            echo '### Apple silicon preview · ad hoc signature'
+            echo '### Universal disk image · Developer ID, notarized'
             echo "Commit $GITHUB_SHA"
             echo
-            echo 'The app and both embedded extensions passed sandbox, Hardened Runtime and Release entitlement checks. A copy launched successfully after ejecting the image. Developer ID and Apple notarization remain pending.'
+            echo 'The app and both embedded extensions are signed with Developer ID, carry their provisioning profiles and the shared App Group, and passed sandbox, Hardened Runtime and Release entitlement checks. Apple notarized the app and the image, and both have the ticket stapled. Gatekeeper accepted a copy taken from the image, which then launched successfully.'
             echo
             echo 'Compare the downloaded image with this SHA-256 digest.'
             echo
@@ -36,3 +72,28 @@ jobs:
             cat .build/dist/*.dmg.sha256
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+  release:
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ownCalendar-universal-${{ github.sha }}
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          dmg="ownCalendar-${TAG#v}-universal.dmg"
+          if [[ ! -f "$dmg" ]]; then
+            echo "::error::$TAG does not match the app version: found $(ls *.dmg)"
+            exit 1
+          fi
+          sha256sum -c "$dmg.sha256"
+          cp "$dmg.sha256" SHA256SUMS
+          gh release create "$TAG" "$dmg" SHA256SUMS --repo "$GITHUB_REPOSITORY" \
+            --title "ownCalendar ${TAG#v}" --generate-notes
