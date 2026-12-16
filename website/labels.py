@@ -3,6 +3,7 @@ GROUPS = {'basics':['start','calendar','migration','sources','meetings'],
           'services':['sync','booking','automation','extensions'],
           'reference':['shortcuts','privacy','development','performance','coverage','plan']}
 TEXT = """
+shot_todoist|Proyectos y tareas de Todoist con datos ficticios|Todoist projects and tasks with sample data|Projets et tâches Todoist avec des données fictives|Todoist-Projekte und -Aufgaben mit Beispieldaten|Progetti e attività Todoist con dati fittizi
 shot_widgets|Previsualización de los cinco widgets con datos ficticios|Preview of all five widgets with sample data|Aperçu des cinq widgets avec des données fictives|Vorschau aller fünf Widgets mit Beispieldaten|Anteprima dei cinque widget con dati fittizi
 shot_mini|Miniagenda separada y control del Dock|Detached mini calendar and Dock control|Mini-agenda détaché et réglage du Dock|Freischwebender Minikalender und Dock-Einstellung|Miniagenda separata e controllo del Dock
 shot_caldav|Descubrir calendarios CalDAV|Discover CalDAV calendars|Découvrir les calendriers CalDAV|CalDAV-Kalender suchen|Trova calendari CalDAV

@@ -134,3 +134,5 @@ let revision = try await booking.publishBusy(
 guard revision == 1 else { throw Failure("Error de publicación") }
 
 try await verifyVideoMeetings()
+
+try await verifyTodoist()

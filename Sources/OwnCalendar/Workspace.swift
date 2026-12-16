@@ -48,6 +48,7 @@ struct Workspace: View {
   @LocalState private var reporting = false
   @LocalState private var findingTime = false
   @LocalState private var taskPanel = false
+  @LocalState private var todoistPanel = false
   @LocalState private var feedPanel = false
   @LocalState private var mirror: Mirror?
   @LocalState private var replacePanel = false
@@ -772,6 +773,9 @@ struct Workspace: View {
         Button("Panel de tareas…") { taskPanel = true }.sheet(isPresented: $taskPanel) {
           TaskPanel()
         }
+        Button("Todoist…") { todoistPanel = true }.sheet(isPresented: $todoistPanel) {
+          TodoistPanel(model: state.todoist)
+        }
         Toggle("Solo tareas", isOn: $showTasks)
         Toggle("Mostrar ocultos", isOn: $reveal)
       }
@@ -1152,8 +1156,10 @@ struct Workspace: View {
           ($appearance, "appearance"), ($directSync, "sync"), ($feedPanel, "feeds"),
           ($automationPanel, "rules"), ($support, "support"), ($profilePanel, "profile"),
           ($sharingDemo, "sharing"), ($videoDemo, "video"), ($davDemo, "caldav"),
+          ($todoistPanel, "todoist"),
         ] {
           try await Task.sleep(for: .milliseconds(600))
+          if name == "todoist" { try await state.todoist.preview() }
           flag.wrappedValue = true
           try await save(name, sheet: true)
           flag.wrappedValue = false

@@ -384,3 +384,13 @@ Ante pérdida de datos, exposición de información o reservas incorrectas, la p
 ```sh
 python3 scripts/verify_upgrade.py
 ```
+
+## Todoist
+
+![Todoist](docs/images/todoist.png)
+
+En Calendarios abre Todoist e introduce el token personal de una cuenta de prueba. Pulsa Conectar y leer tareas. Filtra por proyecto y sección. Las tareas con fecha aparecen en la agenda como elementos privados. Las que no tienen fecha se ven en el panel. Pulsa Actualizar para leer los cambios externos.
+
+Elige un proyecto y una prioridad para crear una tarea sin fecha. Editar permite cambiar solo el título. Completar puede afectar a las subtareas. En una serie, Todoist calcula el próximo vencimiento. Si falta la confirmación, comprueba el resultado en Todoist antes de reintentar el mismo envío. Descartar elimina el intento local. Las pruebas usan respuestas simuladas.
+
+[Todoist API](https://developer.todoist.com/api/v1/)

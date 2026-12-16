@@ -25,6 +25,8 @@ Las configuraciones Debug y Release del esquema compartido OwnCalendar se han co
 
 La suscripción es de solo lectura. Cada actualización compara la colección completa y reutiliza las citas y tareas cuyo ETag coincide. Si falla la descarga de un elemento, se conserva la última copia válida. Reconstruir caché vuelve a descargar la colección. Se ha probado con Radicale y Xandikos locales. Quedan pendientes iCloud y Fruux.
 
+Todoist permite consultar tareas, crear, renombrar y completar desde el panel. Las pruebas simulan un conflicto, una respuesta perdida, el cambio de cuenta y la siguiente fecha de una serie. Falta validar con una cuenta real.
+
 Videollamadas con tokens manuales. Las pruebas simulan los cuatro proveedores, la caducidad del token y la pérdida de respuesta. Falta validar con cuentas reales.
 
 La revisión mensual comprueba los 105 artículos de los manuales y las seis suscripciones públicas, y ensaya la recuperación de la agenda y del servicio. Una regresión reproduce el fallo real al abrir copias SQLite en modo WAL sin archivos auxiliares. El ensayo entre el código de almacenamiento de 14de6ce y la versión actual incluye una escritura interrumpida por límite de archivo y la vuelta a la copia anterior. Falta la beta con usuarios y el seguimiento en producción.

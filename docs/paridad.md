@@ -71,7 +71,7 @@ Fuentes del inventario de Mac consultadas para el plan inicial: [BusyCal](https:
 | [B64](https://www.busymac.com/docs/busycal/140983-using-busycal-with-office-365-microsoft-graph) | Sincronización | Microsoft Graph | 08 | Pendiente |
 | [B65](https://www.busymac.com/docs/busycal/70642-using-busycal-with-exchange-office-365) | Sincronización | Exchange | 08 | Pendiente directo |
 | [B66](https://www.busymac.com/docs/busycal/70647-using-busycal-with-caldav) | Sincronización | CalDAV | 08 | Parcial · lectura de citas y tareas con Radicale y Xandikos |
-| [B67](https://www.busymac.com/docs/busycal/128557-using-busycal-with-todoist) | Sincronización | Todoist | 08 | Pendiente |
+| [B67](https://www.busymac.com/docs/busycal/128557-using-busycal-with-todoist) | Sincronización | Todoist | 08 | Parcial · tareas activas y cambios con respuestas simuladas |
 | [B68](https://www.busymac.com/docs/busycal/70651-using-busycal-with-fruux) | Sincronización | Fruux | 08 | Pendiente |
 | [B69](https://www.busymac.com/docs/busycal/119897-using-busycal-with-zoom) | Mac | Zoom | 10 | Parcial · token manual y respuestas simuladas |
 | [B70](https://www.busymac.com/docs/busycal/meeting-accounts) | Mac | Cuentas de videollamadas | 10 | Parcial · token manual y respuestas simuladas |
@@ -131,7 +131,7 @@ Cada fila describe la conexión indicada en ownCalendar 0.1. El guion indica que
 | Exchange | — | — | — | — | — |
 | iCloud directo | — | — | — | — | — |
 | Fruux | — | — | — | — | — |
-| Todoist | — | — | — | — | — |
+| Todoist | Tareas activas | Crear, renombrar y completar | Próximo vencimiento | — | — |
 | 2Do | — | — | — | — | — |
 | Red local · descubrimiento | — | — | — | — | — |
 
@@ -148,7 +148,7 @@ Cada fila describe la conexión indicada en ownCalendar 0.1. El guion indica que
 | Exchange | — | — | — | — | — |
 | iCloud directo | — | — | — | — | — |
 | Fruux | — | — | — | — | — |
-| Todoist | — | — | — | — | — |
+| Todoist | Proyectos y secciones | — | Privadas en la agenda | — | Etiquetas y prioridad |
 | 2Do | — | — | — | — | — |
 | Red local · descubrimiento | — | — | — | — | — |
 

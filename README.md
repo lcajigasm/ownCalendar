@@ -42,6 +42,7 @@ These builds use an ad hoc signature and have no Developer ID signature or Apple
 | Move from Calendar, BusyCal or Fantastical | [Preview an ICS import](https://lcajigasm.github.io/ownCalendar/en/migration.html) and check matching entries before applying changes |
 | See existing accounts | [Read calendars and dated reminders through EventKit](https://lcajigasm.github.io/ownCalendar/en/sources.html). Local edits stay separate from those accounts |
 | Subscribe to a CalDAV calendar | [Discover events and tasks](https://lcajigasm.github.io/ownCalendar/en/sources.html#part-3) on an HTTPS server. Read-only access has been tested with local Radicale and Xandikos servers |
+| Manage Todoist tasks | [Connect a test account](https://lcajigasm.github.io/ownCalendar/en/sources.html#part-4) to create, rename and complete tasks. Live account verification is pending |
 | Coordinate with others | [Review invitations](https://lcajigasm.github.io/ownCalendar/en/meetings.html) and [host booking pages, polls and RSVPs](https://lcajigasm.github.io/ownCalendar/en/booking.html) |
 | Connect your tools | [Shortcuts, Spotlight, AppleScript, Raycast and keyboard commands](https://lcajigasm.github.io/ownCalendar/en/shortcuts.html) |
 | Run your own infrastructure | [Sync or share a local calendar](https://lcajigasm.github.io/ownCalendar/en/sync.html) or [configure automation](https://lcajigasm.github.io/ownCalendar/en/automation.html) |
