@@ -348,3 +348,11 @@ Guarda una cita local individual con horario. Ábrela de nuevo y pulsa Videollam
 Crea la sala y guarda el enlace en la cita. Si cambia el horario, guarda la cita y actualiza la sala desde el mismo panel. Si falta la confirmación, recupera la operación en Teams o Meet. En Zoom y Webex busca el ID en tu cuenta y comprueba el título y la hora antes de vincularlo. Descarta el intento solo si has comprobado que no existe la sala. Cancela la sala antes de borrar la cita local. Pruebas con respuestas simuladas, sin cuentas reales.
 
 [Zoom](https://developers.zoom.us/docs/api/meetings/) · [Teams](https://learn.microsoft.com/en-us/graph/api/onlinemeeting-createorget) · [Webex](https://developer.webex.com/meeting/docs/api/v1/meetings) · [Google Meet](https://developers.google.com/workspace/calendar/api/v3/reference/events/insert)
+
+## Descubrir calendarios CalDAV
+
+![CalDAV](docs/images/caldav.png)
+
+En Suscripciones elige CalDAV. Introduce la dirección HTTPS del servidor o de la colección, el usuario y la contraseña. Pulsa Descubrir calendarios, elige una colección y revisa el nombre y la frecuencia antes de pulsar Suscribirme. Si el servidor redirige, usa la dirección final del mismo servidor. La aplicación rechaza las redirecciones y las referencias a otros servidores.
+
+La suscripción es de solo lectura. Cada actualización compara la colección completa y reutiliza las citas y tareas cuyo ETag coincide. Si falla la descarga de un elemento, se conserva la última copia válida. Reconstruir caché vuelve a descargar la colección. Se ha probado con Radicale y Xandikos locales. Quedan pendientes iCloud y Fruux.

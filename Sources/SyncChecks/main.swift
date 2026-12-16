@@ -3,6 +3,15 @@ import Foundation
 import Providers
 import Sync
 
+if CommandLine.arguments.dropFirst().first == "--dav-check" {
+  do {
+    try await verifyCalDAV(CommandLine.arguments)
+    exit(0)
+  } catch {
+    print(error)
+    exit(1)
+  }
+}
 let env = ProcessInfo.processInfo.environment
 guard let port = env["OWNCAL_TEST_PORT"].flatMap(Int.init), let key = env["OWNCAL_TEST_KEY"],
   let url = URL(string: "http://127.0.0.1:" + String(port))

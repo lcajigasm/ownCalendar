@@ -7,7 +7,7 @@ from bs4 import BeautifulSoup
 ROOT = Path(__file__).resolve().parents[1]
 GUIDE = {
     'start':[0,1,2], 'calendar':[28,7,19,22,24], 'migration':[6,3],
-    'sources':[20,29], 'meetings':[13,27,31], 'sync':[25],
+    'sources':[20,29,32], 'meetings':[13,27,31], 'sync':[25],
     'booking':[4,12,18,30], 'automation':[9,17,26,15,10,14],
     'extensions':[11,23], 'development':[8,21,5,16],
 }

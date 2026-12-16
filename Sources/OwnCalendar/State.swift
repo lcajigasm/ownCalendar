@@ -49,7 +49,8 @@ import UserNotifications
     [ReadOnlySource(allExternal, origin: "Mac", updated: lastRead)]
       + feeds.entries.map {
         ReadOnlySource(
-          $0.items, origin: "ICS " + String($0.id.uuidString.prefix(6)), updated: $0.last)
+          $0.items, origin: ($0.isDAV ? "CalDAV " : "ICS ") + String($0.id.uuidString.prefix(6)),
+          updated: $0.last)
       }
   }
   @Published var connected = false

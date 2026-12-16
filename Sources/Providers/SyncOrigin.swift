@@ -16,7 +16,7 @@ public struct OriginError: LocalizedError {
     }
   }
 }
-private final class RejectRedirect: NSObject, URLSessionTaskDelegate {
+final class RejectRedirect: NSObject, URLSessionTaskDelegate {
   func urlSession(
     _ session: URLSession, task: URLSessionTask,
     willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,

@@ -19,12 +19,14 @@ public enum Subscription {
     }
     return request
   }
-  public static func materialize(_ data: Data, id: UUID, name: String) throws -> [Item] {
+  public static func materialize(_ data: Data, id: UUID, name: String, origin: String = "ICS")
+    throws -> [Item]
+  {
     var local = Agenda()
     Exchange.merge(try Exchange.parse(String(decoding: data, as: UTF8.self)), into: &local)
     return local.items.map { entry in
       var row = entry
-      row.identify(RemoteKey("ICS", id.uuidString, name, row.uid), original: row.original)
+      row.identify(RemoteKey(origin, id.uuidString, name, row.uid), original: row.original)
       row.group = name
       row.alert = -1
       row.alarms = nil

@@ -70,7 +70,7 @@ Fuentes del inventario de Mac consultadas para el plan inicial: [BusyCal](https:
 | [B63](https://www.busymac.com/docs/busycal/70636-using-busycal-with-google) | Sincronización | Google | 08 | Pendiente directo |
 | [B64](https://www.busymac.com/docs/busycal/140983-using-busycal-with-office-365-microsoft-graph) | Sincronización | Microsoft Graph | 08 | Pendiente |
 | [B65](https://www.busymac.com/docs/busycal/70642-using-busycal-with-exchange-office-365) | Sincronización | Exchange | 08 | Pendiente directo |
-| [B66](https://www.busymac.com/docs/busycal/70647-using-busycal-with-caldav) | Sincronización | CalDAV | 08 | Pendiente directo |
+| [B66](https://www.busymac.com/docs/busycal/70647-using-busycal-with-caldav) | Sincronización | CalDAV | 08 | Parcial · lectura de citas y tareas con Radicale y Xandikos |
 | [B67](https://www.busymac.com/docs/busycal/128557-using-busycal-with-todoist) | Sincronización | Todoist | 08 | Pendiente |
 | [B68](https://www.busymac.com/docs/busycal/70651-using-busycal-with-fruux) | Sincronización | Fruux | 08 | Pendiente |
 | [B69](https://www.busymac.com/docs/busycal/119897-using-busycal-with-zoom) | Mac | Zoom | 10 | Parcial · token manual y respuestas simuladas |

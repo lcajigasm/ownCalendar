@@ -8,6 +8,8 @@ struct Feed: Codable, Identifiable {
   var name: String
   var minutes: Int
   var catalogID: String?
+  var revisions: [String: DAVRevision]?
+  var isDAV: Bool { revisions != nil }
   var coverage: String? {
     guard catalogID != nil, let first = items.map(\.start).min(), let last = items.map(\.end).max()
     else { return nil }
@@ -93,7 +95,10 @@ private final class NoRedirect: NSObject, URLSessionTaskDelegate {
     try JSONEncoder().encode(values).write(to: file, options: .atomic)
     entries = values
   }
-  func add(_ name: String, _ address: String, _ user: String, _ password: String, _ minutes: Int)
+  func add(
+    _ name: String, _ address: String, _ user: String, _ password: String, _ minutes: Int,
+    dav: Bool = false
+  )
     async
   {
     do {
@@ -104,7 +109,9 @@ private final class NoRedirect: NSObject, URLSessionTaskDelegate {
       parts.scheme = "https"
       guard let url = parts.url else { throw Failure("URL inválida") }
       var feed = Feed(name: name, minutes: minutes)
-      if InterestCalendar.catalog.contains(where: { $0.address == url.absoluteString }) {
+      if dav {
+        feed.revisions = [:]
+      } else if InterestCalendar.catalog.contains(where: { $0.address == url.absoluteString }) {
         guard user.isEmpty, password.isEmpty else {
           throw Failure("Los calendarios públicos no requieren credenciales")
         }
@@ -141,29 +148,38 @@ private final class NoRedirect: NSObject, URLSessionTaskDelegate {
     var updated = feed
     do {
       let secret = try Secret.read(feed.id)
-      let request = Subscription.request(
-        url: secret.url, user: secret.user, password: secret.password,
-        etag: rebuild ? nil : feed.etag,
-        modified: rebuild ? nil : feed.modified)
-      let session = URLSession(
-        configuration: .ephemeral, delegate: NoRedirect(), delegateQueue: nil)
-      defer { session.invalidateAndCancel() }
-      let (bytes, response) = try await session.bytes(for: request)
-      guard let http = response as? HTTPURLResponse, [200, 304].contains(http.statusCode) else {
-        throw Failure("El servidor no ha aceptado la consulta")
-      }
-      if http.statusCode == 200 {
-        var data = Data()
-        for try await byte in bytes {
-          guard data.count < 10_000_000 else { throw Failure("Calendario demasiado grande") }
-          data.append(byte)
+      if feed.isDAV {
+        let client = try CalDAV(url: secret.url, user: secret.user, password: secret.password)
+        let result = try await client.read(
+          id: feed.id, name: feed.name, previous: rebuild ? [] : feed.items,
+          revisions: rebuild ? [:] : feed.revisions ?? [:])
+        updated.items = result.items
+        updated.revisions = result.revisions
+      } else {
+        let request = Subscription.request(
+          url: secret.url, user: secret.user, password: secret.password,
+          etag: rebuild ? nil : feed.etag,
+          modified: rebuild ? nil : feed.modified)
+        let session = URLSession(
+          configuration: .ephemeral, delegate: NoRedirect(), delegateQueue: nil)
+        defer { session.invalidateAndCancel() }
+        let (bytes, response) = try await session.bytes(for: request)
+        guard let http = response as? HTTPURLResponse, [200, 304].contains(http.statusCode) else {
+          throw Failure("El servidor no ha aceptado la consulta")
         }
-        let contents = data
-        updated.items = try await Task.detached {
-          try Subscription.materialize(contents, id: feed.id, name: feed.name)
-        }.value
-        updated.etag = http.value(forHTTPHeaderField: "ETag")
-        updated.modified = http.value(forHTTPHeaderField: "Last-Modified")
+        if http.statusCode == 200 {
+          var data = Data()
+          for try await byte in bytes {
+            guard data.count < 10_000_000 else { throw Failure("Calendario demasiado grande") }
+            data.append(byte)
+          }
+          let contents = data
+          updated.items = try await Task.detached {
+            try Subscription.materialize(contents, id: feed.id, name: feed.name)
+          }.value
+          updated.etag = http.value(forHTTPHeaderField: "ETag")
+          updated.modified = http.value(forHTTPHeaderField: "Last-Modified")
+        }
       }
       updated.issue = nil
       updated.retry = nil
@@ -172,7 +188,10 @@ private final class NoRedirect: NSObject, URLSessionTaskDelegate {
     } catch {
       updated.failures = min(10, (feed.failures ?? 0) + 1)
       updated.retry = Date().addingTimeInterval(Subscription.delay(updated.failures ?? 1))
-      updated.issue = "Sin actualizar. Comprueba URL, permisos y formato ICS."
+      updated.issue =
+        feed.isDAV
+        ? "Sin actualizar. Comprueba la colección CalDAV y los permisos."
+        : "Sin actualizar. Comprueba URL, permisos y formato ICS."
     }
     guard entries.contains(where: { $0.id == feed.id && $0.paused != true }) else { return }
     do { try save(entries.map { $0.id == feed.id ? updated : $0 }) } catch {
@@ -200,49 +219,112 @@ struct FeedPanel: View {
   @LocalState var user = ""
   @LocalState var password = ""
   @LocalState var minutes = 60
+  @LocalState var dav = false
+  @LocalState private var loading = false
+  @LocalState private var options: [DAVCollection] = []
+  @LocalState private var selected: URL?
+  private func discover() {
+    guard !loading, let url = URL(string: address), url.scheme == "https" else {
+      feeds.error = "Usa una dirección HTTPS"
+      return
+    }
+    loading = true
+    feeds.error = nil
+    options = []
+    selected = nil
+    Task {
+      defer { loading = false }
+      do {
+        let found = try await CalDAV(url: url, user: user, password: password).discover()
+        options = found
+        selected = found.first?.id
+        if name.isEmpty { name = found.first?.name ?? "" }
+      } catch {
+        feeds.error =
+          "No se pudo descubrir CalDAV. Comprueba la dirección HTTPS, la cuenta y los permisos."
+      }
+    }
+  }
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
       Text("Suscripciones de solo lectura").font(.title)
       Text(
         "URL y credenciales en Llavero. Las alarmas externas se omiten. Quitar una suscripción solo elimina la copia local."
       ).foregroundStyle(.secondary)
-      HStack {
-        Menu("Calendarios de interés") {
-          ForEach(InterestCalendar.catalog) { option in
-            Button(option.category + " · " + option.name) {
-              name = option.name
-              address = option.address
-              user = ""
-              password = ""
-              minutes = 1440
-            }.disabled(feeds.entries.contains { $0.catalogID == option.id })
+      Group {
+        HStack {
+          Picker("Tipo", selection: $dav) {
+            Text("ICS / webcal").tag(false)
+            Text("CalDAV").tag(true)
+          }.pickerStyle(.segmented).frame(width: 280)
+          if !dav {
+            Menu("Calendarios de interés") {
+              ForEach(InterestCalendar.catalog) { option in
+                Button(option.category + " · " + option.name) {
+                  name = option.name
+                  address = option.address
+                  user = ""
+                  password = ""
+                  minutes = 1440
+                }.disabled(feeds.entries.contains { $0.catalogID == option.id })
+              }
+            }.frame(width: 210)
+            if let option = InterestCalendar.catalog.first(where: { $0.address == address }) {
+              Text(URL(string: option.address)?.host ?? "").font(.caption)
+            }
+          } else {
+            Button("Descubrir calendarios") { discover() }.disabled(address.isEmpty)
+            if loading { ProgressView().controlSize(.small) }
           }
-        }.frame(width: 210)
-        if let option = InterestCalendar.catalog.first(where: { $0.address == address }) {
-          Text(URL(string: option.address)?.host ?? "").font(.caption)
         }
-      }
-      Text("En Apariencia puedes combinar coincidencias visuales sin borrar los originales.").font(
-        .caption)
-      TextField("Nombre", text: $name)
-      SecureField("https:// o webcal://", text: $address)
-      HStack {
-        TextField("Usuario opcional", text: $user)
-        SecureField("Contraseña", text: $password)
-      }
-      Stepper("Actualizar cada \(minutes) minutos", value: $minutes, in: 15...1440, step: 15)
-      Button("Suscribirme") {
-        Task {
-          await feeds.add(name, address, user, password, minutes)
-          password = ""
-          address = ""
+        Text("En Apariencia puedes combinar coincidencias visuales sin borrar los originales.")
+          .font(
+            .caption)
+        TextField("Nombre", text: $name)
+        SecureField(
+          dav ? "https://servidor/ o URL de la colección" : "https:// o webcal://", text: $address)
+        HStack {
+          TextField("Usuario opcional", text: $user)
+          SecureField("Contraseña", text: $password)
         }
-      }.disabled(name.isEmpty || address.isEmpty)
+        if dav && !options.isEmpty {
+          Picker("Colección", selection: $selected) {
+            ForEach(options) { option in Text(option.name).tag(Optional(option.id)) }
+          }.onChange(of: selected) { _, id in
+            if let option = options.first(where: { $0.id == id }) { name = option.name }
+          }
+        }
+        Stepper("Actualizar cada \(minutes) minutos", value: $minutes, in: 15...1440, step: 15)
+        Button("Suscribirme") {
+          Task {
+            guard !loading, !dav || selected != nil else { return }
+            loading = true
+            defer { loading = false }
+            feeds.error = nil
+            await feeds.add(
+              name, dav ? selected?.absoluteString ?? "" : address, user, password, minutes,
+              dav: dav)
+            if feeds.error == nil {
+              password = ""
+              address = ""
+            }
+          }
+        }.disabled(name.isEmpty || address.isEmpty || (dav && selected == nil))
+      }.disabled(loading).onChange(of: [address, user, password, String(dav)]) { _, _ in
+        options = []
+        selected = nil
+        feeds.error = nil
+      }.onChange(of: dav) { _, _ in
+        name = ""
+        address = ""
+        user = ""
+        password = ""
+      }
       if let error = feeds.error { Text(error).foregroundStyle(.red) }
       List(feeds.entries) { feed in
         HStack {
           VStack(alignment: .leading) {
-            Text(feed.name)
+            Text((feed.isDAV ? "CalDAV · " : "") + feed.name)
             if let coverage = feed.coverage { Text(coverage).font(.caption) }
             Text(feed.issue ?? feed.last?.formatted() ?? "Consultando…").font(.caption)
           }
