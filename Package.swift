@@ -19,6 +19,7 @@ let package = Package(
     .executableTarget(name: "WidgetChecks", dependencies: ["Domain", "CalendarUI", "Automation"], path: "Extensions/Widgets"),
     .executableTarget(name: "Bench", dependencies: ["Domain","Storage","CalendarUI"]),
     .executableTarget(name: "Checks", dependencies: dependencies),
+    .executableTarget(name: "ProfileChecks", dependencies: ["Domain", "Providers", "Storage", "Sync"]),
     .executableTarget(name: "SyncChecks", dependencies: ["Domain", "Providers", "Sync"]),
   ]
 )

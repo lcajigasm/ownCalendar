@@ -1,0 +1,85 @@
+name: Private profile between Macs
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 9 2 * *'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/profile.yml'
+      - 'Sources/ProfileChecks/**'
+      - 'Sources/Storage/PrivateProfile.swift'
+      - 'Sources/OwnCalendar/ProfilePanel.swift'
+      - 'scripts/verify_profile.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  exchange:
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        include:
+          - os: macos-latest
+            cpu: arm64
+            phase: send
+          - os: macos-15-intel
+            cpu: x86_64
+            phase: reply
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check native architecture and build profile client
+        run: |
+          sw_vers
+          uname -m
+          test "$(uname -m)" = "${{ matrix.cpu }}"
+          swift build --product ProfileChecks
+      - if: matrix.phase == 'send'
+        run: python3 scripts/verify_profile.py send
+      - if: matrix.phase == 'send'
+        uses: actions/upload-artifact@v4
+        with:
+          name: send-${{ github.run_attempt }}
+          path: .build/profile-drill/exchange/
+          if-no-files-found: error
+          retention-days: 1
+      - name: Retrieve the other Mac's synthetic profile and account history
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PEER: ${{ matrix.phase == 'send' && 'reply' || 'send' }}
+        run: |
+          name="$PEER-$GITHUB_RUN_ATTEMPT"
+          for _ in {1..60}; do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[].name' | grep -Fx "$name"; then
+              gh run download "$GITHUB_RUN_ID" --name "$name" --dir .build/incoming
+              mkdir -p .build/profile-drill/exchange
+              for file in history.json source.json test.ocprofile; do
+                cp ".build/incoming/$file" .build/profile-drill/exchange/
+              done
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1
+      - if: matrix.phase == 'reply'
+        run: python3 scripts/verify_profile.py reply
+      - if: matrix.phase == 'reply'
+        uses: actions/upload-artifact@v4
+        with:
+          name: reply-${{ github.run_attempt }}
+          path: .build/profile-drill/exchange/
+          if-no-files-found: error
+          retention-days: 1
+      - if: matrix.phase == 'send'
+        run: python3 scripts/verify_profile.py receive
+      - if: matrix.phase == 'reply'
+        name: Run the app and both accessibility configurations on Intel
+        run: |
+          scripts/build.sh
+          app=.build/ownCalendar.app/Contents/MacOS/OwnCalendar
+          "$app" --smoke-test
+          "$app" --smoke-test --dense-week --audit-accessibility
+          "$app" --smoke-test --dense-week --audit-accessibility --english-week
