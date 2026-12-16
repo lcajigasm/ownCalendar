@@ -41,11 +41,16 @@ func title(_ node: AXUIElement) -> String {
   attribute(node, kAXTitleAttribute) as? String ?? ""
 }
 func press(_ node: AXUIElement) {
-  guard AXUIElementPerformAction(node, kAXPressAction as CFString) == .success else { exit(42) }
+  let error = AXUIElementPerformAction(node, kAXPressAction as CFString)
+  print("Selecting", title(node), error.rawValue)
   pause(0.5)
 }
 func choose(_ item: AXUIElement, _ label: String) -> AXUIElement {
-  let entries = children(item).flatMap(children)
+  var entries = children(item).flatMap(children)
+  for _ in 0..<10 where entries.isEmpty {
+    pause(0.2)
+    entries = children(item).flatMap(children)
+  }
   guard let match = entries.first(where: { title($0) == label }) else {
     print("Missing", label, "in", entries.map(title))
     exit(43)
@@ -80,9 +85,17 @@ else {
   print("Main windows", mainWindows.count, "menu", children(bar).map(title))
   exit(46)
 }
-guard AXUIElementPerformAction(mainWindows[0], kAXRaiseAction as CFString) == .success else {
-  exit(49)
+func click(_ point: CGPoint) {
+  for kind in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
+    guard !running.isTerminated else { exit(48) }
+    CGEvent(mouseEventSource: nil, mouseType: kind, mouseCursorPosition: point, mouseButton: .left)?
+      .post(tap: .cghidEventTap)
+    pause(0.2)
+  }
 }
+let bounds = CGDisplayBounds(display)
+// The floating mini calendar may become key on launch. Focus the left calendar first.
+click(CGPoint(x: bounds.width * 0.21, y: 51))
 pause(0.5)
 press(menu)
 let tile = choose(menu, "Full Screen Tile")
@@ -93,13 +106,7 @@ press(left)
 pause(3)
 // Only one other primary window on this isolated desktop. The app verifies both
 // full-screen flags, shared Space, visibility and geometry independently.
-let bounds = CGDisplayBounds(display)
 let point = CGPoint(x: bounds.width * 0.75, y: bounds.midY)
-for kind in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
-  guard !running.isTerminated else { exit(48) }
-  CGEvent(mouseEventSource: nil, mouseType: kind, mouseCursorPosition: point, mouseButton: .left)?
-    .post(tap: .cghidEventTap)
-  pause(0.2)
-}
+click(point)
 pause(4)
 print("Full screen states", mainWindows.map { attribute($0, "AXFullScreen") as? Bool ?? false })
