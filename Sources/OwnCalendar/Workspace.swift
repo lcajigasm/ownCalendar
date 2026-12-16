@@ -76,8 +76,22 @@ struct Workspace: View {
   @LocalState private var people = false
   @LocalState private var invitations = false
   @LocalState private var joint = false
-  @LocalState private var date = Date()
+  @LocalState private var sessionDate = Date()
   @SceneStorage("ownCalendar.date") private var savedDate: Double?
+  private var date: Date {
+    get {
+      guard !smoke || RelaunchAudit.enabled, let savedDate else { return sessionDate }
+      return Date(timeIntervalSinceReferenceDate: savedDate)
+    }
+    nonmutating set {
+      if !smoke || RelaunchAudit.enabled {
+        savedDate = newValue.timeIntervalSinceReferenceDate
+      } else {
+        sessionDate = newValue
+      }
+    }
+  }
+  private var selectedDate: Binding<Date> { Binding(get: { date }, set: { date = $0 }) }
   @SceneStorage("ownCalendar.period") var period = Period.month
   @SceneStorage("ownCalendar.continuous") var continuous = false
   @AccessibilityFocusState private var headingFocused: Bool
@@ -136,7 +150,7 @@ struct Workspace: View {
     .toolbar(id: "ownCalendar.main." + toolbarID) { windowTools }
     .sheet(isPresented: $showingDate) {
       VStack {
-        DatePicker("Ir a fecha y hora", selection: $date)
+        DatePicker("Ir a fecha y hora", selection: selectedDate)
         Button("Mostrar día") {
           period = .day
           showingDate = false
@@ -169,9 +183,9 @@ struct Workspace: View {
   private func navigation(_ range: Range<Date>, _ rows: [Item]) -> some View {
     sourceSheets(range, rows).modifier(
       ExternalNavigation(
-        period: $period, date: $date, draft: $draft, query: $query, selected: $selection)
+        period: $period, date: selectedDate, draft: $draft, query: $query, selected: $selection)
     )
-    .modifier(NoteLink(selected: $selection, date: $date, period: $period))
+    .modifier(NoteLink(selected: $selection, date: selectedDate, period: $period))
     .onChange(of: period) { _, _ in headingFocused = true }
     .sheet(isPresented: $invitations) { InvitationsView() }
     .sheet(isPresented: $joint) { CommonTimeView(day: date) }.sheet(isPresented: $appearance) {
@@ -239,9 +253,6 @@ struct Workspace: View {
     }
     .onAppear {
       dock()
-      if !smoke, let savedDate { date = Date(timeIntervalSinceReferenceDate: savedDate) }
-    }.onChange(of: date) { _, value in
-      if !smoke { savedDate = value.timeIntervalSinceReferenceDate }
     }.onChange(of: settings.dock) { _, _ in dock() }.onReceive(
       NotificationCenter.default.publisher(for: .NSCalendarDayChanged)
     ) { _ in dock() }
@@ -253,6 +264,23 @@ struct Workspace: View {
           state.focusSet = current.preset?.id
         }
         if smoke {
+          if RelaunchAudit.enabled {
+            let index = RelaunchAudit.scenes.count
+            if RelaunchAudit.seed {
+              date = Date(
+                timeIntervalSinceReferenceDate: RelaunchAudit.baseDate + Double(index) * 90_000_000)
+              period = index == 0 ? .day : .year
+              pinned = index == 0
+            }
+            RelaunchAudit.scenes.append {
+              [self] in
+              [
+                toolbarID, period.rawValue, String(pinned),
+                String(Int(date.timeIntervalSinceReferenceDate)),
+              ]
+            }
+            return
+          }
           #if DEBUG && SWIFT_PACKAGE
             if CommandLine.arguments.contains("--screenshots") {
               await photograph()
@@ -561,7 +589,7 @@ struct Workspace: View {
         if period == .day || period == .week {
           TimeGrid(
             first: range.lowerBound, days: period == .day ? 1 : settings.days, rows: rows,
-            date: $date,
+            date: selectedDate,
             selection: $selection, draft: $draft, chronological: $chronological)
         } else if period == .month
           || (period == .quarter && (settings.quarterWeeks > 0 || settings.mobile))
@@ -591,7 +619,7 @@ struct Workspace: View {
               "l", modifiers: [.option, .command])
             if continuous {
               ContinuousAgenda(
-                date: $date, calendar: c, entries: { settings.visible(filtered($0)) },
+                date: selectedDate, calendar: c, entries: { settings.visible(filtered($0)) },
                 select: { selection = $0 })
             } else {
               AgendaTable(rows: rows) { row in
@@ -769,7 +797,7 @@ struct Workspace: View {
   }
   var sidebar: some View {
     List {
-      DatePicker("Ir a fecha", selection: $date, displayedComponents: .date).datePickerStyle(
+      DatePicker("Ir a fecha", selection: selectedDate, displayedComponents: .date).datePickerStyle(
         .graphical
       ).labelsHidden().frame(maxWidth: .infinity)
       Section("Calendarios") {

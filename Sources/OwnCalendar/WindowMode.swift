@@ -156,3 +156,95 @@ struct MiniWindowMode: NSViewRepresentable {
   try await waitFor { NSApp.activationPolicy() == .regular && primary.isVisible }
   print("Modo sin Dock y vuelta al modo normal OK")
 }
+
+@MainActor enum RelaunchAudit {
+  static let enabled = smoke && Bundle.main.bundleIdentifier == "dev.owncalendar.mac.RelaunchCheck"
+  static let seed = CommandLine.arguments.contains("--seed-scenes")
+  static let baseDate = Double.random(in: 700_000_000..<800_000_000).rounded()
+  static var scenes: [() -> [String]] = []
+  static func run(open: OpenWindowAction) async {
+    try? await Task.sleep(for: .seconds(1))
+    if seed && scenes.count == 1 { open(id: "main") }
+    for _ in 0..<50 where scenes.count < 2 { try? await Task.sleep(for: .milliseconds(100)) }
+    try? await Task.sleep(for: .seconds(1))
+    let windows = NSApp.windows.filter {
+      $0.isVisible && $0.toolbar?.allowsUserCustomization == true
+    }
+    guard scenes.count == 2, windows.count == 2 else { exit(27) }
+    if seed {
+      for (index, window) in windows.enumerated() {
+        let bounds = NSScreen.screens[index % NSScreen.screens.count].visibleFrame
+        window.setFrame(
+          NSRect(
+            x: bounds.minX + CGFloat(20 + index * 64), y: bounds.minY + CGFloat(30 + index * 60),
+            width: CGFloat(950 + index * 60), height: CGFloat(680 + index * 50)), display: true)
+      }
+      try? await Task.sleep(for: .seconds(1))
+    }
+    for scene in scenes { print("SCENE", scene().joined(separator: "|")) }
+    for window in windows {
+      guard let toolbar = window.toolbar else { exit(28) }
+      print("FRAME", toolbar.identifier, NSStringFromRect(window.frame))
+    }
+    fflush(stdout)
+    let pair = CommandLine.arguments.contains("--audit-split")
+    if pair || CommandLine.arguments.contains("--audit-tiles") {
+      guard
+        let screen = NSScreen.screens.max(by: { $0.visibleFrame.width < $1.visibleFrame.width }),
+        screen.visibleFrame.width >= 1820
+      else {
+        print("Se necesita una pantalla con espacio para dos ventanas de 900 puntos")
+        exit(30)
+      }
+      let halves = screen.visibleFrame.divided(
+        atDistance: screen.visibleFrame.width / 2, from: .minXEdge)
+      windows[0].setFrame(halves.slice.insetBy(dx: 4, dy: 8), display: true)
+      windows[1].setFrame(halves.remainder.insetBy(dx: 4, dy: 8), display: true)
+      windows[0].makeKeyAndOrderFront(nil)
+      open(id: "mini")
+      try? await Task.sleep(for: .seconds(1))
+      guard windows.allSatisfy({ $0.isVisible && $0.screen == screen }),
+        windows[0].frame.maxX <= windows[1].frame.minX,
+        !splitVisible(windows), WindowCheck.mini?.isVisible == true
+      else { exit(31) }
+      print("Mosaico normal con miniagenda verificado por separado de Split View")
+      fflush(stdout)
+      if !pair {
+        NSApp.terminate(nil)
+        return
+      }
+      for _ in 0..<600 {
+        try? await Task.sleep(for: .milliseconds(200))
+        if splitVisible(windows) {
+          try? await Task.sleep(for: .seconds(1))
+          if splitVisible(windows) {
+            print("Split View y miniagenda visibles en el mismo espacio")
+            fflush(stdout)
+            NSApp.terminate(nil)
+            return
+          }
+        }
+      }
+      print("No se pudo confirmar Split View en dos minutos")
+      exit(29)
+    }
+    NSApp.terminate(nil)
+  }
+
+  private static func splitVisible(_ windows: [NSWindow]) -> Bool {
+    guard windows.count == 2, let screen = windows.first?.screen,
+      let mini = WindowCheck.mini, mini.isOnActiveSpace, mini.occlusionState.contains(.visible),
+      windows.allSatisfy({
+        $0.screen == screen && $0.isOnActiveSpace && $0.styleMask.contains(.fullScreen)
+          && $0.occlusionState.contains(.visible)
+      })
+    else { return false }
+    let frames = windows.map(\.frame).sorted { $0.minX < $1.minX }
+    let left = frames[0]
+    let right = frames[1]
+    let display = screen.frame
+    return abs(left.maxX - right.minX) < 40 && left.width > 0 && right.width > 0
+      && abs(left.minX - display.minX) < 40 && abs(right.maxX - display.maxX) < 40
+      && min(left.height, right.height) > display.height * 0.85
+  }
+}

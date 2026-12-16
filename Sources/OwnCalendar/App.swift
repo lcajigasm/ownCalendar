@@ -36,6 +36,10 @@ let denseWeek = smoke && CommandLine.arguments.contains("--dense-week")
         }
         guard !WindowCheck.running else { return }
         WindowCheck.running = true
+        if RelaunchAudit.enabled {
+          await RelaunchAudit.run(open: openWindow)
+          return
+        }
         #if DEBUG && SWIFT_PACKAGE
           if CommandLine.arguments.contains("--screenshots") { return }
         #endif

@@ -143,6 +143,10 @@ python3.12 -m venv .build/dav-env
 
 On an interactive Mac, run `.build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test --audit-windows` to move test windows between connected displays, restore their geometry, switch in and out of full screen with the mini calendar open and test the app’s Dock icon.
 
+After `scripts/build.sh`, run `python3 scripts/verify_windows.py` to test a full quit and relaunch. It signs a separate test copy and enables macOS window restoration for those processes only. Two windows must recover their individual dates, views, inspector settings, toolbar IDs, sizes and positions. The test uses synthetic data and leaves your app preferences unchanged.
+
+For an interactive check, run `python3 scripts/verify_windows.py --split` with room for two 900-point windows. After the relaunch check, use the green window button to [pair the two test windows in Split View](https://support.apple.com/guide/mac-help/mchl4fbe2921/mac). Keep the mini calendar visible. The check allows two minutes and requires both full-screen windows to be visible side by side on one display in the active Space.
+
 The [monthly review](https://github.com/lcajigasm/ownCalendar/actions/workflows/review.yml) checks the public manuals and six public calendars. To repeat the live feed check after building, run `"$(swift build --show-bin-path)/SyncChecks" --public-feeds`. It uses the app’s download and import code with the built-in catalog and no personal accounts.
 
 For the [upgrade and rollback drill](https://lcajigasm.github.io/ownCalendar/en/development.html#part-5), run `python3 scripts/verify_upgrade.py` from a full Git checkout. It builds the data modules at `14de6ce` and from your working tree. A temporary database holds the test agenda, draft, attachment and pending sync operation. The test applies a file size limit to one child process to exercise a failed write.

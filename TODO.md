@@ -31,7 +31,7 @@ Videollamadas con tokens manuales. Las pruebas simulan los cuatro proveedores, l
 
 La revisión mensual comprueba los 105 artículos de los manuales y las seis suscripciones públicas, y ensaya la recuperación de la agenda y del servicio. Una regresión reproduce el fallo real al abrir copias SQLite en modo WAL sin archivos auxiliares. El ensayo entre el código de almacenamiento de 14de6ce y la versión actual incluye una escritura interrumpida por límite de archivo y la vuelta a la copia anterior. Falta la beta con usuarios y el seguimiento en producción.
 
-La prueba de ventanas en macOS 27.3 recorrió dos pantallas, restauró tamaño y posición, comprobó la miniagenda en pantalla completa y alternó el modo sin Dock. Faltan Split View y la restauración de la sesión al reiniciar.
+La prueba de ventanas en macOS 27.3 recorrió dos pantallas, comprobó la miniagenda en pantalla completa y alternó el modo sin Dock. Al salir y volver a abrir la app con la restauración de macOS activada, dos ventanas recuperaron sus fechas, vistas, ajuste del inspector, identificadores de barra, tamaños y posiciones. Falta confirmar Split View.
 
 `swift run WidgetChecks --preview`
 

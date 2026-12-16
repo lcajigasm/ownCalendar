@@ -67,6 +67,8 @@ jobs:
           .build/dav-env/bin/python scripts/verify_dav.py
       - id: ui
         run: .build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test
+      - id: relaunch
+        run: python3 scripts/verify_windows.py
       - id: accessibility
         run: |
           .build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test --dense-week --audit-accessibility
@@ -97,6 +99,7 @@ jobs:
           | Execution | Native sync, lost response recovery, sharing and booking over loopback HTTP | ${{ steps.clients.outcome }} |
           | Execution | Radicale and Xandikos on loopback | ${{ steps.dav.outcome }} |
           | Execution | AppKit window, views, editor, undo and redo | ${{ steps.ui.outcome }} |
+          | Execution | Native quit and relaunch with two independent calendar windows | ${{ steps.relaunch.outcome }} |
           | Execution | Chronological list, Spanish and English accessibility actions, 12/24 hours and Sunday/Monday | ${{ steps.accessibility.outcome }} |
           | Execution | AppleScript dictionary extraction | ${{ steps.dictionary.outcome }} |
           | Compilation | Raycast extension | ${{ steps.raycast.outcome }} |
