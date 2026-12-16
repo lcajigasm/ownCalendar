@@ -1,0 +1,39 @@
+name: macOS assistive technology
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: macos-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: scripts/build.sh
+      - name: Navigate from and back to the schedule with full keyboard access
+        id: keyboard
+        if: runner.environment == 'github-hosted'
+        run: |
+          defaults write -g AppleKeyboardUIMode -int 3
+          .build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test --dense-week --audit-accessibility --full-keyboard
+      - name: Check automatic chronological view while VoiceOver is active
+        id: voice
+        if: always() && runner.environment == 'github-hosted' && !cancelled()
+        run: |
+          open -gj /System/Library/CoreServices/VoiceOver.app
+          sleep 8
+          .build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test --dense-week --audit-accessibility --require-voiceover --english-week
+      - if: always()
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'REPORT'
+          ### Disposable macOS desktop
+
+          | Check | Result |
+          | --- | --- |
+          | System keyboard navigation, focus round trip and schedule activation | ${{ steps.keyboard.outcome }} |
+          | System VoiceOver status, automatic list selection, 700 controls and inspector | ${{ steps.voice.outcome }} |
+
+          A human review of spoken output is still required.
+          REPORT

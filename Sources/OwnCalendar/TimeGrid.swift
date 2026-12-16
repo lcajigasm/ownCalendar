@@ -42,8 +42,9 @@ struct TimeGrid: View {
         } label: {
           Image(systemName: "plus.magnifyingglass")
         }.accessibilityLabel("Acercar").keyboardShortcut("+", modifiers: .command)
-        Toggle("Orden cronológico", isOn: $chronological).toggleStyle(.button).keyboardShortcut(
-          "l", modifiers: [.command, .shift])
+        Toggle(format.english ? "Chronological order" : "Orden cronológico", isOn: $chronological)
+          .toggleStyle(.button).keyboardShortcut(
+            "l", modifiers: [.command, .shift])
         Toggle("Otra zona", isOn: $secondScale)
         if secondScale {
           Picker("Segunda zona horaria", selection: $otherZone) {
@@ -94,13 +95,14 @@ struct TimeGrid: View {
                 .accessibilityLabel(format.day(day))
               let events = rows.filter { $0.allDay && $0.start < tomorrow(day) && $0.end > day }
               ForEach(events.prefix(2), id: \.key) { item in
-                Button(item.title) { selection = item }.lineLimit(1).accessibilityLabel(
-                  format.title(item) + " · " + format.interval(item))
+                Button(differentiate ? format.title(item) : item.title) { selection = item }
+                  .lineLimit(1).accessibilityLabel(
+                    format.title(item) + " · " + format.interval(item))
               }
               if events.count > 2 {
                 Menu("+\(events.count-2)") {
                   ForEach(events.dropFirst(2), id: \.key) { item in
-                    Button(item.title) { selection = item }
+                    Button(differentiate ? format.title(item) : item.title) { selection = item }
                   }
                 }
               }
@@ -217,40 +219,15 @@ struct TimeGrid: View {
   func block(_ item: Item, width: Double, size: Double) -> some View {
     let tint = CalendarInk.event(item, in: state.agenda)
     let selected = selection?.key == item.key
-    let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
     return Button {
       selection = item
     } label: {
-      VStack(alignment: .leading, spacing: 3) {
-        Text((item.task ? (item.done ? "☑ " : "☐ ") : "") + item.title)
-          .font(.system(size: CGFloat(format.size), weight: .semibold)).lineLimit(size > 54 ? 2 : 1)
-          .minimumScaleFactor(width < 100 ? 0.9 : 1)
-        if size > 38 {
-          Text(
-            format.time(item.start)
-              + (state.agenda.preferences?.showEnd == true ? " – " + format.time(item.end) : "")
-          )
-          .monospacedDigit().lineLimit(1).foregroundStyle(.secondary)
-        }
-        if size > 76 && width > 100 && !item.place.isEmpty {
-          Label(item.place, systemImage: "mappin").lineLimit(1).foregroundStyle(.secondary)
-        }
-      }.font(.system(size: CGFloat(max(11, format.size - 1))))
-        .padding(.leading, min(9, width / 4)).padding(.trailing, 3).padding(.top, size > 32 ? 5 : 0)
-        .frame(width: width, height: size, alignment: .topLeading)
-        .background(tint.opacity(selected ? 0.30 : 0.15), in: shape)
-        .overlay(alignment: .leading) {
-          Capsule().fill(tint).frame(width: min(width, 3)).padding(.vertical, 4)
-        }
-        .overlay { if selected { shape.strokeBorder(tint, lineWidth: 2) } }
-        .contentShape(shape).overlay {
-          if contrast == .increased || differentiate {
-            shape.strokeBorder(
-              Color.primary, style: StrokeStyle(lineWidth: 1, dash: item.task ? [3, 2] : []))
-          }
-        }.clipped()
+      ScheduleCard(
+        item: item, format: format, width: width, size: size, tint: tint, selected: selected,
+        showEnd: state.agenda.preferences?.showEnd == true, contrast: contrast == .increased,
+        differentiate: differentiate)
     }.buttonStyle(.plain)
-      .accessibilityLabel(format.title(item))
+      .help(format.title(item)).accessibilityLabel(format.title(item))
       .accessibilityValue(format.interval(item))
       .accessibilityHint(format.help)
       .draggable(item.key)
@@ -271,5 +248,61 @@ struct TimeGrid: View {
               })
         }
       }
+  }
+}
+
+struct ScheduleCard: View {
+  let item: Item
+  let format: ScheduleFormat
+  let width: CGFloat
+  let size: CGFloat
+  let tint: Color
+  let selected: Bool
+  let showEnd: Bool
+  let contrast: Bool
+  let differentiate: Bool
+  var body: some View {
+    let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
+    return
+      VStack(alignment: .leading, spacing: 3) {
+        HStack(spacing: 3) {
+          if differentiate {
+            Text(item.group).lineLimit(1).frame(maxWidth: width * 0.32, alignment: .leading)
+            Divider()
+          }
+          Text((item.task ? (item.done ? "☑ " : "☐ ") : "") + item.title)
+            .lineLimit(size > 54 ? 2 : 1)
+            .minimumScaleFactor(width < 100 ? 0.9 : 1)
+        }.font(.system(size: CGFloat(format.size), weight: .semibold))
+          .fixedSize(horizontal: false, vertical: true)
+        if size > 38 {
+          Text(
+            format.time(item.start)
+              + (showEnd ? " – " + format.time(item.end) : "")
+          )
+          .monospacedDigit().lineLimit(1).foregroundStyle(
+            Color.primary.opacity(contrast ? 1 : 0.85))
+        }
+        if size > 76 && width > 100 && !item.place.isEmpty {
+          Label(item.place, systemImage: "mappin").lineLimit(1).foregroundStyle(
+            Color.primary.opacity(contrast ? 1 : 0.85))
+        }
+      }.font(.system(size: CGFloat(max(11, format.size - 1))))
+      .padding(.leading, min(9, width / 4)).padding(.trailing, 3).padding(.top, size > 32 ? 5 : 0)
+      .frame(width: width, height: size, alignment: .topLeading)
+      .background(tint.opacity(contrast ? 0.06 : (selected ? 0.25 : 0.13)), in: shape)
+      .overlay(alignment: .leading) {
+        Capsule().fill(tint).frame(width: min(width, 3)).padding(.vertical, 4)
+      }
+      .overlay {
+        if selected && !contrast && !differentiate { shape.strokeBorder(tint, lineWidth: 2) }
+      }
+      .contentShape(shape).overlay {
+        if contrast || differentiate {
+          shape.strokeBorder(
+            Color.primary,
+            style: StrokeStyle(lineWidth: selected ? 3 : 1, dash: item.task ? [3, 2] : []))
+        }
+      }.clipped()
   }
 }

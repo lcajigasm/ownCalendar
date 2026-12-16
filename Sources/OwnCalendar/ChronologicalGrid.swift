@@ -98,12 +98,23 @@ final class ScheduleTable: NSTableView, NSTableViewDelegate, NSTableViewDataSour
   }
   @objc private func openButton(_ sender: NSButton) {
     let i = row(for: sender)
-    if rows.indices.contains(i) { open?(rows[i]) }
+    if rows.indices.contains(i) {
+      selectRowIndexes(IndexSet(integer: i), byExtendingSelection: false)
+      open?(rows[i])
+    }
   }
   @objc func openSelection() {
     if rows.indices.contains(selectedRow) { open?(rows[selectedRow]) }
   }
+  static func isActivation(_ event: NSEvent) -> Bool {
+    event.type == .keyDown && [36, 76, 49].contains(event.keyCode)
+      && event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty
+  }
   override func keyDown(with event: NSEvent) {
-    if [36, 76, 49].contains(event.keyCode) { openSelection() } else { super.keyDown(with: event) }
+    guard Self.isActivation(event), rows.indices.contains(selectedRow) else {
+      super.keyDown(with: event)
+      return
+    }
+    if !event.isARepeat { openSelection() }
   }
 }

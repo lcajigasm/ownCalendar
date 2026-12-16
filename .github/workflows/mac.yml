@@ -69,7 +69,7 @@ jobs:
         run: .build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test
       - id: accessibility
         run: |
-          .build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test --dense-week --audit-accessibility
+          .build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test --dense-week --audit-accessibility --audit-cards
           .build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test --dense-week --audit-accessibility --english-week
       - id: relaunch
         env:
@@ -102,7 +102,7 @@ jobs:
           | Execution | Radicale and Xandikos on loopback | ${{ steps.dav.outcome }} |
           | Execution | AppKit window, views, editor, undo and redo | ${{ steps.ui.outcome }} |
           | Execution | Native quit and relaunch with two independent calendar windows | ${{ steps.relaunch.outcome }} |
-          | Execution | Chronological list, Spanish and English accessibility actions, 12/24 hours and Sunday/Monday | ${{ steps.accessibility.outcome }} |
+          | Execution | Chronological list, keyboard activation, task status, 80 rendered cards, motion settings, Spanish and English accessibility actions, 12/24 hours and Sunday/Monday | ${{ steps.accessibility.outcome }} |
           | Execution | AppleScript dictionary extraction | ${{ steps.dictionary.outcome }} |
           | Compilation | Raycast extension | ${{ steps.raycast.outcome }} |
 

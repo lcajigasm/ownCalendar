@@ -62,6 +62,10 @@ let denseWeek = smoke && CommandLine.arguments.contains("--dense-week")
             item.group =
               index % 20 == 0
               ? "Personal" : index % 20 == 1 ? "Entrada" : "Grupo " + String(index % 20)
+            if CommandLine.arguments.contains("--audit-accessibility") && [1, 2].contains(index) {
+              item.task = true
+              item.done = index == 2
+            }
             fixture.items.append(item)
           }
           state.agenda = fixture
@@ -70,6 +74,14 @@ let denseWeek = smoke && CommandLine.arguments.contains("--dense-week")
             exit(12)
           }
           if CommandLine.arguments.contains("--audit-accessibility") {
+            if CommandLine.arguments.contains("--require-voiceover") {
+              guard NSWorkspace.shared.isVoiceOverEnabled else {
+                print("VoiceOver no está activo en esta sesión de macOS")
+                exit(33)
+              }
+              print("VoiceOver activo en macOS")
+            }
+            if CommandLine.arguments.contains("--audit-cards") && !auditScheduleCards() { exit(34) }
             guard auditDenseWeek() else { exit(16) }
             for _ in 0..<50 where !WindowCheck.inspected {
               try? await Task.sleep(for: .milliseconds(100))

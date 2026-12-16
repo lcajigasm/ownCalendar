@@ -44,8 +44,20 @@ struct Workspace: View {
   @EnvironmentObject var state: AgendaState
   @Environment(\.colorScheme) var scheme
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @LocalState private var chronological =
-    smoke && CommandLine.arguments.contains("--audit-accessibility")
+  @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiate
+  @Environment(\.colorSchemeContrast) private var contrast
+  @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+  @LocalState private var explicitChronology: Bool?
+  private var chronological: Bool {
+    get {
+      if let explicitChronology { return explicitChronology }
+      if smoke && !CommandLine.arguments.contains("--require-voiceover") {
+        return CommandLine.arguments.contains("--audit-accessibility")
+      }
+      return voiceOver
+    }
+    nonmutating set { explicitChronology = newValue }
+  }
   @AppStorage("introduced") var introduced = false
   @LocalState private var support = false
   @LocalState private var reporting = false
@@ -142,10 +154,7 @@ struct Workspace: View {
       }.inspectorColumnWidth(min: 340, ideal: 360, max: 460)
     }
     .transaction { transaction in
-      if reduceMotion {
-        transaction.disablesAnimations = true
-        transaction.animation = nil
-      }
+      CalendarMotion.apply(to: &transaction, reduce: reduceMotion)
     }
     .background {
       if !smoke || RelaunchAudit.enabled { SceneFrame() }
@@ -593,7 +602,8 @@ struct Workspace: View {
           TimeGrid(
             first: range.lowerBound, days: period == .day ? 1 : settings.days, rows: rows,
             date: selectedDate,
-            selection: $selection, draft: $draft, chronological: $chronological)
+            selection: $selection, draft: $draft,
+            chronological: Binding(get: { chronological }, set: { chronological = $0 }))
         } else if period == .month
           || (period == .quarter && (settings.quarterWeeks > 0 || settings.mobile))
         {
@@ -1045,15 +1055,17 @@ struct Workspace: View {
           Text(schedule.time(row.start)).monospacedDigit()
           if settings.showEnd { Text(schedule.time(row.end)) }
         }
-        Text(row.title).fontWeight(.medium).strikethrough(row.done).lineLimit(1)
+        Text(differentiate && period != .list ? row.group + " · " + row.title : row.title)
+          .fontWeight(.medium).strikethrough(row.done).lineLimit(1)
       }.font(.system(size: Double(settings.size))).lineLimit(1).padding(.horizontal, 4)
         .frame(height: chipHeight)
         .frame(maxWidth: .infinity, alignment: .leading).background(
-          CalendarInk.event(row, in: state.agenda).opacity(0.16),
+          CalendarInk.event(row, in: state.agenda).opacity(contrast == .increased ? 0.06 : 0.16),
           in: RoundedRectangle(cornerRadius: 5))
-    }.buttonStyle(.plain).accessibilityLabel(schedule.title(row)).accessibilityValue(
-      schedule.interval(row)
-    ).accessibilityHint(schedule.help).draggable(row.key)
+    }.buttonStyle(.plain).help(schedule.title(row)).accessibilityLabel(schedule.title(row))
+      .accessibilityValue(
+        schedule.interval(row)
+      ).accessibilityHint(schedule.help).draggable(row.key)
   }
   func grid(_ range: Range<Date>, _ rows: [Item]) -> some View {
     let offset = (c.component(.weekday, from: range.lowerBound) - c.firstWeekday + 7) % 7
@@ -1366,3 +1378,12 @@ struct Workspace: View {
     }
   }
 #endif
+
+enum CalendarMotion {
+  static func apply(to transaction: inout Transaction, reduce: Bool) {
+    if reduce {
+      transaction.disablesAnimations = true
+      transaction.animation = nil
+    }
+  }
+}

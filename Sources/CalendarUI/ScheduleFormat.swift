@@ -34,7 +34,15 @@ public struct ScheduleFormat: Equatable {
   public var allDay: String { english ? "All day" : "Todo el día" }
   public var help: String { english ? "Open the inspector" : "Abrir el inspector" }
   public func title(_ item: Item) -> String {
-    let kind = item.task ? (english ? "Task" : "Tarea") : (english ? "Event" : "Cita")
+    let kind: String
+    if item.task {
+      kind =
+        english
+        ? (item.done ? "Completed task" : "Pending task")
+        : (item.done ? "Tarea completada" : "Tarea pendiente")
+    } else {
+      kind = english ? "Event" : "Cita"
+    }
     return kind + " · " + item.title + " · " + item.group
   }
   public func interval(_ item: Item) -> String {
