@@ -1,12 +1,11 @@
 """Refresh a dedicated booking resource from Google Calendar free/busy."""
 import argparse
 from datetime import datetime, timezone
-from http.client import HTTPSConnection, HTTPException
+from http.client import HTTPSConnection
 import json
 import math
 import os
 import sqlite3
-import time
 
 import resources
 
@@ -62,31 +61,11 @@ def intervals(reply, calendar, start, end):
 
 
 def refresh(book, secret, token, calendar, ttl=300):
-    now = int(time.time())
-    with book.transaction() as con:
-        resource = resources.authorized(con, secret)
-        if resource["kind"] != "calendar":
-            raise ValueError("Se necesita un recurso de calendario")
-        bounds = con.execute("""
-            SELECT min(s.start),max(s.finish) FROM bindings b JOIN pages p ON p.token=b.page
-            JOIN slots s ON s.page=b.page WHERE b.resource=? AND p.active AND p.closes>?
-            AND s.finish>?""", (resource["id"], now, now)).fetchone()
-    # Do not keep a SQLite write lock across the Google request.
-    try:
-        if not calendar or calendar.strip() != calendar or not bounds[0] or not 1 <= ttl <= 3600:
-            raise ValueError("Configuración o cobertura incorrecta")
-        start, end = bounds[0], min(bounds[1], bounds[0] + 90 * 86400)
-        reply = query(token, calendar, start, end)
-        busy = intervals(reply, calendar, start, end)
-        payload = dict(revision=resource["revision"], ttl=ttl, busy=busy, coverage=[start, end])
-        return resources.exchange(book, secret, payload, observed=now)
-    except (ValueError, KeyError, TypeError, RecursionError, OverflowError, OSError, HTTPException):
-        # A concurrent successful refresh must survive a late error from an older request.
-        with book.transaction() as con:
-            con.execute("""UPDATE resources SET expires=0,revision=revision+1
-                           WHERE id=? AND revision=? AND revoked=0""",
-                        (resource["id"], resource["revision"]))
-        raise ValueError("Consulta fallida. Comprueba el acceso y la cobertura.") from None
+    def fetch(start, end):
+        if not calendar or calendar.strip() != calendar:
+            raise ValueError("Calendario incorrecto")
+        return intervals(query(token, calendar, start, end), calendar, start, end)
+    return resources.refresh_calendar(book, secret, fetch, ttl)
 
 
 def main():

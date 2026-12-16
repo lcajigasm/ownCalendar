@@ -1,6 +1,7 @@
 """Transactional calendar and room occupancy for the booking origin."""
 import argparse
 import hashlib
+from http.client import HTTPException
 import json
 import os
 import secrets
@@ -124,6 +125,33 @@ def exchange(book, secret, payload, *, observed=None):
             source = authorized(con,secret)
         return dict(kind=source["kind"], revision=source["revision"], updated=source["updated"],
                     expires=source["expires"],reservations=reservations)
+
+
+def refresh_calendar(book, secret, fetch, ttl):
+    now = int(time.time())
+    with book.transaction() as con:
+        resource = authorized(con, secret)
+        if resource["kind"] != "calendar":
+            raise ValueError("Se necesita un recurso de calendario")
+        bounds = con.execute("""
+            SELECT min(s.start),max(s.finish) FROM bindings b JOIN pages p ON p.token=b.page
+            JOIN slots s ON s.page=b.page WHERE b.resource=? AND p.active AND p.closes>?
+            AND s.finish>?""", (resource["id"], now, now)).fetchone()
+    # Do not keep a SQLite write lock across a provider request.
+    try:
+        if not bounds[0] or type(ttl) is not int or not 1 <= ttl <= 3600:
+            raise ValueError("Configuración o cobertura incorrecta")
+        start, end = bounds[0], min(bounds[1], bounds[0] + 90 * 86400)
+        busy = fetch(start, end)
+        payload = dict(revision=resource["revision"], ttl=ttl, busy=busy, coverage=[start, end])
+        return exchange(book, secret, payload, observed=now)
+    except (ValueError, KeyError, TypeError, RecursionError, OverflowError, OSError, HTTPException):
+        # A concurrent successful refresh must survive a late error from an older request.
+        with book.transaction() as con:
+            con.execute("""UPDATE resources SET expires=0,revision=revision+1
+                           WHERE id=? AND revision=? AND revoked=0""",
+                        (resource["id"], resource["revision"]))
+        raise ValueError("Consulta fallida. Comprueba el acceso y la cobertura.") from None
 
 
 def handle(book, request):

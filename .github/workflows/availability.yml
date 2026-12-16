@@ -1,0 +1,54 @@
+name: Booking after the Mac publisher exits
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/availability.yml'
+      - 'Services/*availability.py'
+      - 'Services/resources.py'
+      - 'Services/booking.py'
+      - 'scripts/verify_offline_booking.py'
+      - 'scripts/verify_sync.py'
+      - 'scripts/verify_dav.py'
+      - 'Sources/Providers/SyncOrigin.swift'
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: swift build --product SyncChecks
+      - run: python3 -c 'from scripts.verify_sync import main; main(".build/booking-offline.sqlite")'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-booking
+          path: .build/booking-offline.sqlite
+          if-no-files-found: error
+          retention-days: 1
+  serve:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: synthetic-booking
+          path: .build
+      - name: Reject stale local bookings on Linux after macOS finishes
+        run: python -m scripts.verify_offline_booking
+      - name: Refresh independent CalDAV resources without the Mac
+        run: |
+          python -m venv .build/dav-env
+          .build/dav-env/bin/python -m pip install -r scripts/dav-requirements.txt
+          .build/dav-env/bin/python scripts/verify_dav.py --availability-only

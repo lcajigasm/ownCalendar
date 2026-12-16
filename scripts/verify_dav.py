@@ -11,6 +11,56 @@ import tempfile
 import time
 from urllib.request import Request, urlopen
 
+sys.path.insert(0,str(Path(__file__).resolve().parents[1] / "Services"))
+import booking
+import resources
+import caldav_availability as dav
+
+
+def check_availability(path, url, request, collection, authenticated):
+    # Use a moving time window, independent of the import fixtures.
+    start = int(time.time()) + 172800
+    book = booking.Book(path / "booking.sqlite")
+    token, admin = book.create("booking", "Test", 1,
+        [(start,start+900),(start+1800,start+2700)], start)
+    key = resources.create(book, "calendar")
+    resources.bind(book, key, admin)
+    def refresh(password="demo"):
+        return dav.refresh(book, key, url, "user", password)
+    def refused(slot):
+        try:
+            book.reply(token, "Visitor", 1, [slot], "pending")
+        except booking.Conflict:
+            return
+        raise AssertionError("Unexpected booking")
+    event = "\r\n".join(["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//ownCalendar//EN",
+        "BEGIN:VEVENT","UID:private-test","SUMMARY:Private test title",
+        "DTSTAMP:"+dav.stamp(start-86400), "DTSTART:"+dav.stamp(start+60),
+        "DTEND:"+dav.stamp(start+120), "END:VEVENT","END:VCALENDAR",""])
+    request("PUT", collection+"busy.ics", event)
+    refused(1)
+    refresh()
+    with book.transaction() as con:
+        assert [tuple(r) for r in con.execute("SELECT start,finish FROM occupied")] == [(start+60,start+120)]
+    refused(1)
+    if authenticated:
+        try:
+            refresh("invalid")
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Invalid calendar access accepted")
+        refused(2)
+        refresh()
+    book.reply(token,"Second",1,[2],"other")
+    request("DELETE",collection+"busy.ics")
+    refresh()
+    book.reply(token,"Visitor",1,[1],"pending")
+    assert len(book.export(admin)) == 2
+    assert b"Private test title" not in (path / "booking.sqlite").read_bytes()
+    print("CalDAV free/busy, refresh and booking checks OK",flush=True)
+
+
 def broken_resource(binary, folder):
     """Interrupt a refresh after a valid snapshot. No partial data may replace it."""
     class Broken(BaseHTTPRequestHandler):
@@ -49,7 +99,11 @@ def run(server, binary, folder):
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     root = f"http://127.0.0.1:{port}/"
-    args = (["-C", os.devnull, "-H", f"127.0.0.1:{port}", "--auth-type", "none",
+    credentials = path / "test-users"
+    credentials.write_text("user:demo\n")
+    args = (["-C", os.devnull, "-H", f"127.0.0.1:{port}", "--auth-type", "htpasswd",
+             "--auth-htpasswd-filename", str(credentials), "--auth-htpasswd-encryption", "plain",
+             "--auth-delay", "0",
              "--storage-filesystem-folder", str(path / "store")]
             if server == "radicale" else
             ["serve", "--autocreate", "-l", "127.0.0.1", "-p", str(port),
@@ -94,23 +148,26 @@ END:VCALENDAR
         def read(stage):
             subprocess.run([binary, "--dav-check", str(port), str(path / "snapshot"),stage],
                            check=True, timeout=30)
-        put("VEVENT","Review")
-        put("VTODO","Task")
-        read("initial")
-        read("cached")
-        broken_resource(binary, folder)
-        put("VEVENT","Changed")
-        read("edited")
-        request("DELETE",collection + "VTODO.ics")
-        read("deleted")
-        assert b"X-PRIVATE-PROVIDER:keep" in request("GET",collection + "VEVENT.ics")
+        if binary is not None:
+            put("VEVENT","Review")
+            put("VTODO","Task")
+            read("initial")
+            read("cached")
+            broken_resource(binary, folder)
+            put("VEVENT","Changed")
+            read("edited")
+            request("DELETE",collection + "VTODO.ics")
+            read("deleted")
+            assert b"X-PRIVATE-PROVIDER:keep" in request("GET",collection + "VEVENT.ics")
+            request("DELETE",collection+"VEVENT.ics")
+        check_availability(path,root+collection,request,collection,server=="radicale")
         print(server, "OK",flush=True)
     finally:
         proc.terminate()
         proc.wait(timeout=10)
 
 if __name__ == "__main__":
-    binary = Path(subprocess.check_output(["swift","build","--show-bin-path"],text=True).strip())/"SyncChecks"
+    binary = None if sys.argv[1:] == ["--availability-only"] else Path(subprocess.check_output(["swift","build","--show-bin-path"],text=True).strip())/"SyncChecks"
     for server in ("radicale","xandikos"):
         with tempfile.TemporaryDirectory() as folder:
             run(server,binary,folder)

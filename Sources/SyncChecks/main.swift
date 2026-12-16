@@ -157,12 +157,13 @@ guard let address = env["OWNCAL_BOOK_URL"].flatMap(URL.init(string:)),
   let resourceKey = env["OWNCAL_ROOM"]
 else { throw Failure("Falta servidor de reservas") }
 let booking = try SyncOrigin(url: address, key: resourceKey)
-let start = Date(timeIntervalSince1970: 1_900_000_020)
+let start = Date(
+  timeIntervalSince1970: env["OWNCAL_SLOT_START"].flatMap(Double.init) ?? 1_900_000_020)
 var occupied = Item("Privado", at: start)
 occupied.travel = 10
 var free = Item("Libre", at: start.addingTimeInterval(7200))
 free.busy = false
 let revision = try await booking.publishBusy(
   [occupied, free], range: start.addingTimeInterval(-3600)..<start.addingTimeInterval(86400),
-  padding: 5)
+  padding: 5, lifetime: CommandLine.arguments.contains("--short-availability") ? 8 : 3600)
 guard revision == 1 else { throw Failure("Error de publicación") }

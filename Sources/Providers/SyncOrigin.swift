@@ -112,7 +112,10 @@ public actor SyncOrigin {
 }
 
 extension SyncOrigin {
-  public func publishBusy(_ rows: [Item], range: Range<Date>, padding: Int) async throws -> Int {
+  public func publishBusy(
+    _ rows: [Item], range: Range<Date>, padding: Int, lifetime: Int = 3600
+  ) async throws -> Int {
+    guard (1...3600).contains(lifetime) else { throw Failure("Vigencia no válida") }
     struct Source: Decodable { let revision: Int }
     let current = try await post("api/resource", key: key, body: Data("{}".utf8))
     let source = try JSONDecoder().decode(Source.self, from: current)
@@ -126,7 +129,7 @@ extension SyncOrigin {
       return [Int(floor(start.timeIntervalSince1970)), Int(ceil(end.timeIntervalSince1970))]
     }
     let payload: [String: Any] = [
-      "revision": source.revision, "ttl": 3600, "busy": busy,
+      "revision": source.revision, "ttl": lifetime, "busy": busy,
       "coverage": [
         Int(range.lowerBound.timeIntervalSince1970), Int(range.upperBound.timeIntervalSince1970),
       ],
