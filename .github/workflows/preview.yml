@@ -74,8 +74,11 @@ jobs:
             cat .build/dist/*.dmg.sha256
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+  manuals:
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/manuals.yml
   release:
-    needs: package
+    needs: [package, manuals]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:

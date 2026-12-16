@@ -7,6 +7,14 @@ from scripts.check_parity import fingerprint, sections, worksheet
 
 
 class WorksheetTests(unittest.TestCase):
+    def test_fragment_and_hierarchy_changes_without_text_changes(self):
+        def digest(markup):
+            return fingerprint(BeautifulSoup("<article>" + markup + "</article>", "html.parser"))
+        original = digest('<h2>View</h2><h3 id="day">Day</h3>')
+        self.assertNotEqual(original, digest('<h2>View</h2><h3 id="new">Day</h3>'))
+        self.assertNotEqual(original, digest('<h2>View</h2><h2 id="day">Day</h2>'))
+        self.assertEqual(original, digest('<nav>Next</nav><h2>View</h2><h3 id="day">Day</h3>'))
+
     def test_nested_and_repeated_sections(self):
         page = BeautifulSoup("""
           <article><h2 id="view">View<a class="hash-link">#</a></h2>

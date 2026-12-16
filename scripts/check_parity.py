@@ -38,7 +38,13 @@ def fingerprint(page):
     content = " ".join(article.stripped_strings)
     if not content:
         raise ValueError("Empty article")
-    return sha256(content.encode()).hexdigest()
+    return chapter_digest(sha256(content.encode()).hexdigest(), sections(article))
+
+
+def chapter_digest(text_digest, outline):
+    """Include heading hierarchy, order and links even when article text is unchanged."""
+    links = [(key, fragment) for key, _, fragment in outline]
+    return sha256(json.dumps([text_digest, links], separators=(",", ":")).encode()).hexdigest()
 
 
 def sections(article):
@@ -133,6 +139,8 @@ if __name__ == "__main__":
     parser.add_argument("--offline",action="store_true",help="Check the matrix against the recorded baseline")
     parser.add_argument("--worksheet",type=Path,help="Generate a new local CSV of chapter and section trials")
     args = parser.parse_args()
+    if args.offline and args.record:
+        parser.error("--record requires a live review")
     if args.worksheet and (args.offline or args.record):
         parser.error("--worksheet requires live verification against the existing baseline")
     if args.worksheet and args.worksheet.exists():
@@ -143,9 +151,7 @@ if __name__ == "__main__":
     else:
         with ThreadPoolExecutor(2) as pool:
             current = dict(zip(INDEX,pool.map(inspect,INDEX,outlines.values())))
-    if args.record:
-        BASELINE.write_text(json.dumps(current,indent=2)+"\n")
-    expected = json.loads(BASELINE.read_text())
+    expected = current if args.record else json.loads(BASELINE.read_text())
     entries = matrix()
     changed = False
     for prefix in INDEX:
@@ -158,6 +164,8 @@ if __name__ == "__main__":
             changed = True
     if changed:
         raise SystemExit(1)
+    if args.record:
+        BASELINE.write_text(json.dumps(current,indent=2)+"\n")
     print(len(entries),"manual references verified")
     if args.worksheet:
         args.worksheet.parent.mkdir(parents=True, exist_ok=True)

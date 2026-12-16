@@ -196,6 +196,8 @@ The [Native Split View workflow](.github/workflows/split-view.yml) uses a dispos
 
 The [monthly review](https://github.com/lcajigasm/ownCalendar/actions/workflows/review.yml) checks the public manuals and six public calendars. To repeat the live feed check after building, run `"$(swift build --show-bin-path)/SyncChecks" --public-feeds`. It uses the app’s download and import code with the built-in catalog and no personal accounts.
 
+Before publishing a tagged release, GitHub compares both manuals with the reviewed baseline and generates a temporary test worksheet. A change to a chapter, heading hierarchy or section anchor stops publication. Run macOS preview manually on main to rehearse this check. Testing the workflows in both apps requires test accounts.
+
 For the [upgrade and rollback drill](https://lcajigasm.github.io/ownCalendar/en/development.html#part-5), run `python3 scripts/verify_upgrade.py` from a full Git checkout. It builds the data modules at `14de6ce` and from your working tree. A temporary database holds the test agenda, draft, attachment and pending sync operation. The test forces two failures. It mounts a private 64 MiB disk image and fills it until SQLite reports a full disk. It also limits the size of files written by one child process. Each time it verifies the last revision, pending operation and draft before testing recovery.
 
 See the [performance measurements](https://lcajigasm.github.io/ownCalendar/en/performance.html), [feature coverage](https://lcajigasm.github.io/ownCalendar/en/coverage.html) and [implementation checklist](TODO.md) for what has been tested and what remains open. The deployment target still needs validation on a physical Mac running macOS 14.
