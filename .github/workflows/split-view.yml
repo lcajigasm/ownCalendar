@@ -65,5 +65,13 @@ jobs:
           done
           grep -Fq 'Mosaico normal' "$log"
           "$RUNNER_TEMP/pair" "$pid"
+          for _ in {1..30}; do
+            if ! kill -0 "$pid" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          if kill -0 "$pid" 2>/dev/null; then
+            echo "Pairing did not settle on the disposable desktop"
+            exit 50
+          fi
           wait "$pid"
           grep -Fq 'Split View y miniagenda visibles en el mismo espacio' "$log"

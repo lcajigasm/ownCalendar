@@ -66,9 +66,14 @@ guard let pid = Int32(CommandLine.arguments.last ?? ""),
     ).standardizedFileURL
 else { exit(44) }
 running.activate(options: [])
+for _ in 0..<20 {
+  if NSWorkspace.shared.frontmostApplication?.processIdentifier == pid { break }
+  pause(0.25)
+}
 pause(1)
 let target = AXUIElementCreateApplication(pid)
-guard running.isActive, let windows = attribute(target, kAXWindowsAttribute) as? [AXUIElement],
+guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
+  let windows = attribute(target, kAXWindowsAttribute) as? [AXUIElement],
   let raw = attribute(target, kAXMenuBarAttribute), CFGetTypeID(raw) == AXUIElementGetTypeID()
 else { exit(45) }
 let bar = raw as! AXUIElement
@@ -109,4 +114,5 @@ pause(3)
 let point = CGPoint(x: bounds.width * 0.75, y: bounds.midY)
 click(point)
 pause(4)
+if running.isTerminated { exit(0) }
 print("Full screen states", mainWindows.map { attribute($0, "AXFullScreen") as? Bool ?? false })

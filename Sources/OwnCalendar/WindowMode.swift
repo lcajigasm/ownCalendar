@@ -230,8 +230,21 @@ struct MiniWindowMode: NSViewRepresentable {
         NSApp.terminate(nil)
         return
       }
+      var previous = ""
       for _ in 0..<600 {
         try? await Task.sleep(for: .milliseconds(200))
+        let status = (windows + [WindowCheck.mini].compactMap { $0 }).map { window in
+          let display = window.screen.map { NSStringFromRect($0.frame) } ?? "none"
+          return "frame=\(NSStringFromRect(window.frame)) screen=\(display)"
+            + " active=\(window.isOnActiveSpace) full=\(window.styleMask.contains(.fullScreen))"
+            + " visible=\(window.isVisible) exposed=\(window.occlusionState.contains(.visible))"
+            + " child=\(window.parent != nil)"
+        }.joined(separator: "\n")
+        if status != previous {
+          print("Split View status", status, separator: "\n")
+          fflush(stdout)
+          previous = status
+        }
         if splitVisible(windows) {
           try? await Task.sleep(for: .seconds(1))
           if splitVisible(windows) {
