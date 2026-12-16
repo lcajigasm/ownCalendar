@@ -25,13 +25,21 @@ class Access:
         with path.open("a") as log:
             log.write(json.dumps(dict(time=int(time.time()),tool=tool,result=result))+"\n")
 
-    def invoke(self, name, args):
+    def current(self):
         grant = self.read()
         if self.identity != grant["id"]:
             raise ValueError("Autorización revocada")
+        return grant
+
+    def invoke(self, name, args):
+        grant = self.current()
+        if not isinstance(args, dict):
+            raise ValueError("Argumentos incorrectos")
         allowed = {"agenda_search","agenda_read","agenda_openings"}
         if grant["drafts"]:
             allowed.add("draft_create")
+            if grant.get("requests"):
+                allowed.update(("request_send", "request_delete"))
         if name not in allowed:
             self.audit("unknown","denied")
             raise ValueError("Acción no permitida")
@@ -44,12 +52,20 @@ class Access:
             return next((r for r in rows if r["id"] == args["id"]),None)
         if name == "agenda_openings":
             return grant["slots"][:100]
+        if name.startswith("request_"):
+            row = next((r for r in rows if r["id"] == args["id"] and r.get("reviewable")), None)
+            if row is None:
+                raise ValueError("Elemento fuera del permiso")
+            return self.propose(dict(title=row["title"], group=row["group"], grant=self.identity,
+                                     action=name, target=row["id"]))
         title = args["title"]
         group = args["group"]
         if group not in grant["groups"] or not isinstance(title,str) or not 1<=len(title)<=250:
             raise ValueError("Borrador no permitido")
+        return self.propose(dict(title=title,group=group,grant=self.identity))
+
+    def propose(self, payload):
         token = secrets.token_hex(16)
-        payload = dict(title=title,group=group,grant=self.identity)
         file = self.directory/(token+".pending")
         with file.open("x") as stream:
             json.dump(payload,stream)
@@ -69,8 +85,11 @@ class Access:
                 response["result"] = {}
             elif method == "tools/list":
                 methods = {"agenda_search":["query"],"agenda_read":["id"],"agenda_openings":[]}
-                if self.read()["drafts"]:
+                grant = self.current()
+                if grant["drafts"]:
                     methods["draft_create"]=["title","group"]
+                    if grant.get("requests"):
+                        methods.update(request_send=["id"], request_delete=["id"])
                 response["result"] = {"tools":[dict(name=name,description=name.replace("_"," "),
                     inputSchema=dict(type="object",properties={k:{"type":"string"} for k in keys},
                                      required=keys,additionalProperties=False)) for name,keys in methods.items()]}

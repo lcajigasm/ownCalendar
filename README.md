@@ -232,3 +232,11 @@ La aplicación abierta escucha avisos de cambios y consulta cada cinco minutos c
 El panel permite pausar, sincronizar, reintentar un envío y elegir qué versión conservar ante un conflicto. **Reconstruir caché** vuelve a leer el historial y conserva la cola local. Si el historial está incompleto, los envíos se suspenden. **Desvincular** conserva la agenda local y descarta la cola del vínculo. Comprueba los pendientes antes de desvincular. Consulta [qué datos se comparten](docs/privacidad.md).
 
 Para reproducir la prueba de integración ejecuta `scripts/build.sh` y después `python3 -m scripts.verify_sync`. Se utilizan dos sesiones Swift, una base temporal y un puerto local aleatorio.
+
+## Conector MCP para un asistente remoto
+
+En **Asistentes locales** crea una carpeta de permiso por integración. Selecciona calendarios y, si lo necesitas, habilita borradores y después solicitudes de invitación y borrado. Cada permiso dura una hora y contiene una instantánea de siete días. Los títulos privados se sustituyen por «Ocupado».
+
+Genera una clave independiente con `openssl rand -hex 32`. Guárdala en el gestor de secretos e inyéctala como variable de entorno `OWNCAL_MCP_KEY` en el proceso que ejecuta `python3 Services/assistant_http.py /ruta/al/permiso`. Para acceso remoto publica únicamente la ruta `/mcp` mediante un proxy HTTPS privado hacia `127.0.0.1:8767`. Usa un cliente de servidor que admita POST JSON-RPC sin sesión con la cabecera `Authorization: Bearer CLAVE`. Se rechazan llamadas con cabecera Origin. Evita registrar cabeceras y contenido. El Mac debe estar activo.
+
+Las herramientas de lectura son `agenda_search`, `agenda_read` y `agenda_openings`. Con autorización adicional, `draft_create`, `request_send` y `request_delete` dejan propuestas en la carpeta. En el Mac pulsa **Actualizar** y revisa cada propuesta. Para solicitudes sobre citas existentes usa el identificador de un resultado con `reviewable` activo. La aplicación vuelve a comprobar el permiso y la cita antes de confirmar el borrado o abrir el editor de invitaciones. El envío del EML se confirma en el cliente de correo. Revocar el permiso invalida el proceso HTTP incluso si creas otro permiso en la misma carpeta. Reinicia el proceso con una clave nueva al renovar.
