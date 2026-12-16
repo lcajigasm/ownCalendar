@@ -73,8 +73,8 @@ Fuentes del inventario de Mac consultadas para el plan inicial: [BusyCal](https:
 | [B66](https://www.busymac.com/docs/busycal/70647-using-busycal-with-caldav) | Sincronización | CalDAV | 08 | Pendiente directo |
 | [B67](https://www.busymac.com/docs/busycal/128557-using-busycal-with-todoist) | Sincronización | Todoist | 08 | Pendiente |
 | [B68](https://www.busymac.com/docs/busycal/70651-using-busycal-with-fruux) | Sincronización | Fruux | 08 | Pendiente |
-| [B69](https://www.busymac.com/docs/busycal/119897-using-busycal-with-zoom) | Mac | Zoom | 10 | Pendiente creación |
-| [B70](https://www.busymac.com/docs/busycal/meeting-accounts) | Mac | Cuentas de videollamadas | 10 | Pendiente |
+| [B69](https://www.busymac.com/docs/busycal/119897-using-busycal-with-zoom) | Mac | Zoom | 10 | Parcial · token manual y respuestas simuladas |
+| [B70](https://www.busymac.com/docs/busycal/meeting-accounts) | Mac | Cuentas de videollamadas | 10 | Parcial · token manual y respuestas simuladas |
 | [B71](https://www.busymac.com/docs/busycal/70655-using-busycal-on-a-lan) | Sincronización | Red local | 08 | Pendiente |
 | [B72](https://www.busymac.com/docs/busycal/144591-syncing-extended-task-properties) | Sincronización | Metadatos de tareas | 08 | Pendiente |
 | [B73](https://www.busymac.com/docs/busycal/using-busycal-with-2do) | Sincronización | Interoperabilidad 2Do | 08 | Pendiente |
@@ -99,9 +99,9 @@ Fuentes del inventario de Mac consultadas para el plan inicial: [BusyCal](https:
 | [F33](https://flexibits.com/fantastical/help/notifications) | Mac | Notificaciones | 06 | Parcial · Probar autorización real |
 | [F34](https://flexibits.com/fantastical/help/travel-time) | Mac | Salida | 10 | Parcial · Margen manual |
 | [F35](https://flexibits.com/fantastical/help/conference-call-support) | Mac | Conferencias | 10 | Parcial · Abrir URL |
-| [F36](https://flexibits.com/fantastical/help/zoom-integration) | Mac | Zoom | 10 | Pendiente integración nativa |
-| [F37](https://flexibits.com/fantastical/help/webex-integration) | Mac | Webex | 10 | Pendiente integración nativa |
-| [F38](https://flexibits.com/fantastical/help/microsoft-teams-integration) | Mac | Teams | 10 | Pendiente integración nativa |
+| [F36](https://flexibits.com/fantastical/help/zoom-integration) | Mac | Zoom | 10 | Parcial · token manual y respuestas simuladas |
+| [F37](https://flexibits.com/fantastical/help/webex-integration) | Mac | Webex | 10 | Parcial · token manual y respuestas simuladas |
+| [F38](https://flexibits.com/fantastical/help/microsoft-teams-integration) | Mac | Teams | 10 | Parcial · token manual y respuestas simuladas |
 | [F39](https://flexibits.com/fantastical/help/settings) | Mac | Preferencias | 07 | Parcial · Archivo → Vista y aspecto |
 | [F40](https://flexibits.com/fantastical/help/calendar-mirroring) | Mac | Reflejo | 09 | Parcial · Crear una regla de bloqueo y cancelar el original para retirar el reflejo local |
 | [F41](https://flexibits.com/fantastical/help/focus-filters) | Extensión | Concentración | 12 | Parcial · Filtro de concentración registrado en Xcode, pendiente activación en el sistema |

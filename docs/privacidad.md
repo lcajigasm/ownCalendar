@@ -6,6 +6,7 @@ La agenda se conserva en SQLite dentro del contenedor del Mac, con revisiones, b
 |---|---|
 | Conectar Calendario y Recordatorios | EventKit proporciona datos del sistema para mostrarlos. Se descartan de la vista al desconectar. |
 | Leer Contactos | Se consultan nombres, apodos, empresas, grupos, correos, ficha personal y fechas en memoria. Las asociaciones guardan identificadores locales en la agenda y en las copias. Los correos seleccionados pueden quedar en las citas. Olvidar sugerencias vacía la lista. Abrir en BusyContacts entrega la dirección o el identificador al gestor local de ese enlace. |
+| Videollamadas | El Llavero guarda el token. El proveedor recibe título y horario, sin notas ni invitados. Meet crea un evento en el calendario principal de Google y lo elimina al cancelar la sala. El registro local conserva identificadores y enlaces de acceso. Desconectar elimina el token y deja las salas activas. |
 | Suscribirse | El servidor elegido recibe consultas HTTPS. El Llavero conserva dirección y credenciales. Quitar la suscripción elimina la entrada y su caché. |
 | Buscar lugares y rutas | Mapas de Apple recibe las búsquedas y los extremos del viaje. El autocompletado es opcional. |
 | Consultar el tiempo | Se envían las coordenadas del lugar a [Open-Meteo](https://open-meteo.com/en/docs). Desactiva las consultas y borra la caché desde el panel del mapa. La fase lunar se calcula localmente. Revisar las [condiciones del proveedor](https://open-meteo.com/en/terms) antes de distribuir. |

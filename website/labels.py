@@ -3,6 +3,7 @@ GROUPS = {'basics':['start','calendar','migration','sources','meetings'],
           'services':['sync','booking','automation','extensions'],
           'reference':['shortcuts','privacy','development','performance','coverage','plan']}
 TEXT = """
+shot_video|Videollamadas|Video meetings|Visioconférences|Videokonferenzen|Videoconferenze
 shot_chronological|Semana en orden cronológico|Week in chronological order|Semaine par ordre chronologique|Woche in chronologischer Reihenfolge|Settimana in ordine cronologico
 shot_sharing|Permisos y publicaciones del calendario|Calendar permissions and publications|Autorisations et publications du calendrier|Kalenderberechtigungen und Veröffentlichungen|Permessi e pubblicazioni del calendario
 shot_profile|Perfil privado entre Macs|Private profile across Macs|Profil privé entre Mac|Privates Profil auf mehreren Macs|Profilo privato tra Mac

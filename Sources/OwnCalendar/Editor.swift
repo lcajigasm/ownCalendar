@@ -8,6 +8,7 @@ struct Editor: View {
   let draft: Draft
   @LocalState private var row: Item
   @LocalState private var contactQuery = ""
+  @LocalState private var video = false
   @LocalState private var maps = false
   @LocalState private var deleting = false
   init(draft: Draft) {
@@ -198,6 +199,11 @@ struct Editor: View {
           TextField(
             "Conferencia",
             text: Binding(get: { row.conference ?? "" }, set: { row.conference = $0 }))
+          if !row.task && !row.allDay && !draft.single && !draft.future {
+            Button("Videollamadas…") { video = true }.sheet(isPresented: $video) {
+              VideoPanel(row: $row)
+            }
+          }
           if !state.contacts.entries.isEmpty {
             ForEach(
               state.contacts.entries.filter { row.details?.contactIDs?.contains($0.id) == true }
@@ -252,8 +258,17 @@ struct Editor: View {
         }
         Button("Guardar plantilla") {
           var copy = row
-          copy.id = UUID()
-          state.edit { $0.templates.append(copy) }
+          Task {
+            do {
+              if !smoke, let room = try await VideoAccounts.shared.meetings.records()[copy.id],
+                room.link == copy.conference
+              {
+                copy.conference = nil
+              }
+              copy.id = UUID()
+              state.edit { $0.templates.append(copy) }
+            } catch { state.error = error.localizedDescription }
+          }
         }.disabled(row.title.isEmpty)
         Spacer()
         Button("Cancelar") {
@@ -301,7 +316,7 @@ struct Editor: View {
         draft.future
           ? "Eliminar desde aquí, incluidas las excepciones futuras"
           : draft.single ? "Eliminar esta aparición" : "Eliminar elemento y sus repeticiones",
-        isPresented: $deleting
+        isPresented: $deleting, titleVisibility: .visible
       ) {
         Button("Eliminar", role: .destructive) {
           if let old = draft.original {
@@ -321,6 +336,10 @@ struct Editor: View {
             dismiss()
           }
         }
+      } message: {
+        Text(
+          "Las salas remotas seguirán activas. Si quieres cancelarlas, hazlo en Videollamadas antes de eliminar la cita."
+        )
       }
   }
 }

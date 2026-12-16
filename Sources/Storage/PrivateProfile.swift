@@ -41,6 +41,7 @@ public struct PrivateProfile: Codable, Equatable {
       copy.unmapped = nil
       copy.details?.route = nil
       copy.details?.contactIDs = nil
+      copy.details?.videoAccount = nil
       return copy
     }
     var entries: [UUID: Metadata] = [:]
@@ -48,6 +49,7 @@ public struct PrivateProfile: Codable, Equatable {
       var details = item.details
       details?.route = nil
       details?.contactIDs = nil
+      details?.videoAccount = nil
       entries[item.id] = Metadata(details: details, hidden: item.hidden)
     }
     metadata = entries
@@ -84,7 +86,9 @@ public struct PrivateProfile: Codable, Equatable {
       copy.attachments = existing?.attachments
       copy.details?.route = nil
       copy.details?.contactIDs = nil
+      copy.details?.videoAccount = nil
       if let route = existing?.details?.route { copy.local.route = route }
+      if let id = existing?.details?.videoAccount { copy.local.videoAccount = id }
       if let ids = existing?.details?.contactIDs { copy.local.contactIDs = ids }
       return copy
     }
@@ -95,8 +99,10 @@ public struct PrivateProfile: Codable, Equatable {
       }
       next.items[i].details = entry.details
       next.items[i].details?.contactIDs = nil
+      next.items[i].details?.videoAccount = nil
       next.items[i].details?.route = nil
       if let route = item.details?.route { next.items[i].local.route = route }
+      if let id = item.details?.videoAccount { next.items[i].local.videoAccount = id }
       if let ids = item.details?.contactIDs { next.items[i].local.contactIDs = ids }
       next.items[i].hidden = entry.hidden
     }

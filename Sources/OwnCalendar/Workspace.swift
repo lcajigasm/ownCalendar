@@ -57,6 +57,7 @@ struct Workspace: View {
   @LocalState private var collections = false
   @LocalState private var directSync = false
   #if DEBUG && SWIFT_PACKAGE
+    @LocalState private var videoDemo = false
     @LocalState private var sharingDemo = false
   #endif
   @LocalState private var profilePanel = false
@@ -163,6 +164,7 @@ struct Workspace: View {
         ?? .accentColor
     )
     #if DEBUG && SWIFT_PACKAGE
+      .sheet(isPresented: $videoDemo) { VideoPanel(row: .constant(Item("Revisión de diseño"))) }
       .sheet(isPresented: $sharingDemo) {
         SharingPanel(replica: Replica(account: UUID(), group: "Equipo"))
       }
@@ -1138,7 +1140,7 @@ struct Workspace: View {
           ($permissions, "permissions"), ($findingTime, "availability"), ($reporting, "report"),
           ($appearance, "appearance"), ($directSync, "sync"), ($feedPanel, "feeds"),
           ($automationPanel, "rules"), ($support, "support"), ($profilePanel, "profile"),
-          ($sharingDemo, "sharing"),
+          ($sharingDemo, "sharing"), ($videoDemo, "video"),
         ] {
           try await Task.sleep(for: .milliseconds(600))
           flag.wrappedValue = true

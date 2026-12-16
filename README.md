@@ -47,6 +47,12 @@ These builds use an ad hoc signature and have no Developer ID signature or Apple
 
 ![Month view with color-coded calendars and a December sample agenda](docs/images/month.png)
 
+### Video meetings
+
+Open a saved, nonrecurring local event and select **Videollamadas**. The [meeting guide](https://lcajigasm.github.io/ownCalendar/en/meetings.html#part-3) covers Zoom, Teams, Webex and Google Meet. This preview requires manually supplied OAuth tokens. Tests use simulated provider responses. Cancel a remote meeting before deleting its local event.
+
+![Video meeting account setup with provider and default account selectors](docs/images/video.png)
+
 ## Data and privacy
 
 The app works offline with a local agenda. Calendar access, contacts, location and notifications are optional. Review [permissions and network connections](https://lcajigasm.github.io/ownCalendar/en/privacy.html) before connecting services. There is no built-in telemetry.

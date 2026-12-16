@@ -99,3 +99,5 @@ let revision = try await booking.publishBusy(
   [occupied, free], range: start.addingTimeInterval(-3600)..<start.addingTimeInterval(86400),
   padding: 5)
 guard revision == 1 else { throw Failure("Error de publicación") }
+
+try await verifyVideoMeetings()

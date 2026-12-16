@@ -338,3 +338,13 @@ En Buscar hueco → Página y aprobación elige los calendarios que bloquean y a
 Los clientes de servidor pueden enviar POST JSON a `/api/resource` con autorización Bearer. Un objeto vacío devuelve revisión, vigencia y reservas pendientes o confirmadas sin nombres. Para sustituir la ocupación externa envía revision, ttl en segundos (1–86400), busy con pares de marcas Unix de inicio y fin, y coverage con el intervalo cubierto. Omitir coverage declara cobertura total. Excluye del envío las propias reservas del servicio. Una revisión obsoleta o un solapamiento confirmado devuelve 409. Vuelve a leer antes de decidir cómo conciliar.
 
 La sala y el calendario propios leen las mismas reservas en SQLite. El registro de respuesta, la ocupación, los borradores y los webhooks se confirman juntos. Si entra un bloqueo antes de aprobar, la solicitud se rechaza y se libera la plaza. El visitante puede revisar otras fechas con su enlace privado. Una repetición con la misma clave y datos devuelve el recibo original sin deshacer modificaciones posteriores. El exportador de EML reanuda una entrega interrumpida si el archivo coincide íntegramente. La reserva no confirma entrega SMTP ni escritura en calendarios de terceros.
+
+## Videollamadas
+
+![Videollamadas](docs/images/video.png)
+
+Guarda una cita local individual con horario. Ábrela de nuevo y pulsa Videollamadas. Elige el proveedor, asigna un nombre a la cuenta e introduce un token de acceso OAuth con permiso para gestionar reuniones. Usa Renovar token cuando caduque. Puedes elegir una cuenta predeterminada o guardar otra en una plantilla. Para reutilizar un enlace fijo, escríbelo en Conferencia antes de guardar la plantilla.
+
+Crea la sala y guarda el enlace en la cita. Si cambia el horario, guarda la cita y actualiza la sala desde el mismo panel. Si falta la confirmación, recupera la operación en Teams o Meet. En Zoom y Webex busca el ID en tu cuenta y comprueba el título y la hora antes de vincularlo. Descarta el intento solo si has comprobado que no existe la sala. Cancela la sala antes de borrar la cita local. Pruebas con respuestas simuladas, sin cuentas reales.
+
+[Zoom](https://developers.zoom.us/docs/api/meetings/) · [Teams](https://learn.microsoft.com/en-us/graph/api/onlinemeeting-createorget) · [Webex](https://developer.webex.com/meeting/docs/api/v1/meetings) · [Google Meet](https://developers.google.com/workspace/calendar/api/v3/reference/events/insert)

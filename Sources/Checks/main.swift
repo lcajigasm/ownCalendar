@@ -1153,11 +1153,13 @@ do {
   local.local.annotation = "Anotación muy privada"
   local.local.route = RoutePlan(latitude: 10, longitude: 22, mode: "walk")
   local.local.contactIDs = ["Contacto A"]
+  local.local.videoAccount = UUID()
   a.save(local)
   a.preferences = Preferences()
   a.preferences?.firstWeekday = 2
   a.filters["Mañana"] = "tipo:evento"
   var template = Item("Plantilla privada")
+  template.local.videoAccount = UUID()
   template.attachments = [Attachment("local", .copy(Data("privado".utf8)))]
   a.templates = [template]
   var preset = CalendarSet(name: "Clases", groups: ["Personal"], view: "Semana")
@@ -1178,6 +1180,7 @@ do {
   var same = Item("Título del segundo Mac")
   same.id = local.id
   same.local.contactIDs = ["Contacto B"]
+  same.local.videoAccount = UUID()
   b.save(same)
   b.save(Item("No sincronizado"))
   let loaded = try PrivateProfile.read(profileURL, secret: key)!
@@ -1194,6 +1197,10 @@ do {
     restored.items[0].local.contactIDs == ["Contacto B"] && restored.items[0].local.route == nil
       && restored.templates[0].attachments == nil && restored.calendarSets?.first?.location == nil,
     "Las referencias locales y la autorización de ubicación permanecen en el dispositivo")
+  try check(
+    restored.templates[0].local.videoAccount == nil
+      && restored.items[0].local.videoAccount == same.local.videoAccount,
+    "Las cuentas de vídeo no viajan entre equipos")
   var changed = restored
   changed.filters = [:]
   changed.items[0].local.annotation = ""
