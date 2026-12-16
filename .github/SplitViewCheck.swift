@@ -65,17 +65,19 @@ guard let pid = Int32(CommandLine.arguments.last ?? ""),
       fileURLWithPath: ".build/ownCalendar.app/Contents/MacOS/OwnCalendar"
     ).standardizedFileURL
 else { exit(44) }
-running.activate(options: [])
-for _ in 0..<20 {
-  if NSWorkspace.shared.frontmostApplication?.processIdentifier == pid { break }
-  pause(0.25)
-}
-pause(1)
 let target = AXUIElementCreateApplication(pid)
-guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
-  let windows = attribute(target, kAXWindowsAttribute) as? [AXUIElement],
-  let raw = attribute(target, kAXMenuBarAttribute), CFGetTypeID(raw) == AXUIElementGetTypeID()
-else { exit(45) }
+running.activate(options: [])
+func waitForAttribute(_ name: String) -> CFTypeRef {
+  for _ in 0..<20 {
+    if let value = attribute(target, name) { return value }
+    RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.25))
+  }
+  print("Missing app attribute", name)
+  exit(45)
+}
+guard let windows = waitForAttribute(kAXWindowsAttribute) as? [AXUIElement] else { exit(45) }
+let raw = waitForAttribute(kAXMenuBarAttribute)
+guard CFGetTypeID(raw) == AXUIElementGetTypeID() else { exit(45) }
 let bar = raw as! AXUIElement
 let mainWindows = windows.filter {
   guard let raw = attribute($0, kAXSizeAttribute), CFGetTypeID(raw) == AXValueGetTypeID() else {
@@ -101,7 +103,15 @@ func click(_ point: CGPoint) {
 let bounds = CGDisplayBounds(display)
 // The floating mini calendar may become key on launch. Focus the left calendar first.
 click(CGPoint(x: bounds.width * 0.21, y: 51))
-pause(0.5)
+for _ in 0..<20 {
+  if attribute(target, kAXFrontmostAttribute) as? Bool == true { break }
+  running.activate(options: [])
+  RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.25))
+}
+guard attribute(target, kAXFrontmostAttribute) as? Bool == true else {
+  print("Calendar not frontmost after activation")
+  exit(51)
+}
 press(menu)
 let tile = choose(menu, "Full Screen Tile")
 press(tile)

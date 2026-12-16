@@ -75,3 +75,6 @@ jobs:
           fi
           wait "$pid"
           grep -Fq 'Split View y miniagenda visibles en el mismo espacio' "$log"
+      - name: Check standalone full screen, Spaces and Dock visibility
+        if: runner.environment == 'github-hosted'
+        run: .build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test --audit-windows
