@@ -60,7 +60,7 @@ Fuentes del inventario de Mac consultadas para el plan inicial: [BusyCal](https:
 | B55 | Raycast | 12 | Parcial · Extensión compilada para buscar, abrir fecha y preparar borrador |
 | B56 | Archivo de eventos | 11 | Parcial · Excluye series |
 | B57 | Archivo de tareas | 11 | Parcial · Solo finalizadas independientes |
-| B58 | Segundo dispositivo | 08 | Pendiente |
+| B58 | Segundo dispositivo | 08 | Parcial · Sincronización directa con dos sesiones Swift en un Mac. Pendiente otro dispositivo |
 | B59 | Trasladar suscripciones | 08 | Pendiente |
 | B60 | Recordatorios | 04 | Parcial · Lectura de tareas con fecha |
 | B61 | Calendario del sistema | 04 | Parcial · EventKit |

@@ -53,6 +53,7 @@ struct Workspace: View {
   @LocalState private var backPeriod = Period.year
   @LocalState private var alarmPanel = false
   @LocalState private var collections = false
+  @LocalState private var directSync = false
   @LocalState private var syncPanel = false
   @LocalState private var assistantPanel = false
   @LocalState private var batch = false
@@ -740,6 +741,9 @@ struct Workspace: View {
         }
         Button("Asistentes locales…") { assistantPanel = true }.sheet(isPresented: $assistantPanel)
         { AssistantPanel() }
+        Button("Sincronización directa…") { directSync = true }.sheet(isPresented: $directSync) {
+          DirectSyncPanel()
+        }
         Button("Intercambiar por carpeta…") { syncPanel = true }.sheet(isPresented: $syncPanel) {
           SyncPanel()
         }

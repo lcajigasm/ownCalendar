@@ -44,6 +44,9 @@ public final class Store {
         for row in try load().items { try index(row) }
       }
     }
+    try run(
+      "CREATE TABLE IF NOT EXISTS replicas(id INTEGER PRIMARY KEY CHECK(id=1),payload TEXT NOT NULL)"
+    )
     try run("PRAGMA journal_mode=WAL")
   }
   deinit { sqlite3_close(db) }
@@ -182,12 +185,29 @@ public final class Store {
   public func acknowledge(_ sequence: Int) throws {
     _ = try values("DELETE FROM queue WHERE seq=?", [String(sequence)])
   }
-  public func commit(_ agenda: Agenda, closing draft: UUID? = nil) throws {
+  public func replicaData() throws -> Data? {
+    guard let encoded = try scalar("SELECT payload FROM replicas WHERE id=1") else { return nil }
+    guard let data = Data(base64Encoded: encoded) else {
+      throw Failure("Estado de sincronización ilegible")
+    }
+    return data
+  }
+  private func writeReplicas(_ data: Data) throws {
+    _ = try values(
+      "INSERT OR REPLACE INTO replicas(id,payload) VALUES(1,?)", [data.base64EncodedString()])
+  }
+  public func saveReplicas(_ data: Data) throws {
+    lock.lock()
+    defer { lock.unlock() }
+    try transaction { try writeReplicas(data) }
+  }
+  public func commit(_ agenda: Agenda, closing draft: UUID? = nil, replicas: Data? = nil) throws {
     lock.lock()
     defer { lock.unlock() }
     let value = try JSONEncoder().encode(agenda).base64EncodedString()
     var changes = Set<UUID>()
     try transaction {
+      if let replicas { try writeReplicas(replicas) }
       let old = try load()
       let before = Dictionary(old.items.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
       let after = Dictionary(agenda.items.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })

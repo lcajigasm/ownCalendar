@@ -17,5 +17,6 @@ let package = Package(
     .target(name: "Automation", dependencies: ["Domain"]),
     .executableTarget(name: "OwnCalendar", dependencies: dependencies),
     .executableTarget(name: "Checks", dependencies: dependencies),
+    .executableTarget(name: "SyncChecks", dependencies: ["Domain", "Providers", "Sync"]),
   ]
 )

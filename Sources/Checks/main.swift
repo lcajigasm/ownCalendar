@@ -835,4 +835,119 @@ try check(
   feedSidebar.contains(where: { $0.id == SidebarCalendar.key(sidebarFeed) })
     && SidebarCalendar.key(sidebarFeed) != "Personal",
   "Visibilidad independiente de suscripción y calendario local")
+var localReplica = Replica(account: UUID(), group: "Personal")
+var localCalendar = Agenda()
+var replicaEntry = Item("Entrega", at: now)
+replicaEntry.linkContact("only-on-device")
+localCalendar.save(replicaEntry)
+try localReplica.stage(localCalendar)
+let firstWrite = try localReplica.prepare(replicaEntry.id)
+try check(
+  firstWrite.payload != nil
+    && !String(decoding: firstWrite.payload!, as: UTF8.self).contains("only-on-device"),
+  "No transmitir anotaciones locales")
+let replicaPath = dir.appending(path: "replica.sqlite")
+let replicaDatabase = try Store(replicaPath)
+try replicaDatabase.commit(localCalendar, replicas: JSONEncoder().encode(localReplica))
+let reopenedReplicaDB = try Store(replicaPath)
+var resumedReplica = try JSONDecoder().decode(Replica.self, from: reopenedReplicaDB.replicaData()!)
+try check(
+  try resumedReplica.prepare(replicaEntry.id).operation == firstWrite.operation,
+  "Reabrir y conservar operación en vuelo")
+let confirmed = RemoteChange(
+  seq: 1, object: firstWrite.id, operation: firstWrite.operation, payload: firstWrite.payload)
+replicaEntry.title = "Editado mientras se enviaba"
+localCalendar.save(replicaEntry)
+try resumedReplica.stage(localCalendar)
+try resumedReplica.accept(
+  ChangePage(changes: [confirmed], cursor: 1, more: false), into: &localCalendar)
+try check(
+  resumedReplica.pending[replicaEntry.id]?.expected == 1
+    && localCalendar.items.first == replicaEntry, "Conservar edición tras perder respuesta")
+let oldCheckpoint = try JSONEncoder().encode(resumedReplica)
+try reopenedReplicaDB.commit(localCalendar, replicas: oldCheckpoint)
+var badCommit = localCalendar
+badCommit.items.append(replicaEntry)
+try check(
+  (try? reopenedReplicaDB.commit(badCommit, replicas: Data([99]))) == nil,
+  "Rechazar página con identidad duplicada")
+try check(
+  try reopenedReplicaDB.replicaData() == oldCheckpoint && reopenedReplicaDB.load() == localCalendar,
+  "Rollback conjunto de agenda y cursor")
+var remoteReplicaEntry = try JSONDecoder().decode(Item.self, from: firstWrite.payload!)
+remoteReplicaEntry.title = "Editado en otro Mac"
+let otherWrite = RemoteChange(
+  seq: 2, object: replicaEntry.id, operation: UUID(),
+  payload: try JSONEncoder().encode(remoteReplicaEntry))
+let gap = RemoteChange(seq: 4, object: replicaEntry.id, operation: UUID(), payload: nil)
+try check(
+  (try? resumedReplica.accept(
+    ChangePage(changes: [otherWrite, gap], cursor: 4, more: false), into: &localCalendar)) == nil
+    && resumedReplica.cursor == 1 && localCalendar.items.first == replicaEntry,
+  "No confirmar una página interrumpida")
+try resumedReplica.accept(
+  ChangePage(changes: [otherWrite], cursor: 2, more: false), into: &localCalendar)
+try check(
+  resumedReplica.pending[replicaEntry.id]?.conflict == true
+    && (try? resumedReplica.prepare(replicaEntry.id)) == nil, "Bloquear escritura en conflicto")
+try resumedReplica.resolve(replicaEntry.id, keepLocal: false, copy: true, agenda: &localCalendar)
+try check(
+  localCalendar.items.count == 2 && localCalendar.items.first?.title == remoteReplicaEntry.title
+    && localCalendar.items.first?.details == replicaEntry.details,
+  "Resolver conflicto conservando copia y datos locales")
+let queuedBefore = resumedReplica.pending.mapValues(\.operation)
+resumedReplica.rebuild()
+try resumedReplica.accept(
+  ChangePage(changes: [confirmed, otherWrite], cursor: 2, more: false), into: &localCalendar)
+try check(
+  queuedBefore == resumedReplica.pending.mapValues(\.operation),
+  "Reconstruir caché sin perder cambios")
+resumedReplica.fail("red", now: now)
+let retryOne = resumedReplica.retry
+resumedReplica.fail("red", now: now)
+try check(resumedReplica.retry > retryOne, "Reintento creciente")
+resumedReplica.fail("cuota", after: 600, now: now)
+try check(resumedReplica.retry == now.addingTimeInterval(600), "Respetar espera del servidor")
+try check(
+  (try? SyncOrigin(url: URL(string: "http://example.org")!, key: "test")) == nil,
+  "No entregar credenciales por HTTP externo")
+resumedReplica.rebuild()
+try check(
+  (try? resumedReplica.accept(ChangePage(changes: [], cursor: 0, more: false), into: &localCalendar))
+    == nil && resumedReplica.rebuildingCache, "Suspender envíos ante un historial incompleto")
+try resumedReplica.accept(
+  ChangePage(changes: [confirmed], cursor: 1, more: true), into: &localCalendar)
+resumedReplica = try JSONDecoder().decode(Replica.self, from: JSONEncoder().encode(resumedReplica))
+try resumedReplica.accept(
+  ChangePage(changes: [otherWrite], cursor: 2, more: false), into: &localCalendar)
+try check(
+  !resumedReplica.rebuildingCache && resumedReplica.pending.mapValues(\.operation) == queuedBefore,
+  "Reanudar reconstrucción tras cerrar la app")
+var futurePayload = try JSONSerialization.jsonObject(with: firstWrite.payload!) as! [String: Any]
+futurePayload["future-attribute"] = true
+let unknownChange = RemoteChange(
+  seq: 3, object: firstWrite.id, operation: UUID(),
+  payload: try JSONSerialization.data(withJSONObject: futurePayload))
+try check(
+  (try? resumedReplica.accept(
+    ChangePage(changes: [unknownChange], cursor: 3, more: false), into: &localCalendar)) == nil
+    && resumedReplica.cursor == 2, "No descartar campos de otra versión del servidor")
+var movedEntry = localCalendar.items.first { $0.id == firstWrite.id }!
+movedEntry.group = "Destino"
+localCalendar.save(movedEntry)
+try resumedReplica.stage(localCalendar)
+let removal = try resumedReplica.prepare(movedEntry.id)
+let tombstone = RemoteChange(seq: 3, object: removal.id, operation: removal.operation, payload: nil)
+try resumedReplica.accept(
+  ChangePage(changes: [tombstone], cursor: 3, more: false), into: &localCalendar)
+try check(
+  removal.payload == nil && resumedReplica.pending[removal.id] == nil
+    && localCalendar.items.contains(movedEntry), "Mover entre calendarios conserva el destino")
+resumedReplica.rebuild()
+try resumedReplica.accept(
+  ChangePage(changes: [confirmed, otherWrite, tombstone], cursor: 3, more: false),
+  into: &localCalendar)
+try check(
+  localCalendar.items.contains(movedEntry) && !resumedReplica.rebuildingCache,
+  "Reconstruir tras mover a otro calendario")
 print(passed, "comprobaciones superadas")

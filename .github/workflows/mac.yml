@@ -16,6 +16,7 @@ jobs:
       - run: scripts/build.sh
       - run: xcrun swift-format lint -r --strict Sources
       - run: python3 -m unittest discover -s Services -v
+      - run: python3 -m scripts.verify_sync
       - run: .build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test
       - run: sdef .build/ownCalendar.app | grep 'open calendar link'
       - uses: actions/setup-node@v4

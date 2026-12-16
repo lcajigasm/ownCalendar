@@ -35,6 +35,15 @@ struct Secret: Codable {
       throw Failure("No se pudo guardar la suscripción en Llavero")
     }
   }
+  func replace(_ id: UUID) throws {
+    let attributes = [kSecValueData as String: try JSONEncoder().encode(self)]
+    let status = SecItemUpdate(Self.query(id) as CFDictionary, attributes as CFDictionary)
+    if status == errSecItemNotFound {
+      try store(id)
+    } else if status != errSecSuccess {
+      throw Failure("No se pudo renovar la clave del Llavero")
+    }
+  }
   static func read(_ id: UUID) throws -> Secret {
     var q = query(id)
     q[kSecReturnData as String] = true

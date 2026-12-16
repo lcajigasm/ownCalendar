@@ -35,3 +35,9 @@ La activación de conjuntos por ubicación se habilita expresamente en cada vent
 ## Acceso de los servicios del sistema
 
 La selección de calendarios para Siri, Atajos y Spotlight se guarda en las preferencias del Mac. La búsqueda local del sistema recibe el identificador, título y fechas de los elementos autorizados. Se omiten los elementos privados, ocultos, externos, cancelados o rechazados. El índice puede tardar en reflejar un cambio. La aplicación comprueba de nuevo la autorización antes de abrir un resultado. La restauración completa borra la selección de calendarios permitidos. Las acciones de creación y finalización piden confirmación. Los nombres de los conjuntos están disponibles para configurar el filtro de concentración y la acción de cambio de conjunto.
+
+## Calendarios vinculados al servidor propio
+
+Al vincular, todos los clientes con la clave pueden leer y modificar el calendario, incluidas citas privadas, notas, ubicaciones y asistentes. Los adjuntos, las anotaciones locales y los campos sin correspondencia permanecen en el Mac. La aplicación guarda la dirección y clave en el Llavero y mantiene copias de trabajo, conflictos y operaciones pendientes en SQLite. El servidor conserva resúmenes de credenciales y sesiones y un historial sin cifrado de extremo a extremo. El contenido en base64 es legible para el administrador. Protege la base, sus copias y el proxy.
+
+Eliminar una cita agrega un registro de borrado y conserva sus versiones anteriores. Desvincular un Mac no retira su acceso si conserva una copia de la clave. Para revocarlo, rota la clave y distribúyela únicamente a los equipos autorizados. No hay purga automática de historial. Usa una base dedicada por cuenta si necesitas retirar todos sus datos de forma independiente, pasando la misma opción `--db ruta` a cada comando. Para retirar esa base detén el servicio y elimina también los archivos auxiliares de SQLite y las copias correspondientes.

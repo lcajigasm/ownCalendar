@@ -215,3 +215,20 @@ Abre una ventana con ⌘N. Cada ventana conserva su fecha, vista, búsqueda, sel
 En la barra lateral despliega una cuenta y activa o desactiva un calendario. El botón del ojo afecta a toda la cuenta. El menú contextual permite aislar un calendario o una cuenta y volver a mostrar todos. Las cuentas del Mac muestran calendarios con elementos en el intervalo leído. Las listas de tareas se distinguen mediante el icono de lista.
 
 Selecciona una cita para abrir los detalles flotantes. Pulsa Acoplar para mantener el inspector a la derecha y seguir seleccionando elementos. Desacoplar vuelve a la presentación flotante.
+
+## Sincronización directa con un servidor propio
+
+Para probar en un Mac, ejecuta desde el mismo directorio ambos comandos. El primero crea una cuenta en `sync.sqlite` y muestra su UUID y su clave una sola vez. Guarda la clave en un gestor de contraseñas.
+
+```sh
+python3 Services/sync_server.py register
+python3 Services/sync_server.py serve
+```
+
+En la barra lateral abre **Sincronización directa…**, introduce `http://127.0.0.1:8766`, pega la clave, elige un calendario local y pulsa **Vincular y sincronizar**. Empieza con un calendario de prueba. Se combinan los elementos locales con los del servidor y los borrados se propagan. Una cuenta corresponde a un calendario. En otro Mac usa la misma clave y un calendario vacío. El servicio escucha únicamente en la interfaz local. Para varios equipos hace falta un proxy HTTPS de confianza que reenvíe las peticiones y la cabecera de autorización sin registrar su contenido. El cliente rechaza redirecciones.
+
+La aplicación abierta escucha avisos de cambios y consulta cada cinco minutos como respaldo. El servidor admite 120 peticiones por minuto por cuenta y hasta 512 000 caracteres de contenido en base64 por elemento. El cliente renueva las sesiones de 15 minutos. Si pierdes la clave, ejecuta `python3 Services/sync_server.py rotate --account UUID` con el identificador original y utiliza **Renovar clave** en todos los clientes.
+
+El panel permite pausar, sincronizar, reintentar un envío y elegir qué versión conservar ante un conflicto. **Reconstruir caché** vuelve a leer el historial y conserva la cola local. Si el historial está incompleto, los envíos se suspenden. **Desvincular** conserva la agenda local y descarta la cola del vínculo. Comprueba los pendientes antes de desvincular. Consulta [qué datos se comparten](docs/privacidad.md).
+
+Para reproducir la prueba de integración ejecuta `scripts/build.sh` y después `python3 -m scripts.verify_sync`. Se utilizan dos sesiones Swift, una base temporal y un puerto local aleatorio.

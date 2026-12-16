@@ -1,0 +1,52 @@
+import Domain
+import Foundation
+import Providers
+import Sync
+
+let env = ProcessInfo.processInfo.environment
+guard let port = env["OWNCAL_TEST_PORT"].flatMap(Int.init), let key = env["OWNCAL_TEST_KEY"],
+  let url = URL(string: "http://127.0.0.1:" + String(port))
+else { throw Failure("Ejecuta scripts/verify_sync.py") }
+let first = try SyncOrigin(url: url, key: key)
+let second = try SyncOrigin(url: url, key: key)
+let account = try await first.authorize()
+var source = Replica(account: account, group: "Original")
+var target = Replica(account: account, group: "Destino")
+var agendaA = Agenda()
+var agendaB = Agenda()
+var row = Item("Viaje", at: Date())
+row.group = source.group
+agendaA.save(row)
+try source.stage(agendaA)
+func post(_ change: PendingWrite) async throws -> Int {
+  try await first.write(
+    account: account, object: change.id, operation: change.operation, expected: change.expected,
+    payload: change.payload)
+}
+func read(_ client: SyncOrigin, _ cursor: Int) async throws -> ChangePage {
+  let data = try await client.changes(account: account, cursor: cursor)
+  return try JSONDecoder().decode(ChangePage.self, from: data)
+}
+let create = try source.prepare(row.id)
+async let notification = second.watch(account: account, cursor: 0)
+let version = try await post(create)
+guard try await notification else { throw Failure("No llegó el aviso de cambio") }
+guard try await post(create) == version else { throw Failure("Alta duplicada") }
+try source.accept(await read(first, source.cursor), into: &agendaA)
+try target.accept(await read(second, target.cursor), into: &agendaB)
+guard agendaB.items.first?.title == "Viaje", agendaB.items.first?.group == "Destino",
+  source.pending.isEmpty, target.pending.isEmpty
+else { throw Failure("Descarga incorrecta") }
+row.title = "Nuevo viaje"
+agendaA.save(row)
+try source.stage(agendaA)
+_ = try await post(source.prepare(row.id))
+try source.accept(await read(first, source.cursor), into: &agendaA)
+try target.accept(await read(second, target.cursor), into: &agendaB)
+guard agendaB.items.first?.title == "Nuevo viaje" else { throw Failure("Actualización incorrecta") }
+agendaA.items = []
+try source.stage(agendaA)
+_ = try await post(source.prepare(row.id))
+try target.accept(await read(second, target.cursor), into: &agendaB)
+guard agendaB.items.isEmpty, target.cursor == 3 else { throw Failure("Eliminación incorrecta") }
+print("Dos clientes Swift y servidor HTTP · alta idempotente, actualización y borrado OK")

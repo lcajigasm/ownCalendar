@@ -5,6 +5,7 @@ import EventKit
 import Providers
 import Storage
 import SwiftUI
+import Sync
 import UniformTypeIdentifiers
 import UserNotifications
 
@@ -52,7 +53,12 @@ import UserNotifications
   let feeds = Feeds()
   let contacts = Contacts()
   private var feedObserver: AnyCancellable?
-  private var store: Store?
+  var store: Store?
+  @Published var replicas: [UUID: Replica] = [:]
+  @Published var runningSync: Set<UUID> = []
+  var clients: [UUID: SyncOrigin] = [:]
+  var watches: [UUID: Task<Void, Never>] = [:]
+  private var syncTimer: Timer?
   @Published var preview: ImportPreview?
   @Published var recoveredDrafts: [Item] = []
   @Published var changedIDs: Set<UUID> = []
@@ -83,6 +89,9 @@ import UserNotifications
       alert.addButton(withTitle: "Restaurar")
       alert.addButton(withTitle: "Cancelar")
       if alert.runModal() == .alertFirstButtonReturn {
+        guard replicas.isEmpty else {
+          throw Failure("Desvincula las cuentas antes de reemplazar la agenda")
+        }
         allowedGroups = []
         _ = update(restored)
       }
@@ -113,6 +122,9 @@ import UserNotifications
       message.addButton(withTitle: "Restaurar")
       message.addButton(withTitle: "Cancelar")
       if message.runModal() == .alertFirstButtonReturn {
+        guard replicas.isEmpty else {
+          throw Failure("Desvincula las cuentas antes de reemplazar la agenda")
+        }
         allowedGroups = []
         _ = update(next)
       }
@@ -147,6 +159,9 @@ import UserNotifications
         recovering = true
         self.error = "Se muestra la revisión anterior en modo de solo lectura."
       }
+      if !recovering, let data = try database.replicaData() {
+        replicas = try JSONDecoder().decode([UUID: Replica].self, from: data)
+      }
       store = database
       rotation = Rotation(directory: dir.appending(path: "Copies"))
       snapshots = try rotation?.snapshots() ?? []
@@ -155,7 +170,13 @@ import UserNotifications
     refreshSearch()
     refreshSharedContainer()
     feedObserver = feeds.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
-    if !smoke { Task { await feeds.poll() } }
+    if !smoke {
+      Task { await feeds.poll() }
+      pollAccounts()
+      syncTimer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
+        Task { @MainActor in self?.pollAccounts() }
+      }
+    }
     lifecycle.append(
       NotificationCenter.default.addObserver(forName: .showMini, object: nil, queue: .main) {
         [weak self] _ in
@@ -171,6 +192,7 @@ import UserNotifications
     ) { [weak self] _ in
       Task { @MainActor in
         if self?.connected == true { self?.refresh() }
+        self?.pollAccounts()
         self?.schedule()
         self?.snapshot()
         self?.refreshSharedContainer()
@@ -190,11 +212,28 @@ import UserNotifications
       enableAlerts()
     }
   }
-  func update(_ next: Agenda, history: Bool = true, closing draft: UUID? = nil) -> Bool {
+  func update(
+    _ next: Agenda, history: Bool = true, closing draft: UUID? = nil, replica: Replica? = nil
+  ) -> Bool {
     do {
       guard let store, !recovering else { throw Failure("Almacén en modo de solo lectura") }
       snapshot()
-      try store.commit(next, closing: draft)
+      var accounts = replicas
+      if let replica { accounts[replica.id] = replica }
+      for (id, var value) in accounts {
+        let previous = value.pending.mapValues(\.operation)
+        try value.stage(next)
+        if previous != value.pending.mapValues(\.operation), value.failures == 0 {
+          value.retry = .distantPast
+        }
+        accounts[id] = value
+      }
+      try store.commit(next, closing: draft, replicas: JSONEncoder().encode(accounts))
+      replicas = accounts
+      if replica != nil && next != agenda && !history {
+        undoStack = []
+        redoStack = []
+      }
       if let draft { recoveredDrafts.removeAll { $0.id == draft } }
       if history {
         undoStack = Array((undoStack + [agenda]).suffix(20))
@@ -259,6 +298,9 @@ import UserNotifications
         throw Failure("No se pudo verificar la copia")
       }
       if clear {
+        guard replicas.isEmpty else {
+          throw Failure("Desvincula las cuentas antes de reemplazar la agenda")
+        }
         allowedGroups = []
         _ = update(Agenda())
       } else {
@@ -437,6 +479,9 @@ import UserNotifications
       message.addButton(withTitle: "Continuar")
       message.addButton(withTitle: "Cancelar")
       if message.runModal() == .alertFirstButtonReturn {
+        guard replicas.isEmpty else {
+          throw Failure("Desvincula las cuentas antes de reemplazar la agenda")
+        }
         allowedGroups = []
         _ = update(next)
       }

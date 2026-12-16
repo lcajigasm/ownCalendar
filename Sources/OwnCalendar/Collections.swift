@@ -36,6 +36,9 @@ struct CollectionPanel: View {
         Button(original.isEmpty ? "Crear" : "Guardar") {
           do {
             var next = state.agenda
+            guard
+              original == name || !state.replicas.values.contains(where: { $0.group == original })
+            else { throw Failure("Desvincula la cuenta antes de cambiar el nombre") }
             try next.rename(original, to: name, color: color)
             if state.update(next) {
               name = ""
@@ -57,7 +60,8 @@ struct CollectionPanel: View {
               color = state.agenda.colors?[name] ?? "Azul"
             }
             Button("Eliminar…") { deleting = info.name }.disabled(
-              ["Personal", "Entrada"].contains(info.name))
+              ["Personal", "Entrada"].contains(info.name)
+                || state.replicas.values.contains(where: { $0.group == info.name }))
           }
         }
         ForEach(state.sources.flatMap(\.collections)) { info in
