@@ -242,3 +242,31 @@ Usa dos cuentas ficticias, un calendario vacío y dos dispositivos. Ejecuta cada
 | `G7-F` | [Fantastical](https://flexibits.com/fantastical/help/widgets-and-extensions#widgets-and-extensions) | Por verificar | Extensión | Crear una tarea desde el widget y cancelar | No se guarda ninguna tarea | — | Sin ejecutar |
 | `G8-B` | [BusyCal](https://www.busymac.com/docs/busycal/145200-widgets#3-launch-busycal) | 2026.4.8 · Plan por verificar | Extensión | Cerrar la aplicación y volver a abrirla | Se conserva el filtro del widget | — | Sin ejecutar |
 | `G8-F` | [Fantastical](https://flexibits.com/fantastical/help/widgets-and-extensions#widgets-and-extensions) | Por verificar | Extensión | Cerrar la aplicación y volver a abrirla | Se conserva el filtro del widget | — | Sin ejecutar |
+
+## Delegación entre dos cuentas
+
+| Prueba | Producto y enlace | Versión y plan | Entorno | Pasos | Comprobar | Resultado e incidencia | Estado |
+|---|---|---|---|---|---|---|---|
+| `D1-B` | [BusyCal](https://www.busymac.com/docs/busycal/77661-sharing-calendars#sharing-permissions) | 2026.4.8 · Plan por verificar | Sincronización | Compartir en modo lectura e intentar cambiar la hora desde la segunda cuenta | La hora original se conserva en ambos clientes | — | Sin ejecutar |
+| `D1-F` | [Fantastical](https://flexibits.com/fantastical/help/settings#settings) | Por verificar | Sincronización | Compartir en modo lectura e intentar cambiar la hora desde la segunda cuenta | La hora original se conserva en ambos clientes | — | Sin ejecutar |
+| `D2-B` | [BusyCal](https://www.busymac.com/docs/busycal/70636-using-busycal-with-google#google-calendar-sharing) | 2026.4.8 · Plan por verificar | Sincronización | Dar permiso de edición en Google y mover una sola repetición | El resto de la serie permanece intacto | — | Sin ejecutar |
+| `D2-F` | [Fantastical](https://flexibits.com/fantastical/help/settings#settings) | Por verificar | Sincronización | Dar permiso de edición en Google y mover una sola repetición | El resto de la serie permanece intacto | — | Sin ejecutar |
+| `D3-B` | [BusyCal](https://www.busymac.com/docs/busycal/70647-using-busycal-with-caldav#delegates) | 2026.4.8 · Plan por verificar | Sincronización | Aceptar una invitación como delegado de CalDAV | Identidad de quien responde y número de respuestas | — | Sin ejecutar |
+| `D3-F` | [Fantastical](https://flexibits.com/fantastical/help/settings#settings) | Por verificar | Sincronización | Aceptar una invitación como delegado de CalDAV | Identidad de quien responde y número de respuestas | — | Sin ejecutar |
+| `D4-B` | [BusyCal](https://www.busymac.com/docs/busycal/70642-using-busycal-with-exchange-office-365#sharing-secondary-calendars) | 2026.4.8 · Plan por verificar | Sincronización | Compartir solo un calendario secundario de Exchange | La otra cuenta no ve el calendario principal | — | Sin ejecutar |
+| `D4-F` | [Fantastical](https://flexibits.com/fantastical/help/settings#settings) | Por verificar | Sincronización | Compartir solo un calendario secundario de Exchange | La otra cuenta no ve el calendario principal | — | Sin ejecutar |
+| `D5-B` | [BusyCal](https://www.busymac.com/docs/busycal/77661-sharing-calendars#sharing-permissions) | 2026.4.8 · Plan por verificar | Sincronización | Revocar el acceso mientras el delegado edita sin conexión y reconectar | La edición pendiente no llega al propietario | — | Sin ejecutar |
+| `D5-F` | [Fantastical](https://flexibits.com/fantastical/help/settings#settings) | Por verificar | Sincronización | Revocar el acceso mientras el delegado edita sin conexión y reconectar | La edición pendiente no llega al propietario | — | Sin ejecutar |
+
+## Archivos adjuntos entre clientes
+
+| Prueba | Producto y enlace | Versión y plan | Entorno | Pasos | Comprobar | Resultado e incidencia | Estado |
+|---|---|---|---|---|---|---|---|
+| `A1-B` | [BusyCal](https://www.busymac.com/docs/busycal/70630-using-busycal-with-icloud#travel-time-attachments) | 2026.4.8 · Plan por verificar | Sincronización | Añadir un PDF de prueba a una cita de iCloud con trayecto | Duración del trayecto tras sincronizar | — | Sin ejecutar |
+| `A1-F` | [Fantastical](https://flexibits.com/fantastical/help/attachments#attachments) | Por verificar | Sincronización | Añadir un PDF de prueba a una cita de iCloud con trayecto | Duración del trayecto tras sincronizar | — | Sin ejecutar |
+| `A2-B` | [BusyCal](https://www.busymac.com/docs/busycal/140983-using-busycal-with-office-365-microsoft-graph#attachments) | 2026.4.8 · Plan por verificar | Sincronización | Abrir una cita antigua de Microsoft 365 y descargar el adjunto | Comparar tamaño y SHA-256 con el original | — | Sin ejecutar |
+| `A2-F` | [Fantastical](https://flexibits.com/fantastical/help/attachments#attachments) | Por verificar | Sincronización | Abrir una cita antigua de Microsoft 365 y descargar el adjunto | Comparar tamaño y SHA-256 con el original | — | Sin ejecutar |
+| `A3-B` | [BusyCal](https://www.busymac.com/docs/busycal/140983-using-busycal-with-office-365-microsoft-graph#attachments) | 2026.4.8 · Plan por verificar | Sincronización | Previsualizar un archivo descargado sin conexión y guardar una copia | La copia se abre sin modificar el evento | — | Sin ejecutar |
+| `A3-F` | [Fantastical](https://flexibits.com/fantastical/help/attachments#attachments) | Por verificar | Sincronización | Previsualizar un archivo descargado sin conexión y guardar una copia | La copia se abre sin modificar el evento | — | Sin ejecutar |
+| `A4-B` | [BusyCal](https://www.busymac.com/docs/busycal/140983-using-busycal-with-office-365-microsoft-graph#attachments) | 2026.4.8 · Plan por verificar | Sincronización | Eliminar uno de dos adjuntos y actualizar el otro cliente | Se conserva únicamente el archivo elegido para mantener | — | Sin ejecutar |
+| `A4-F` | [Fantastical](https://flexibits.com/fantastical/help/attachments#attachments) | Por verificar | Sincronización | Eliminar uno de dos adjuntos y actualizar el otro cliente | Se conserva únicamente el archivo elegido para mantener | — | Sin ejecutar |
