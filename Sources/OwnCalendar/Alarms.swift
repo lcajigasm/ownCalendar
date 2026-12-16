@@ -107,7 +107,8 @@ struct AlarmPanel: View {
         if plan.mutedUntil != nil { Button("Reactivar") { change { $0.mutedUntil = nil } } }
       }
       TimelineView(.everyMinute) { context in
-        List(state.agenda.reminders(now: context.date).prefix(100)) { alarm in
+        List(state.agenda.reminders(now: context.date, estimates: state.estimates).prefix(100)) {
+          alarm in
           VStack(alignment: .leading) {
             HStack {
               Text(alarm.item.title).bold()

@@ -52,6 +52,8 @@ public struct Attachment: Codable, Equatable, Identifiable {
   }
 }
 public struct LocalDetails: Codable, Equatable {
+  public var route: RoutePlan?
+  public var departureMargin: Int?
   public var contactIDs: [String]?
   public var annotation = "", color = "", icon = "", graphic = ""
   public var sticky = false, daily = false

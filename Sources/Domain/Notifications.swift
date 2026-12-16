@@ -26,7 +26,9 @@ public struct Reminder: Identifiable {
   public let date: Date
 }
 extension Agenda {
-  public func reminders(now: Date, calendar: Calendar = .current) -> [Reminder] {
+  public func reminders(
+    now: Date, calendar: Calendar = .current, estimates: [String: RouteEstimate] = [:]
+  ) -> [Reminder] {
     let plan = policy ?? AlarmPlan()
     var result: [Reminder] = []
     var seen = Set<String>()
@@ -47,7 +49,15 @@ extension Agenda {
         let account = row.identity?.account ?? "Local"
         let fallback = plan.accountDefaults?[account + "/" + type] ?? -1
         let offset = row.alert >= 0 ? row.alert : plan.defaults[row.group + "/" + type] ?? fallback
-        if offset >= 0 {
+        let departure = row.departure(estimates[row.key])
+        if let departure {
+          let eta = estimates[row.key]
+          let urgent = eta?.plan == row.activeRoute && departure <= now ? eta?.urgent : nil
+          append(row.key + "/departure", urgent ?? departure)
+        }
+        if offset >= 0
+          && departure != row.start.addingTimeInterval(-(Double(offset) + Double(row.travel)) * 60)
+        {
           append(
             row.key + "/main",
             row.start.addingTimeInterval(-(Double(offset) + Double(row.travel)) * 60))

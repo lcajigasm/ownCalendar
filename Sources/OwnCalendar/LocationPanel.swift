@@ -14,6 +14,7 @@ struct LocationPanel: View {
   @LocalState var selected = false
   @LocalState var camera = MapCameraPosition.automatic
   @LocalState var source = ""
+  @LocalState var traffic = false
   @LocalState var mode = "Coche"
   @LocalState var issue = ""
   @LocalState var forecast: Forecast?
@@ -81,6 +82,10 @@ struct LocationPanel: View {
             Button("Abrir ruta") { Task { await travel(open: true) } }
             Text("\(row.travel) min")
           }
+          Toggle("Actualizar viaje desde la ubicación actual cada 5 min con Mapas", isOn: $traffic)
+          Text(
+            "Durante las 3 horas anteriores, con la app abierta. Mapas recibirá la ubicación actual, destino y hora. La duración manual sirve de respaldo."
+          ).font(.caption)
           Toggle("Permitir consultar Open-Meteo con las coordenadas", isOn: $weather)
           HStack {
             Button("Consultar previsión") { Task { await loadWeather() } }.disabled(!weather)
@@ -105,6 +110,8 @@ struct LocationPanel: View {
           Button("Cancelar") { dismiss() }
           Spacer()
           Button("Usar lugar") {
+            row.local.route =
+              traffic ? RoutePlan(latitude: latitude, longitude: longitude, mode: mode) : nil
             row.place = input
             row.latitude = latitude
             row.longitude = longitude
@@ -114,6 +121,10 @@ struct LocationPanel: View {
       }.padding(24)
     }.frame(width: 610, height: 590)
       .onAppear {
+        if let route = row.activeRoute {
+          traffic = true
+          mode = route.mode
+        }
         if let lat = row.latitude, let lon = row.longitude {
           setPoint(.init(latitude: lat, longitude: lon))
         }
@@ -212,5 +223,49 @@ struct LocationPanel: View {
       UserDefaults.standard.set(stamp, forKey: key + ".time")
       issue = ""
     } catch { issue = error.localizedDescription }
+  }
+}
+
+extension AgendaState {
+  func refreshTravel() async {
+    let now = Date()
+    guard !smoke, !recovering, !refreshingTravel, now >= nextTravel else { return }
+    nextTravel = now.addingTimeInterval(300)
+    refreshingTravel = true
+    defer { refreshingTravel = false }
+    let range = now..<now.addingTimeInterval(10800)
+    let upcoming = agenda.items.filter { $0.activeRoute != nil }.flatMap {
+      $0.displayed(in: .current).occurrences(range)
+    }.filter { $0.start > now }.sorted { $0.start < $1.start }
+    let keys = Set(upcoming.map(\.key))
+    var updated = estimates.filter { keys.contains($0.key) }
+    for row in upcoming.prefix(6) {
+      guard let route = row.activeRoute,
+        agenda.items.contains(where: { $0.id == row.id && $0.activeRoute == route })
+      else { continue }
+      let request = MKDirections.Request()
+      request.source = MKMapItem.forCurrentLocation()
+      request.destination = MKMapItem(
+        placemark: MKPlacemark(
+          coordinate: .init(latitude: route.latitude, longitude: route.longitude)))
+      request.transportType =
+        route.mode == "Coche" ? .automobile : route.mode == "A pie" ? .walking : .transit
+      request.arrivalDate = row.start
+      do {
+        let eta = try await MKDirections(request: request).calculateETA()
+        guard eta.expectedTravelTime.isFinite, (0...86400).contains(eta.expectedTravelTime) else {
+          continue
+        }
+        updated[row.key] = RouteEstimate(
+          plan: route, minutes: Int(ceil(eta.expectedTravelTime / 60)), date: Date()
+        ).comparing(estimates[row.key], for: row)
+      } catch {
+        updated[row.key] = nil
+      }
+    }
+    if updated != estimates {
+      estimates = updated
+      schedule()
+    }
   }
 }

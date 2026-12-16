@@ -74,6 +74,7 @@ struct ReplacePanel: View {
   }
 }
 struct AgendaTable: View {
+  @EnvironmentObject var state: AgendaState
   let rows: [Item]
   let open: (Item) -> Void
   @LocalState var grouping = false
@@ -99,6 +100,15 @@ struct AgendaTable: View {
             "\(name) · \(entries.count) elementos · \(Int(entries.reduce(0.0){$0+$1.end.timeIntervalSince($1.start)}/60)) min"
           ) {
             ForEach(ascending ? sorted : Array(sorted.reversed()), id: \.key) { item in
+              if let trip = item.journey(state.estimates[item.key]) {
+                Label(
+                  "Viaje · " + trip.start.formatted() + " – "
+                    + trip.end.formatted(date: .omitted, time: .shortened) + " · " + item.title,
+                  systemImage: "map"
+                )
+                .font(.callout).padding(5).frame(maxWidth: .infinity, alignment: .leading)
+                .background(.blue.opacity(0.1))
+              }
               Button {
                 open(item)
               } label: {

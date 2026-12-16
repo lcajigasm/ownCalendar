@@ -58,6 +58,9 @@ import UserNotifications
   @Published var runningSync: Set<UUID> = []
   var clients: [UUID: SyncOrigin] = [:]
   var watches: [UUID: Task<Void, Never>] = [:]
+  @Published var estimates: [String: RouteEstimate] = [:]
+  var refreshingTravel = false
+  var nextTravel = Date.distantPast
   private var syncTimer: Timer?
   @Published var preview: ImportPreview?
   @Published var recoveredDrafts: [Item] = []
@@ -174,7 +177,10 @@ import UserNotifications
       Task { await feeds.poll() }
       pollAccounts()
       syncTimer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
-        Task { @MainActor in self?.pollAccounts() }
+        Task { @MainActor in
+          self?.pollAccounts()
+          await self?.refreshTravel()
+        }
       }
     }
     lifecycle.append(
@@ -423,11 +429,14 @@ import UserNotifications
     let center = UNUserNotificationCenter.current()
     center.removeAllPendingNotificationRequests()
     let plan = agenda.policy ?? AlarmPlan()
-    for alarm in agenda.reminders(now: now).filter({ $0.date > now }).prefix(60) {
+    for alarm in agenda.reminders(now: now, estimates: estimates).filter({ $0.date > now }).prefix(
+      60)
+    {
       let row = alarm.item
       let date = alarm.date
       let content = UNMutableNotificationContent()
       content.title = row.confidential || plan.redact ? "Aviso de agenda" : row.title
+      if alarm.id.hasSuffix("/departure") { content.title = "Hora de salir · " + content.title }
       if plan.sound { content.sound = .default }
       let trigger = UNTimeIntervalNotificationTrigger(
         timeInterval: max(1, date.timeIntervalSinceNow), repeats: false)

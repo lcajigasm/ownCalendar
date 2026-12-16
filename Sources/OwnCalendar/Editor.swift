@@ -149,6 +149,21 @@ struct Editor: View {
               row.alert < 0 ? "Sin aviso" : "Avisar \(row.alert) min antes", value: $row.alert,
               in: -1...1440)
             AlarmFields(row: $row)
+            Toggle(
+              "Avisar cuándo salir",
+              isOn: Binding(
+                get: { row.local.departureMargin != nil },
+                set: { row.local.departureMargin = $0 ? 10 : nil }))
+            if let margin = row.local.departureMargin {
+              Stepper(
+                "Margen de salida · \(margin) min",
+                value: Binding(
+                  get: { row.local.departureMargin ?? 0 }, set: { row.local.departureMargin = $0 }),
+                in: 0...180, step: 5)
+            }
+            if row.local.route != nil {
+              Button("Dejar de actualizar el viaje automáticamente") { row.local.route = nil }
+            }
             Stepper("Desplazamiento \(row.travel) min", value: $row.travel, in: 0...1440, step: 5)
           }
         }

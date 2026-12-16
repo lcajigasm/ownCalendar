@@ -26,7 +26,7 @@ Fuentes del inventario de Mac consultadas para el plan inicial: [BusyCal](https:
 | B21 | Festivos | 10 | Pendiente |
 | B22 | Suscripciones | 08 | Parcial · Abrir Suscripciones ICS |
 | B23 | Meteorología | 10 | Parcial · Editor → Mapa, viaje y tiempo → Consultar previsión |
-| B24 | Viajes | 10 | Parcial · Mapa → Calcular viaje o duración manual |
+| B24 | Viajes | 10 | Parcial · Mapa → Calcular viaje, actualización opcional, margen y bloque en Agenda. Pendiente comprobar tráfico real |
 | B25 | Localización | 10 | Parcial · Abrir Mapas |
 | B26 | Alarmas | 06 | Parcial · Alerta relativa |
 | B27 | Silencio | 06 | Parcial · Avisos y descanso → Silenciar |

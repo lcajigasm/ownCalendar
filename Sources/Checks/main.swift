@@ -950,4 +950,34 @@ try resumedReplica.accept(
 try check(
   localCalendar.items.contains(movedEntry) && !resumedReplica.rebuildingCache,
   "Reconstruir tras mover a otro calendario")
+var road = Item("Viaje", at: now.addingTimeInterval(3600))
+road.travel = 15
+road.local.departureMargin = 10
+road.latitude = 40
+road.longitude = -3
+let route = RoutePlan(latitude: 40, longitude: -3, mode: "Coche")
+road.local.route = route
+let normalETA = RouteEstimate(plan: route, minutes: 30, date: now)
+try check(
+  road.journey()?.duration == 900 && road.departure() == road.start.addingTimeInterval(-1500),
+  "Viaje manual con margen de salida")
+try check(
+  road.departure(normalETA) == road.start.addingTimeInterval(-2400), "Tráfico actualiza la salida")
+var itinerary = Agenda()
+itinerary.save(road)
+let congested = RouteEstimate(plan: route, minutes: 65, date: now).comparing(normalETA, for: road)
+let leaveNow = itinerary.reminders(now: now, estimates: [road.key: congested])
+try check(
+  leaveNow.count == 1 && leaveNow.first?.date == now.addingTimeInterval(3),
+  "Adelanto de salida por tráfico")
+let repeatedETA = RouteEstimate(plan: route, minutes: 68, date: now.addingTimeInterval(300))
+  .comparing(congested, for: road)
+try check(repeatedETA.urgent == congested.urgent, "Evitar avisos urgentes duplicados")
+try check(
+  SharedRevision(items: [road]).items.first?.activeRoute == nil,
+  "El permiso de ubicación no se comparte")
+road.latitude = 38
+try check(
+  road.activeRoute == nil && road.journey(normalETA)?.duration == 900,
+  "Invalidar estimación al cambiar destino")
 print(passed, "comprobaciones superadas")
