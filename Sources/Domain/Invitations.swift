@@ -49,8 +49,15 @@ public struct Invitation: Codable, Equatable, Identifiable {
     }
     return invitation
   }
-  public func message(to recipients: [String]) throws -> Data {
-    guard !recipients.isEmpty, row.participants?.filter({ $0.role == .organizer }).count == 1,
+  public func calendarData(to recipients: [String]) throws -> Data {
+    let audience = (row.participants ?? []).filter { $0.role != .organizer }.map {
+      $0.address.lowercased()
+    }
+    let allowed = (method == .request || method == .cancel) ? audience : [organizer]
+    guard !recipients.isEmpty, Set(recipients.map { $0.lowercased() }).count == recipients.count,
+      recipients.allSatisfy({ allowed.contains($0.lowercased()) }),
+      !audience.contains(organizer), sequence >= 0, sequence < Int32.max,
+      row.participants?.filter({ $0.role == .organizer }).count == 1,
       ([sender] + recipients + (row.participants ?? []).map(\.address)).allSatisfy({
         !$0.contains(where: { $0.isNewline })
           && $0.range(of: #"^[A-Za-z0-9._+%-]+@[A-Za-z0-9.-]+$"#, options: .regularExpression)
@@ -65,12 +72,15 @@ public struct Invitation: Codable, Equatable, Identifiable {
     if method == .cancel { event.status = "CANCELLED" }
     let ics = Exchange.ics([event]).replacingOccurrences(
       of: "BEGIN:VCALENDAR\r\n", with: "BEGIN:VCALENDAR\r\nMETHOD:" + method.rawValue + "\r\n")
-    let payload = Data(ics.utf8).base64EncodedString(options: [
+    return Data(ics.utf8)
+  }
+  public func message(to recipients: [String]) throws -> Data {
+    let payload = try calendarData(to: recipients).base64EncodedString(options: [
       .lineLength76Characters, .endLineWithCarriageReturn, .endLineWithLineFeed,
     ])
     let headers = [
       "From: " + sender, "To: " + recipients.joined(separator: ", "),
-      "Subject: =?UTF-8?B?" + Data(event.title.utf8).base64EncodedString() + "?=", "X-Unsent: 1",
+      "Subject: =?UTF-8?B?" + Data(row.title.utf8).base64EncodedString() + "?=", "X-Unsent: 1",
       "MIME-Version: 1.0", "Content-Type: text/calendar; charset=UTF-8; method=" + method.rawValue,
       "Content-Transfer-Encoding: base64", "", payload,
     ]
@@ -81,6 +91,20 @@ extension Agenda {
   public mutating func receive(_ notice: Invitation) throws {
     guard notice.sequence >= 0, notice.sequence < Int32.max, !notice.organizer.isEmpty else {
       throw Failure("Revisión inválida")
+    }
+    if notice.method == .reply || notice.method == .counter {
+      guard
+        let target = items.first(where: {
+          $0.uid == notice.row.uid && $0.original == notice.row.original
+        }),
+        (target.sequence ?? 0) == notice.sequence,
+        target.participants?.contains(where: {
+          $0.role == .organizer && $0.address.lowercased() == notice.organizer
+        }) == true,
+        target.participants?.contains(where: {
+          $0.role != .organizer && $0.address.lowercased() == notice.sender
+        }) == true
+      else { throw Failure("La respuesta no corresponde a una convocatoria vigente") }
     }
     let history = (inbox ?? []).filter {
       $0.row.uid == notice.row.uid
@@ -164,17 +188,19 @@ extension Agenda {
       row.busy = response != "DECLINED"
       Exchange.merge([row], into: &self)
     case .reply:
-      guard var existing,
+      guard var existing, (existing.sequence ?? 0) == notice.sequence,
         let i = existing.participants?.firstIndex(where: {
-          $0.address.lowercased() == notice.sender
+          $0.role != .organizer && $0.address.lowercased() == notice.sender
         }), let answer = row.participants?.first(where: { $0.role != .organizer })
       else { throw Failure("Respuesta de participante desconocido") }
       existing.participants?[i].response = answer.response
       existing.comment = row.comment
       save(existing)
     case .counter:
-      guard var existing,
-        existing.participants?.contains(where: { $0.address.lowercased() == notice.sender }) == true
+      guard var existing, (existing.sequence ?? 0) == notice.sequence,
+        existing.participants?.contains(where: {
+          $0.role != .organizer && $0.address.lowercased() == notice.sender
+        }) == true
       else { throw Failure("Propuesta desconocida") }
       if response == "ACCEPTED" {
         existing.start = row.start
@@ -184,5 +210,30 @@ extension Agenda {
       }
     }
     inbox?[index].processed = true
+  }
+}
+
+public struct OutgoingMeeting {
+  public let notice: Invitation
+  public let recipients: [String]
+  public init(_ row: Item, method: Method, affected: String = "", occurrence: Date? = nil) throws {
+    guard !row.task, row.end > row.start, !row.title.isEmpty,
+      method == .request || method == .cancel, (row.sequence ?? 0) >= 0,
+      (row.sequence ?? 0) < Int32.max - 1
+    else { throw Failure("Comprueba los datos de la convocatoria") }
+    var event = row
+    if let occurrence {
+      event = row.standalone
+      event.uid = row.uid
+      event.original = occurrence
+    }
+    let people = (row.participants ?? []).filter { $0.role != .organizer }.map(\.address)
+    let targets =
+      affected.isEmpty
+      ? people
+      : affected.components(separatedBy: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+    recipients = targets
+    notice = Invitation(method, row: event, sequence: (row.sequence ?? 0) + 1, stamp: "")
+    _ = try notice.calendarData(to: targets)
   }
 }

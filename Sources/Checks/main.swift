@@ -641,6 +641,57 @@ try seriesTest.apply(proposalTest, response: "ACCEPTED")
 try check(
   seriesTest.items.first?.start == replyTest.start && seriesTest.items.first?.sequence == 5,
   "Aceptar propuesta de hora")
+var organizedSeries = meetingTest
+organizedSeries.frequency = .weekly
+organizedSeries.count = 3
+organizedSeries.participants?.append(Attendee("required@example.org", role: .required))
+organizedSeries.participants?.append(Attendee("projector@example.org", role: .equipment))
+let occurrencesToSend = organizedSeries.occurrences(
+  organizedSeries.start..<organizedSeries.start.addingTimeInterval(30 * 86400))
+let secondStart = occurrencesToSend[1].start
+let thirdStart = occurrencesToSend[2].start
+let updateOnly = try OutgoingMeeting(
+  organizedSeries.moved(to: secondStart.addingTimeInterval(3600)), method: .request,
+  affected: "guest@example.org", occurrence: secondStart)
+func decodedMessage(_ mail: OutgoingMeeting) throws -> Invitation {
+  let data = try mail.notice.message(to: mail.recipients)
+  let encoded = String(decoding: data, as: UTF8.self).components(separatedBy: "\r\n\r\n").last!
+  let body = Data(base64Encoded: encoded, options: .ignoreUnknownCharacters)!
+  return try Invitation.parse(String(decoding: body, as: UTF8.self))
+}
+let changedOne = try decodedMessage(updateOnly)
+try check(
+  changedOne.row.original == secondStart && changedOne.row.uid == organizedSeries.uid
+    && changedOne.row.frequency == .once && changedOne.sequence == 5
+    && updateOnly.recipients == ["guest@example.org"],
+  "Actualizar una aparición solo para afectados")
+try check(
+  changedOne.row.participants?.last?.role == .equipment && changedOne.row.participants?.count == 5,
+  "Conservar asistentes y recursos en iMIP")
+try check(
+  (try? OutgoingMeeting(organizedSeries, method: .request, affected: "other@example.org")) == nil
+    && (try? OutgoingMeeting(
+      organizedSeries, method: .request, affected: "guest@example.org,GUEST@example.org")) == nil,
+  "Rechazar destinatarios ajenos o repetidos")
+var receiver = Agenda()
+receiver.save(organizedSeries)
+try receiver.receive(changedOne)
+try receiver.apply(changedOne, response: "ACCEPTED")
+let cancelledOne = try decodedMessage(
+  OutgoingMeeting(occurrencesToSend[2], method: .cancel, occurrence: thirdStart))
+try receiver.receive(cancelledOne)
+try receiver.apply(cancelledOne, response: "")
+let remainingDates = receiver.rows(
+  organizedSeries.start..<organizedSeries.start.addingTimeInterval(30 * 86400)
+).map(\.start)
+try check(
+  remainingDates == [organizedSeries.start, secondStart.addingTimeInterval(3600)]
+    && (try? receiver.receive(cancelledOne)) == nil, "Cancelar otra aparición sin duplicar la serie"
+)
+let futureReply = Invitation(.reply, row: replyTest, sequence: 20, stamp: "20261216T040000Z")
+try check(
+  (try? seriesTest.receive(futureReply)) == nil,
+  "Bloquear respuestas de revisiones inexistentes")
 let pageCalendar =
   "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:page-test\r\nDTSTART:20270101T120000Z\r\nDTEND:20270101T130000Z\r\nSUMMARY:Consulta\r\nX-OWNCALENDAR-GROUP:Trabajo\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
 try check(

@@ -69,7 +69,11 @@ import UserNotifications
   func receiveShared(_ row: Item) throws {
     guard let store else { throw Failure("Almacén no disponible") }
     try store.saveDraft(row)
-    if !recoveredDrafts.contains(where: { $0.id == row.id }) { recoveredDrafts.append(row) }
+    if let index = recoveredDrafts.firstIndex(where: { $0.id == row.id }) {
+      recoveredDrafts[index] = row
+    } else {
+      recoveredDrafts.append(row)
+    }
   }
   func draft(_ row: Item) {
     do { try store?.saveDraft(row) } catch { self.error = error.localizedDescription }

@@ -42,7 +42,7 @@ Fuentes del inventario de Mac consultadas para el plan inicial: [BusyCal](https:
 | B37 | Filtros | 07 | Parcial · Guardar búsqueda |
 | B38 | Horas | 07 | Parcial · Comparar suma y ocupación |
 | B39 | Contactos | 09 | Parcial · Personas y grupos → Leer Contactos → Historial y enlace a BusyContacts |
-| B40 | Invitaciones | 09 | Parcial · Revisar un ICS y preparar respuesta EML |
+| B40 | Invitaciones | 09 | Parcial · Revisar ICS, responder por EML y abrir correo para convocar, actualizar o cancelar |
 | B41 | Bloqueos cruzados | 09 | Parcial · Archivo → Reglas de bloqueo |
 | B42 | Disponibilidad | 09 | Parcial · Huecos locales |
 | B43 | Copias | 11 | Parcial · Restaurar JSON |
@@ -86,7 +86,7 @@ Fuentes del inventario de Mac consultadas para el plan inicial: [BusyCal](https:
 | F22 | Reenvío de mensajes | 14 | Pendiente |
 | F23 | Edición | 03 | Parcial · Solo local |
 | F24 | Adjuntos | 03 | Parcial · Editor → Adjuntos → Exportar copia |
-| F25 | Invitaciones | 09 | Parcial · Revisar un ICS y preparar respuesta EML |
+| F25 | Invitaciones | 09 | Parcial · Revisar ICS, responder por EML y abrir correo para convocar, actualizar o cancelar |
 | F26 | Reserva web | 13 | Parcial · Plantillas de equipo, horarios por zona y reservas confirmadas en ICS |
 | F27 | Propuestas | 13 | Parcial · Votos y decisión |
 | F28 | Asistencia | 13 | Parcial · Enlaces locales privados |

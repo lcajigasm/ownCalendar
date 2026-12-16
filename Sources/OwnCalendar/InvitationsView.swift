@@ -4,7 +4,9 @@ import SwiftUI
 struct MeetingFields: View {
   @Binding var row: Item
   @EnvironmentObject var state: AgendaState
+  let draft: Draft
   @LocalState private var subset = ""
+  @LocalState private var proposedMail: OutgoingMeeting?
   func field(_ label: String, _ role: Attendee.Role) -> some View {
     TextField(
       label,
@@ -16,7 +18,8 @@ struct MeetingFields: View {
           let previous = row.participants ?? []
           row.participants =
             previous.filter { $0.role != role }
-            + value.components(separatedBy: ",").map { address in
+            + value.components(separatedBy: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }.map { address in
               previous.first { $0.role == role && $0.address == address }
                 ?? Attendee(address, role: role)
             }
@@ -46,28 +49,51 @@ struct MeetingFields: View {
       }
       TextField("Solo afectados (correos separados por comas)", text: $subset)
       Text(
-        "Guarda el evento para conservar la revisión. Abre el archivo .eml en tu cliente de correo para revisarlo y enviarlo."
+        "El correo incluye notas y asistentes. Comprueba el remitente y confirma el envío en tu cliente. Guarda la cita para conservar la revisión."
       )
-      HStack {
-        Button("Preparar convocatoria") { export(.request) }
-        Button("Preparar cancelación") { export(.cancel) }
+      if draft.future { Text("Guarda la nueva serie antes de convocar a sus asistentes.") }
+      Group {
+        HStack {
+          Button("Guardar EML") { prepare(.request, export: true) }
+          Button("Guardar cancelación EML") { prepare(.cancel, export: true) }
+        }
+        HStack {
+          Button(subset.isEmpty ? "Enviar convocatoria…" : "Actualizar afectados…") {
+            prepare(.request)
+          }
+          Button("Enviar cancelación…") { prepare(.cancel) }
+        }
+      }.disabled(draft.future)
+    }.confirmationDialog(
+      "Revisar envío",
+      isPresented: Binding(get: { proposedMail != nil }, set: { if !$0 { proposedMail = nil } }),
+      titleVisibility: .visible, presenting: proposedMail
+    ) { mail in
+      Button("Abrir correo para enviar") {
+        do {
+          try MailComposer.shared.compose(mail) { message in state.error = message }
+          row.sequence = mail.notice.sequence
+        } catch { state.error = error.localizedDescription }
       }
+      Button("Volver", role: .cancel) {}
+    } message: { mail in
+      Text(
+        mail.notice.method.rawValue + " · " + mail.notice.organizer + " → "
+          + mail.recipients.joined(separator: ", "))
     }
   }
-  func export(_ method: Domain.Method) {
+  func prepare(_ method: Domain.Method, export: Bool = false) {
     do {
-      let people = (row.participants ?? []).filter { $0.role != .organizer }.map(\.address)
-      let targets =
-        subset.isEmpty
-        ? people
-        : subset.components(separatedBy: ",").map { $0.trimmingCharacters(in: .whitespaces) }
-      guard targets.allSatisfy(people.contains), (row.sequence ?? 0) < Int32.max - 1 else {
-        throw Failure("Revisa los destinatarios y la revisión")
+      let mail = try OutgoingMeeting(
+        row, method: method, affected: subset,
+        occurrence: draft.single ? draft.original?.start : nil)
+      if export {
+        if state.write(try mail.notice.message(to: mail.recipients), name: "reunion.eml") {
+          row.sequence = mail.notice.sequence
+        }
+      } else {
+        proposedMail = mail
       }
-      let revision = (row.sequence ?? 0) + 1
-      let data = try Invitation(method, row: row, sequence: revision, stamp: "").message(
-        to: targets)
-      if state.write(data, name: "reunion.eml") { row.sequence = revision }
     } catch { state.error = error.localizedDescription }
   }
 }

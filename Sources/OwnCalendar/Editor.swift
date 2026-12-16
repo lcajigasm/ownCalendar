@@ -224,7 +224,7 @@ struct Editor: View {
             }
           }
           TextField("Lugar", text: $row.place)
-          if !row.task { MeetingFields(row: $row) }
+          if !row.task { MeetingFields(row: $row, draft: draft) }
           Button("Mapa, viaje y tiempo…") { maps = true }.sheet(isPresented: $maps) {
             LocationPanel(row: $row, input: row.place)
           }
@@ -242,6 +242,14 @@ struct Editor: View {
       }.formStyle(.grouped).environment(\.timeZone, row.calendar.timeZone)
       HStack {
         if draft.original != nil { Button("Eliminar", role: .destructive) { deleting = true } }
+        if !draft.single && !draft.future {
+          Button("Guardar borrador") {
+            do {
+              try state.receiveShared(row)
+              dismiss()
+            } catch { state.error = error.localizedDescription }
+          }
+        }
         Button("Guardar plantilla") {
           var copy = row
           copy.id = UUID()
