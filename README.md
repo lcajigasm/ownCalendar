@@ -54,6 +54,12 @@ Choose **Separar** to keep a floating agenda visible across Spaces. You can hide
 
 ![Detached menu bar calendar showing quick entry, upcoming events and the Dock option](docs/images/mini.png)
 
+### Widgets
+
+The [widget guide](https://lcajigasm.github.io/ownCalendar/en/extensions.html#part-2) explains calendar sets and quick actions. Run `swift run WidgetChecks --preview` to render these SwiftUI views with a sample agenda. Live updates require an App Group provisioned for the host app and its extensions.
+
+![SwiftUI preview of Date, Month, Next Meeting, Agenda and Tasks widgets](docs/images/widgets.png)
+
 ### Video meetings
 
 Open a saved, nonrecurring local event and select **Videollamadas**. The [meeting guide](https://lcajigasm.github.io/ownCalendar/en/meetings.html#part-3) covers Zoom, Teams, Webex and Google Meet. This preview requires manually supplied OAuth tokens. Tests use simulated provider responses. Cancel a remote meeting before deleting its local event.

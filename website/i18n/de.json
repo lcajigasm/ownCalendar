@@ -844,5 +844,6 @@
   "CLASS": "CLASS",
   "ICS / webcal": "ICS / webcal",
   "VEVENT / VTODO": "VEVENT / VTODO",
-  "2Do": "2Do"
+  "2Do": "2Do",
+  "La galería muestra las vistas SwiftUI de la extensión. El día actual se distingue por el subrayado y la negrita. La prueba usa una carpeta temporal para intercambiar la instantánea, verifica los filtros y los enlaces de navegación y rechaza identificadores dañados. La instalación con firma local no permite comprobar el intercambio a través del App Group.": "Die Galerie zeigt die SwiftUI-Ansichten der Erweiterung. Der aktuelle Tag ist fett und unterstrichen. Der Test tauscht die Momentaufnahme über einen temporären Ordner aus, prüft Filter und Navigationslinks und weist ungültige Kennungen zurück. Mit der Ad-hoc-Signatur lässt sich der Austausch über die App Group nicht prüfen."
 }

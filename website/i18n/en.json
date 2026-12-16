@@ -844,5 +844,6 @@
   "CLASS": "CLASS",
   "ICS / webcal": "ICS / webcal",
   "VEVENT / VTODO": "VEVENT / VTODO",
-  "2Do": "2Do"
+  "2Do": "2Do",
+  "La galería muestra las vistas SwiftUI de la extensión. El día actual se distingue por el subrayado y la negrita. La prueba usa una carpeta temporal para intercambiar la instantánea, verifica los filtros y los enlaces de navegación y rechaza identificadores dañados. La instalación con firma local no permite comprobar el intercambio a través del App Group.": "The gallery renders the extension’s SwiftUI views. The current day is bold and underlined. The test exchanges the snapshot through a temporary folder, checks filters and navigation links and rejects invalid identifiers. The ad hoc build cannot verify sharing through the App Group."
 }

@@ -9,6 +9,7 @@ fi
 swift build "${args[@]}"
 bin=$(swift build "${args[@]}" --show-bin-path)
 "$bin/Checks"
+"$bin/WidgetChecks"
 bundle=.build/ownCalendar.app
 mkdir -p "$bundle/Contents/MacOS"
 cp "$bin/OwnCalendar" "$bundle/Contents/MacOS/"

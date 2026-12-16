@@ -258,6 +258,14 @@ En el mismo panel, escribe un filtro y una etiqueta para previsualizar las coinc
 
 ### Elegir un conjunto en un widget
 
+![Widgets](docs/images/widgets.png)
+
+La galería muestra las vistas SwiftUI de la extensión. El día actual se distingue por el subrayado y la negrita. La prueba usa una carpeta temporal para intercambiar la instantánea, verifica los filtros y los enlaces de navegación y rechaza identificadores dañados. La instalación con firma local no permite comprobar el intercambio a través del App Group.
+
+```sh
+swift run WidgetChecks --preview
+```
+
 En una instalación con App Group aprovisionado, edita el widget y elige Conjunto guardado. Puedes restringirlo además mediante una lista de calendarios separada por comas. Los conjuntos con filtros de texto completo (fts) quedan en la aplicación. La instantánea comparte identificadores y nombres de conjunto, sin reglas ni coordenadas. Las citas confidenciales quedan fuera de los conjuntos del widget y aparecen como Ocupado en la agenda general. Próxima reunión busca citas con asistentes, conferencia o enlace. El botón de creación abre un borrador de tarea en Tareas y de cita en los demás widgets.
 
 ### Ventanas y calendarios
