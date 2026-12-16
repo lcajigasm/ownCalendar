@@ -30,7 +30,9 @@ public enum Backup {
         row.start < row.end && (1...999).contains(row.interval) && (-1...525600).contains(row.alert)
           && (0...1440).contains(row.travel) && row.remote == nil
           && (0...1_000_000).contains(row.count) && (1...7).contains(row.lastWeekday ?? 1)
-          && TimeZone(identifier: row.zone) != nil
+          && row.validRecurrenceFields
+          && (TimeZone(identifier: row.zone) != nil || row.customZone != nil)
+          && row.validEmbeddedZone
       })
     else { throw Failure("Copia no válida") }
     return agenda

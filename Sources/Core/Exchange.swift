@@ -34,18 +34,27 @@ public enum Exchange {
   }
   public static func ics(_ items: [Item]) -> String {
     var lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ownCalendar//Mac//ES"]
+    lines += zoneLines(items)
     let utc = formatter(TimeZone(secondsFromGMT: 0)!, false)
     for row in items {
       let kind = row.task ? "VTODO" : "VEVENT"
       let f = formatter(row.calendar.timeZone, row.allDay)
+      func localString(_ date: Date) -> String {
+        if let custom = row.customZone, !row.allDay {
+          return utc.string(from: date.addingTimeInterval(Double(custom.offset(at: date))))
+        }
+        return f.string(from: date)
+      }
       let suffix =
         row.allDay
-        ? ";VALUE=DATE:" : row.floating == true ? ":" : ";TZID=\(row.calendar.timeZone.identifier):"
+        ? ";VALUE=DATE:"
+        : row.floating == true
+          ? ":" : ";TZID=\(row.customZoneName ?? row.calendar.timeZone.identifier):"
       let arrival = row.arrivalZone.flatMap { TimeZone(identifier: $0) }
       let finish =
         !row.allDay && arrival != nil
         ? ";TZID=" + arrival!.identifier + ":" + formatter(arrival!, false).string(from: row.end)
-        : suffix + f.string(from: row.end)
+        : suffix + localString(row.end)
       lines += [
         "BEGIN:" + kind, "UID:" + escape(row.uid), "DTSTAMP:" + utc.string(from: Date()) + "Z",
         "SUMMARY:" + escape(row.title), "DESCRIPTION:" + escape(row.notes),
@@ -56,7 +65,7 @@ public enum Exchange {
       ]
       if !row.task || row.undated != true {
         lines += [
-          "DTSTART" + suffix + f.string(from: row.start), (row.task ? "DUE" : "DTEND") + finish,
+          "DTSTART" + suffix + localString(row.start), (row.task ? "DUE" : "DTEND") + finish,
         ]
       }
       if row.task {
@@ -96,22 +105,35 @@ public enum Exchange {
       }
       if row.done { lines.append("STATUS:COMPLETED") }
       if let original = row.original {
-        lines.append("RECURRENCE-ID" + suffix + f.string(from: original))
+        lines.append("RECURRENCE-ID" + suffix + localString(original))
       }
       if let rule = rules[row.frequency] {
         var line = "RRULE:FREQ=\(rule);INTERVAL=\(row.interval)"
         if row.count > 0 {
           line += ";COUNT=\(row.count)"
         } else if let end = row.until {
-          line += ";UNTIL=" + (row.allDay ? f.string(from: end) : utc.string(from: end) + "Z")
+          line += ";UNTIL=" + (row.allDay ? localString(end) : utc.string(from: end) + "Z")
         }
-        if row.frequency == .monthly, let day = row.lastWeekday, (1...7).contains(day) {
+        if let first = row.weekStart, (1...7).contains(first) {
+          line += ";WKST=" + weekdays[first - 1]
+        }
+        if let days = row.byDay, days.allSatisfy({ WeekdaySelector($0) != nil }) {
+          line += ";BYDAY=" + days.joined(separator: ",")
+
+        } else if row.frequency == .monthly, let day = row.lastWeekday, (1...7).contains(day) {
           line += ";BYDAY=-1" + weekdays[day - 1]
+        }
+        for (name, values) in (row.recurrenceFilters ?? [:]).sorted(by: { $0.key < $1.key })
+        where Item.filterRanges[name] != nil {
+          line += ";" + name + "=" + values.map(String.init).joined(separator: ",")
+        }
+        if let positions = row.setPositions {
+          line += ";BYSETPOS=" + positions.map(String.init).joined(separator: ",")
         }
         lines.append(line)
       }
-      for ex in row.excluded { lines.append("EXDATE" + suffix + f.string(from: ex)) }
-      for extra in row.extraDates ?? [] { lines.append("RDATE" + suffix + f.string(from: extra)) }
+      for ex in row.excluded { lines.append("EXDATE" + suffix + localString(ex)) }
+      for extra in row.extraDates ?? [] { lines.append("RDATE" + suffix + localString(extra)) }
       if row.alert >= 0 {
         lines += [
           "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + escape(row.title),
@@ -151,6 +173,10 @@ public enum Exchange {
     }.joined(separator: "\r\n") + "\r\n"
   }
   public static func parse(_ text: String) throws -> [Item] {
+    try parse(text, zones: [:])
+  }
+  static func parse(_ text: String, zones: [String: EmbeddedZone]) throws -> [Item] {
+    var custom = zones
     let invalid = Failure("ICS inválido o regla no admitida. No se ha importado el archivo.")
     guard text.utf8.count <= 10_000_000 else { throw invalid }
     var result: [Item] = []
@@ -158,13 +184,20 @@ public enum Exchange {
     var alarm = false
     var started = false
     var ended = false
-    let lines = text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(
-      of: "\n ", with: ""
-    ).replacingOccurrences(of: "\n\t", with: "").split(separator: "\n")
+    let lines = try resolveZones(text, custom: &custom).replacingOccurrences(of: "\r\n", with: "\n")
+      .replacingOccurrences(
+        of: "\n ", with: ""
+      ).replacingOccurrences(of: "\n\t", with: "").split(separator: "\n")
     func date(_ raw: String, _ header: String) throws -> Date {
       let zone =
         header.components(separatedBy: "TZID=").dropFirst().first?.components(separatedBy: ";")
         .first ?? TimeZone.current.identifier
+      if let embedded = custom[zone], !raw.hasSuffix("Z") {
+        guard let local = formatter(EmbeddedZone.utc, false).date(from: raw),
+          let instant = embedded.instant(local)
+        else { throw invalid }
+        return instant
+      }
       guard let tz = TimeZone(identifier: zone),
         let d = formatter(raw.hasSuffix("Z") ? TimeZone(secondsFromGMT: 0)! : tz, raw.count == 8)
           .date(from: raw.trimmingCharacters(in: CharacterSet(charactersIn: "Z")))
@@ -270,13 +303,19 @@ public enum Exchange {
         item.floating = !item.allDay && !header.contains("TZID=") && !v.hasSuffix("Z")
         if let tz = header.components(separatedBy: "TZID=").dropFirst().first {
           item.zone = tz.components(separatedBy: ";")[0]
+          item.embeddedZone = custom[item.zone]
         } else if v.hasSuffix("Z") {
           item.zone = "UTC"
         }
       case "DUE", "DTEND":
         item.end = try date(v, header)
         if let tz = header.components(separatedBy: "TZID=").dropFirst().first {
-          item.arrivalZone = tz.components(separatedBy: ";")[0]
+          let arrival = tz.components(separatedBy: ";")[0]
+          if custom[arrival] == nil {
+            item.arrivalZone = arrival
+          } else if arrival != item.zone {
+            item.arrivalZone = "UTC"
+          }
         }
         ended = true
       case "RECURRENCE-ID": item.original = try date(v, header)
@@ -288,7 +327,10 @@ public enum Exchange {
           + (try v.split(separator: ",").map { try date(String($0), header) })
       case "RRULE":
         let fields = v.components(separatedBy: ";")
-        for field in v.components(separatedBy: ";") {
+        guard item.frequency == .once, fields.contains(where: { $0.hasPrefix("FREQ=") }),
+          Set(fields.map { $0.components(separatedBy: "=")[0] }).count == fields.count
+        else { throw invalid }
+        for field in fields {
           let pair = field.components(separatedBy: "=")
           guard pair.count == 2 else { throw invalid }
           switch pair[0] {
@@ -302,20 +344,38 @@ public enum Exchange {
             guard let n = Int(pair[1]), (1...100000).contains(n) else { throw invalid }
             item.count = n
           case "UNTIL": item.until = try date(pair[1], header)
+          case "BYMONTH", "BYMONTHDAY", "BYHOUR", "BYMINUTE", "BYSECOND", "BYYEARDAY":
+            let tokens = pair[1].components(separatedBy: ",")
+            let values = tokens.compactMap(Int.init)
+            guard values.count == tokens.count, values.count <= 732 else { throw invalid }
+            if item.recurrenceFilters == nil { item.recurrenceFilters = [:] }
+            item.recurrenceFilters?[pair[0]] = Set(values).sorted()
           case "BYDAY":
-            guard fields.contains("FREQ=MONTHLY"),
-              pair[1].hasPrefix("-1") || (fields.contains("BYSETPOS=-1") && pair[1].count == 2),
-              let index = weekdays.firstIndex(of: String(pair[1].suffix(2)))
+            let tokens = pair[1].components(separatedBy: ",")
+            guard tokens.count <= 366,
+              tokens.allSatisfy({ token in
+                guard let selector = WeekdaySelector(token) else { return false }
+                return selector.ordinal == nil || fields.contains("FREQ=MONTHLY")
+                  || fields.contains("FREQ=YEARLY")
+              })
             else { throw invalid }
-            item.lastWeekday = index + 1
+            item.byDay = tokens
           case "BYSETPOS":
-            guard pair[1] == "-1", fields.contains(where: { $0.hasPrefix("BYDAY=") }) else {
-              throw invalid
-            }
-          case "WKST": break
+            let tokens = pair[1].components(separatedBy: ",")
+            let positions = tokens.compactMap(Int.init)
+            guard fields.contains(where: { $0.hasPrefix("BY") && !$0.hasPrefix("BYSETPOS=") }),
+              tokens.count <= 732,
+              positions.count == tokens.count,
+              positions.allSatisfy({ (-366...366).contains($0) && $0 != 0 })
+            else { throw invalid }
+            item.setPositions = positions
+          case "WKST":
+            guard let day = weekdays.firstIndex(of: pair[1]) else { throw invalid }
+            item.weekStart = day + 1
           default: throw invalid
           }
         }
+        guard item.count == 0 || item.until == nil else { throw invalid }
       case "END":
         guard !item.uid.isEmpty, v == (item.task ? "VTODO" : "VEVENT") else { throw invalid }
         if !started && !ended && item.task {
@@ -332,7 +392,7 @@ public enum Exchange {
             ? item.calendar.date(byAdding: .day, value: 1, to: item.start)!
             : item.start.addingTimeInterval(3600)
         }
-        guard started, item.end > item.start else { throw invalid }
+        guard started, item.end > item.start, item.validRecurrenceFields else { throw invalid }
         result.append(item)
         row = nil
         continue

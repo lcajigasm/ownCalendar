@@ -14,6 +14,11 @@ struct Editor: View {
     _row = StateValue(initialValue: draft.row)
   }
   typealias StateValue = SwiftUI.State<Item>
+  func associate(_ person: Person, addresses: [String]) {
+    row.linkContact(person.id)
+    row.guests = Array(Set(((row.guests ?? []) + addresses).map(ContactLinks.normalized))).sorted()
+    contactQuery = ""
+  }
   var body: some View {
     VStack {
       Form {
@@ -65,6 +70,7 @@ struct Editor: View {
                   }))
             }
             Picker("Zona horaria", selection: $row.zone) {
+              if let id = row.customZoneName { Text("Zona del archivo").tag(id) }
               ForEach(TimeZone.knownTimeZoneIdentifiers, id: \.self) { Text($0) }
             }
             DatePicker(
@@ -90,19 +96,39 @@ struct Editor: View {
             )
             .environment(
               \.timeZone,
-              row.arrivalZone.flatMap { TimeZone(identifier: $0) } ?? row.calendar.timeZone)
+              row.endTimeZone)
             if !draft.single && row.original == nil {
               Picker("Repetición", selection: $row.frequency) {
                 ForEach(Frequency.allCases, id: \.self) { Text($0.rawValue) }
               }
+              .onChange(of: row.frequency) { _, _ in
+                row.byDay = nil
+                row.setPositions = nil
+                row.recurrenceFilters = nil
+                row.lastWeekday = nil
+                row.weekStart = nil
+              }
               if row.frequency != .once {
+                if row.byDay != nil || row.recurrenceFilters != nil {
+                  let days =
+                    (row.byDay ?? [])
+                    + (row.recurrenceFilters ?? [:]).map {
+                      $0.key + "=" + $0.value.map(String.init).joined(separator: ",")
+                    }.sorted()
+                  Text("Días de la serie: " + days.joined(separator: ", "))
+                  Button("Quitar selección de días") {
+                    row.byDay = nil
+                    row.setPositions = nil
+                    row.recurrenceFilters = nil
+                  }
+                }
                 if row.task {
                   Toggle(
                     "Repetir tras completar",
                     isOn: Binding(
                       get: { row.afterCompletion == true }, set: { row.afterCompletion = $0 }))
                 }
-                if row.frequency == .monthly {
+                if row.frequency == .monthly && row.byDay == nil {
                   Toggle(
                     "Último día de la semana elegida del mes",
                     isOn: Binding(
@@ -157,11 +183,27 @@ struct Editor: View {
             "Conferencia",
             text: Binding(get: { row.conference ?? "" }, set: { row.conference = $0 }))
           if !state.contacts.entries.isEmpty {
+            ForEach(
+              state.contacts.entries.filter { row.details?.contactIDs?.contains($0.id) == true }
+            ) { linked in
+              Button("Desvincular " + linked.name) {
+                row.details?.contactIDs?.removeAll { $0 == linked.id }
+              }
+            }
             TextField("Buscar persona o grupo", text: $contactQuery)
             ForEach(state.contacts.suggestions(contactQuery)) { person in
-              Button(person.name) {
-                row.guests = Array(Set((row.guests ?? []) + person.emails)).sorted()
-                contactQuery = ""
+              Menu(person.name) {
+                Button("Asociar sin invitar") {
+                  row.linkContact(person.id)
+                  contactQuery = ""
+                }
+                if person.group {
+                  Button("Añadir grupo") { associate(person, addresses: person.emails) }
+                } else {
+                  ForEach(person.emails, id: \.self) { email in
+                    Button(email) { associate(person, addresses: [email]) }
+                  }
+                }
               }
             }
           }

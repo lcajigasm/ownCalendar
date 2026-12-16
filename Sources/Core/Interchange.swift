@@ -12,7 +12,11 @@ public struct ImportPreview {
     var errors: [Int] = []
     var number = 0
     var unknown = Set<String>()
-    let lines = contents.replacingOccurrences(of: "\r\n", with: "\n").split(separator: "\n")
+    var zones: [String: EmbeddedZone] = [:]
+    let lines = try Exchange.resolveZones(contents, custom: &zones).replacingOccurrences(
+      of: "\r\n", with: "\n"
+    )
+    .split(separator: "\n")
     for line in lines {
       if line == "BEGIN:VEVENT" || line == "BEGIN:VTODO" {
         if !buffer.isEmpty { errors.append(number) }
@@ -23,7 +27,7 @@ public struct ImportPreview {
         buffer.append(String(line))
         if line == "END:VEVENT" || line == "END:VTODO" {
           do {
-            let rows = try Exchange.parse(buffer.joined(separator: "\r\n"))
+            let rows = try Exchange.parse(buffer.joined(separator: "\r\n"), zones: zones)
             for item in rows {
               for field in item.unmapped ?? [] {
                 unknown.insert(String(field.prefix { $0 != ":" && $0 != ";" }))
@@ -97,6 +101,10 @@ extension Item {
     row.extraDates = nil
     row.frequency = .once
     row.lastWeekday = nil
+    row.byDay = nil
+    row.setPositions = nil
+    row.recurrenceFilters = nil
+    row.weekStart = nil
     return row
   }
 }

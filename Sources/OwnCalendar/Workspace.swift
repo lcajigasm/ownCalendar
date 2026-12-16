@@ -215,7 +215,7 @@ struct Workspace: View {
               ForEach(state.contacts.suggestions(term).prefix(2)) { person in
                 Button(person.name) {
                   var item = parsed
-                  item.guests = person.emails
+                  item.linkContact(person.id)
                   draft = Draft(row: item, source: input)
                 }
               }

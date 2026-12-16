@@ -52,6 +52,7 @@ public struct Attachment: Codable, Equatable, Identifiable {
   }
 }
 public struct LocalDetails: Codable, Equatable {
+  public var contactIDs: [String]?
   public var annotation = "", color = "", icon = "", graphic = ""
   public var sticky = false, daily = false
   public init() {}

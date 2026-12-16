@@ -25,6 +25,17 @@ struct MeetingFields: View {
   var body: some View {
     DisclosureGroup("Invitación por correo") {
       field("Organizador", .organizer)
+      if !state.contacts.identities.isEmpty {
+        Menu("Usar mi dirección") {
+          ForEach(state.contacts.identities, id: \.self) { email in
+            Button(email) {
+              row.participants =
+                [Attendee(email, role: .organizer)]
+                + (row.participants ?? []).filter { $0.role != .organizer }
+            }
+          }
+        }
+      }
       field("Obligatorios", .required)
       field("Opcionales", .optional)
       field("Salas", .room)
@@ -78,6 +89,13 @@ struct InvitationsView: View {
       }
       Text("Comprueba el remitente en tu correo. Los archivos ICS no acreditan su identidad.")
       TextField("Mi dirección para responder", text: $identity)
+      if !state.contacts.identities.isEmpty {
+        Menu("Mis identidades") {
+          ForEach(state.contacts.identities, id: \.self) { email in
+            Button(email) { identity = email }
+          }
+        }
+      }
       TextField("Comentario para el organizador", text: $comment)
       DatePicker("Hora alternativa", selection: $proposed)
       Text(problem).foregroundStyle(.red)

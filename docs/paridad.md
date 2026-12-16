@@ -41,7 +41,7 @@ Fuentes del inventario de Mac consultadas para el plan inicial: [BusyCal](https:
 | B36 | Reemplazar | 07 | Parcial · Archivo → Reemplazar en resultados |
 | B37 | Filtros | 07 | Parcial · Guardar búsqueda |
 | B38 | Horas | 07 | Parcial · Comparar suma y ocupación |
-| B39 | Contactos | 09 | Parcial · Personas y grupos → Leer Contactos |
+| B39 | Contactos | 09 | Parcial · Personas y grupos → Leer Contactos → Historial y enlace a BusyContacts |
 | B40 | Invitaciones | 09 | Parcial · Revisar un ICS y preparar respuesta EML |
 | B41 | Bloqueos cruzados | 09 | Parcial · Archivo → Reglas de bloqueo |
 | B42 | Disponibilidad | 09 | Parcial · Huecos locales |

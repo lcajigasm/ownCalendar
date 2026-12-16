@@ -15,6 +15,7 @@ public struct Item: Identifiable, Codable, Equatable {
   public var start: Date, end: Date
   public var floating: Bool?
   public var unmapped: [String]?
+  var embeddedZone: EmbeddedZone?
   public var zone = TimeZone.current.identifier
   public var allDay = false, task = false, done = false, busy = true, hidden = false,
     confidential = false
@@ -42,6 +43,10 @@ public struct Item: Identifiable, Codable, Equatable {
   public var afterCompletion: Bool?
   public var successor: UUID?
   public var extraDates: [Date]?
+  public var byDay: [String]?
+  public var recurrenceFilters: [String: [Int]]?
+  public var setPositions: [Int]?
+  public var weekStart: Int?
   public var lastWeekday: Int?
   public var arrivalZone: String?
   public var excluded: [Date] = []
@@ -54,7 +59,9 @@ public struct Item: Identifiable, Codable, Equatable {
   }
   public var calendar: Calendar {
     var c = Calendar(identifier: .gregorian)
-    c.timeZone = TimeZone(identifier: zone) ?? .current
+    c.timeZone =
+      customZone.flatMap { TimeZone(secondsFromGMT: $0.offset(at: start)) } ?? TimeZone(
+        identifier: zone) ?? .current
     return c
   }
   public func moved(to date: Date) -> Self {
@@ -65,7 +72,9 @@ public struct Item: Identifiable, Codable, Equatable {
   }
   public func occurrences(_ range: Range<Date>) -> [Item] {
     guard interval > 0 && interval <= 999 else { return [] }
-    var additional = Set(extraDates ?? []).subtracting(excluded).map { moved(to: $0) }.filter {
+    var additional = Set(extraDates ?? []).subtracting(excluded).subtracting([start]).map {
+      moved(to: $0)
+    }.filter {
       $0.start < range.upperBound && $0.end > range.lowerBound
     }
     if frequency == .once || (task && afterCompletion == true) {
@@ -75,36 +84,9 @@ public struct Item: Identifiable, Codable, Equatable {
       return additional.sorted { $0.start < $1.start }
     }
     let c = calendar
-    let unit: Calendar.Component = [
-      .daily: .day, .weekly: .weekOfYear, .monthly: .month, .yearly: .year,
-    ][frequency]!
     var result: [Item] = []
-    var seen = 0
-    for n in 0..<100000 {
-      guard var d = c.date(byAdding: unit, value: n * interval, to: start) else { break }
-      if unit == .month, let weekday = lastWeekday, n > 0 {
-        guard let month = c.dateInterval(of: .month, for: d),
-          let last = c.date(byAdding: .day, value: -1, to: month.end),
-          let day = c.date(
-            byAdding: .day, value: -((c.component(.weekday, from: last) - weekday + 7) % 7),
-            to: last),
-          let aligned = c.date(
-            bySettingHour: c.component(.hour, from: start),
-            minute: c.component(.minute, from: start), second: c.component(.second, from: start),
-            of: day)
-        else { continue }
-        d = aligned
-      }
-      if d >= range.upperBound || d > (until ?? .distantFuture) { break }
-      if !allDay && c.component(.hour, from: d) != c.component(.hour, from: start) { continue }
-      if ((unit == .month && lastWeekday == nil) || unit == .year)
-        && c.component(.day, from: d) != c.component(.day, from: start)
-      {
-        continue
-      }
-      seen += 1
-      if count > 0 && seen > count { break }
-      if excluded.contains(d) { continue }
+    let exceptions = Set(excluded)
+    for d in recurrenceStarts(range) where !exceptions.contains(d) {
       var row = moved(to: d)
       if allDay {
         row.end =
@@ -156,6 +138,10 @@ public struct Agenda: Codable, Equatable {
         row.frequency = .once
         row.extraDates = nil
         row.lastWeekday = nil
+        row.byDay = nil
+        row.setPositions = nil
+        row.recurrenceFilters = nil
+        row.weekStart = nil
         row.excluded = []
         save(row)
       }

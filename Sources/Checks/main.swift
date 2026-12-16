@@ -60,7 +60,7 @@ try check(
     && restored.items.first?.notes == row.notes && restored.items.first?.title == row.title
     && restored.items.first?.alert == 15, "ICS doble importación")
 try check(
-  (try? Exchange.parse(ics.replacingOccurrences(of: "FREQ=DAILY", with: "FREQ=YEARLY;BYMONTH=3")))
+  (try? Exchange.parse(ics.replacingOccurrences(of: "FREQ=DAILY", with: "FREQ=YEARLY;BYMONTH=")))
     == nil, "Rechazo de regla incompleta")
 let stats = durations([row, row.moved(to: now.addingTimeInterval(1800))], in: span)
 try check(stats.total == 120 && stats.occupied == 90, "Tiempo solapado")
@@ -605,4 +605,129 @@ let reservationImport = reservationPreview.simulate(
 try check(
   reservationImport.0.items.first?.group == "Trabajo"
     && preview.suggestedDestination == "Importados", "Destino en la revisión de importación")
+func ruleSample(_ rule: String) throws -> Item {
+  try Exchange.parse(
+    "BEGIN:VEVENT\nUID:rule\nDTSTART;TZID=Europe/Madrid:20260130T100000\nRRULE:" + rule
+      + "\nEND:VEVENT")[0]
+}
+var alternating = try ruleSample("FREQ=WEEKLY;INTERVAL=2;BYDAY=FR,SU;WKST=MO;COUNT=4")
+try check(
+  alternating.occurrences(twoYears).map(\.start) == [
+    date(2026, 1, 30), date(2026, 2, 1), date(2026, 2, 13), date(2026, 2, 15),
+  ], "Semana quincenal desde lunes")
+alternating.weekStart = 1
+try check(
+  alternating.occurrences(twoYears).map(\.start) == [
+    date(2026, 1, 30), date(2026, 2, 8), date(2026, 2, 13), date(2026, 2, 22),
+  ], "Invalidar caché al cambiar WKST")
+let workMonth = try ruleSample("FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=1,-1;COUNT=5")
+try check(
+  try Exchange.parse(Exchange.ics([workMonth]))[0].occurrences(twoYears).map(\.start) == [
+    date(2026, 1, 30), date(2026, 2, 2), date(2026, 2, 27), date(2026, 3, 2), date(2026, 3, 31),
+  ], "Primer y último laborable con horario de verano")
+let ordinalMonth = try ruleSample("FREQ=MONTHLY;BYDAY=2MO,-1FR;UNTIL=20260227T090000Z")
+try check(
+  ordinalMonth.occurrences(twoYears).map(\.start) == [
+    date(2026, 1, 30), date(2026, 2, 9), date(2026, 2, 27),
+  ], "Ordinales y fin inclusivo")
+for badRule in [
+  "FREQ=WEEKLY;BYDAY=2MO", "FREQ=MONTHLY;BYDAY=TU;BYSETPOS=0", "FREQ=WEEKLY;WKST=XX",
+  "FREQ=DAILY;COUNT=2;COUNT=1",
+] {
+  try check((try? ruleSample(badRule)) == nil, "Rechazar " + badRule)
+}
+let aliasCalendar = """
+  BEGIN:VCALENDAR
+  BEGIN:VTIMEZONE
+  TZID:Office
+  X-LIC-LOCATION:Europe/Madrid
+  END:VTIMEZONE
+  BEGIN:VEVENT
+  UID:office
+  DTSTART;TZID=Office:20260328T100000
+  RRULE:FREQ=DAILY;COUNT=3
+  END:VEVENT
+  END:VCALENDAR
+  """
+let officeSeries = try ImportPreview(aliasCalendar).accepted[0]
+try check(
+  officeSeries.occurrences(twoYears).map(\.start) == [
+    date(2026, 3, 28), date(2026, 3, 29), date(2026, 3, 30),
+  ], "VTIMEZONE y cambio de hora")
+let zoneExport = Exchange.ics([officeSeries])
+try check(
+  zoneExport.contains("BEGIN:DAYLIGHT") && zoneExport.contains("TZOFFSETTO:+0200"),
+  "Exportar transiciones de Madrid")
+let fixedCalendar = aliasCalendar.replacingOccurrences(
+  of: "X-LIC-LOCATION:Europe/Madrid", with: "BEGIN:STANDARD\nTZOFFSETTO:+0530\nEND:STANDARD")
+try check(
+  try Exchange.parse(fixedCalendar)[0].calendar.timeZone.secondsFromGMT() == 19800,
+  "VTIMEZONE de desplazamiento fijo")
+let customCalendar = aliasCalendar.replacingOccurrences(
+  of: "X-LIC-LOCATION:Europe/Madrid",
+  with: """
+    BEGIN:STANDARD
+    DTSTART:20241027T030000
+    TZOFFSETFROM:+0330
+    TZOFFSETTO:+0230
+    RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
+    END:STANDARD
+    BEGIN:DAYLIGHT
+    DTSTART:20240331T020000
+    TZOFFSETFROM:+0230
+    TZOFFSETTO:+0330
+    RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU
+    END:DAYLIGHT
+    """)
+let customSeries = try ImportPreview(customCalendar).accepted[0]
+let customDates = customSeries.occurrences(twoYears).map(\.start)
+try check(
+  customDates.count == 3 && customDates[1].timeIntervalSince(customDates[0]) == 23 * 3600
+    && customDates[2].timeIntervalSince(customDates[1]) == 86400,
+  "Transición personalizada de primavera")
+let otherSeries = try Exchange.parse(
+  customCalendar.replacingOccurrences(of: "+0330", with: "+0430"))[0]
+try check(
+  otherSeries.occurrences(twoYears)[1].start == customDates[1].addingTimeInterval(-3600),
+  "Aislar cachés de zonas homónimas")
+let bothCustom = try Exchange.parse(Exchange.ics([customSeries, otherSeries]))
+try check(
+  bothCustom[0].occurrences(twoYears).map(\.start) == customDates
+    && bothCustom[1].customZoneName == otherSeries.customZoneName,
+  "Exportar dos zonas independientes")
+var zoneAgenda = Agenda()
+zoneAgenda.save(customSeries)
+try check(
+  try Backup.decode(Backup.encode(zoneAgenda)) == zoneAgenda, "Restaurar zona personalizada")
+let monthEnds = try ruleSample("FREQ=MONTHLY;BYMONTHDAY=15,-1;BYHOUR=10,14;BYSETPOS=-1;COUNT=4")
+try check(
+  try Exchange.parse(Exchange.ics([monthEnds]))[0].occurrences(twoYears).map(\.start) == [
+    date(2026, 1, 30), date(2026, 1, 31, 14), date(2026, 2, 28, 14), date(2026, 3, 31, 14),
+  ], "BYSETPOS después de mes y hora")
+let monthChoice = try ruleSample("FREQ=YEARLY;BYMONTH=1,3;BYDAY=-1FR;COUNT=4")
+try check(
+  monthChoice.occurrences(twoYears).map(\.start) == [
+    date(2026, 1, 30), date(2026, 3, 27), date(2027, 1, 29), date(2027, 3, 26),
+  ], "Ordinal dentro de los meses elegidos")
+let countdown = try ruleSample("FREQ=YEARLY;BYYEARDAY=30,-1;COUNT=3")
+try check(
+  countdown.occurrences(twoYears).map(\.start) == [
+    date(2026, 1, 30), date(2026, 12, 31), date(2027, 1, 30),
+  ], "Días del año positivos y negativos")
+try check((try? ruleSample("FREQ=DAILY;BYHOUR=24")) == nil, "Rechazar hora fuera del día")
+var linkedMeeting = dentist
+linkedMeeting.linkContact("private-contact-id")
+linkedMeeting.linkContact("private-contact-id")
+try check(
+  linkedMeeting.details?.contactIDs?.count == 1
+    && linkedMeeting.relates(to: "private-contact-id", emails: []), "Asociar persona sin correo")
+try check(
+  !Exchange.ics([linkedMeeting]).contains("private-contact-id"), "Identificador local fuera de ICS")
+linkedMeeting.participants = [Attendee("TEST@example.org", role: .optional)]
+try check(
+  linkedMeeting.relates(to: "other", emails: [" test@example.org "]),
+  "Historial por alias de asistente")
+try check(
+  ContactLinks.busyContacts("a+b/x@example.org")?.absoluteString
+    == "busycontacts://show/a%2Bb%2Fx%40example%2Eorg", "Codificar dirección BusyContacts")
 print(passed, "comprobaciones superadas")

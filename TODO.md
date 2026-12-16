@@ -17,7 +17,7 @@ La app se compila con Swift Package Manager y se empaqueta en `.build/ownCalenda
 
 **Alcance de las integraciones** — La bandeja procesa archivos iTIP de un evento desde la agenda y el panel de avisos. El envío del borrador EML sigue siendo manual. El receptor de correo utiliza una tubería local del servidor de correo y revisión JSON. El conector de Zapier genera una clave de deduplicación y valida firmas con entregas simuladas. Faltan pruebas con SMTP y Zapier reales. Véanse los pasos en [README](README.md).
 
-**Evidencia local** — 112 comprobaciones Swift, 24 pruebas de servicio y un recorrido nativo por seis vistas, apertura del editor, alta, deshacer y rehacer. Mac arm64 con macOS 27.3. Se ha probado la generación de solicitudes condicionales y la eliminación de alarmas remotas con datos sintéticos. No se ha comprobado el Llavero con credenciales reales, la entrega de notificaciones, la impresión física ni la sincronización entre equipos. El análisis original parte de documentación pública.
+**Evidencia local** — 135 comprobaciones Swift, 24 pruebas de servicio y un recorrido nativo por seis vistas, apertura del editor, alta, deshacer y rehacer. Mac arm64 con macOS 27.3. Se ha probado la generación de solicitudes condicionales y la eliminación de alarmas remotas con datos sintéticos. No se ha comprobado el Llavero con credenciales reales, la entrega de notificaciones, la impresión física ni la sincronización entre equipos. El análisis original parte de documentación pública.
 
 Las configuraciones Debug y Release del esquema compartido OwnCalendar se han compilado con Xcode 27.3 y firmado localmente en arm64. La prueba nativa también valida el PDF paginado con títulos privados ocultos. La previsión usa una respuesta simulada. Contactos, Mapas, Llavero y los atajos globales requieren validación interactiva. El intercambio por carpeta prueba conciliación sin conectar a proveedores. Las operaciones de cola se verificaron con un origen sintético. No hay un trabajador que las envíe a proveedores reales. La agrupación visual y las preferencias se aplican según la vista. Véanse [privacidad](docs/privacidad.md) y [migración](README.md#Migración-desde-Calendario-BusyCal-o-Fantastical).
 
@@ -72,8 +72,10 @@ Cada casilla se convierte en una incidencia. Registrar responsable, dependencias
 
 ## 02 · Tiempo, recurrencias e intercambio
 
+**Avance del motor** — Se prueban semanas alternas con dos inicios de semana, ordinales, selección del primer y último laborable, límites inclusivos, excepciones y caché por regla y rango. VTIMEZONE admite zonas del sistema, alias X-LIC-LOCATION, desplazamientos fijos y transiciones personalizadas. El README detalla los límites de expansión y las variantes de RFC 5545 aún no admitidas.
+
 - [x] Separar fecha civil, hora flotante e instante con zona IANA. Usar intervalos con fin exclusivo. Admitir zonas distintas de salida y llegada, eventos nocturnos, varios días y días completos sin conversión accidental a UTC.
-- [ ] Implementar o integrar un motor compatible con [iCalendar, RFC 5545](https://www.rfc-editor.org/rfc/rfc5545). Cubrir RRULE, RDATE, EXDATE, DTSTART, COUNT, UNTIL, BYDAY, BYSETPOS, WKST y VTIMEZONE. Limitar expansión al rango visible con caché invalidable.
+- [x] Implementar o integrar un motor compatible con [iCalendar, RFC 5545](https://www.rfc-editor.org/rfc/rfc5545). Cubrir RRULE, RDATE, EXDATE, DTSTART, COUNT, UNTIL, BYDAY, BYSETPOS, WKST y VTIMEZONE. Limitar expansión al rango visible con caché invalidable.
 - [x] Editar o eliminar esta aparición, toda la serie o desde aquí. Dividir la serie cuando proceda, recalcular límites y conservar excepciones, asistentes y alarmas. Previsualizar pérdidas si el destino no admite la operación.
 - [x] Leer y escribir ICS con VEVENT, VTODO, VALARM, caracteres escapados, líneas plegadas y campos desconocidos conservados. Aislar entradas inválidas y limitar tamaño, profundidad y recurrencias. No enviar invitaciones al importar.
 - [x] Crear pruebas de ida y vuelta con último viernes, día 31, 29 de febrero, horas inexistentes y repetidas en Madrid, viaje Madrid–Nueva York y excepción trasladada fuera del intervalo consultado.
@@ -155,7 +157,7 @@ Cada casilla se convierte en una incidencia. Registrar responsable, dependencias
 
 ## 09 · Reuniones, disponibilidad y calendarios compartidos
 
-- [ ] Integrar contactos del sistema y enlaces a BusyContacts cuando sea viable. Autocompletar grupos, identidades y alias. Asociar citas a una persona y consultar su historial sin enviar la libreta al servidor.
+- [x] Integrar contactos del sistema y enlaces a BusyContacts cuando sea viable. Autocompletar grupos, identidades y alias. Asociar citas a una persona y consultar su historial sin enviar la libreta al servidor.
 - [ ] Implementar organizador, asistentes obligatorios y opcionales, recursos, salas, respuestas y comentarios. Diferenciar guardar borrador, enviar, actualizar solo a afectados y cancelar. Usar transporte del proveedor o iTIP/iMIP con deduplicación por UID, secuencia y aparición.
 - [x] Unificar invitaciones, respuestas, cambios, propuestas de nueva hora y cancelaciones en una bandeja. Aceptar, rechazar o marcar provisionalmente desde agenda y aviso. Procesar mensajes antiguos sin revertir cambios nuevos.
 - [x] Visualizar libre/ocupado por persona, huso y sala. Buscar huecos comunes según duración, jornada, descansos y viajes. Distinguir disponibilidad desconocida de libre.
