@@ -43,6 +43,7 @@ These builds use an ad hoc signature and have no Developer ID signature or Apple
 | See existing accounts | [Read calendars and dated reminders through EventKit](https://lcajigasm.github.io/ownCalendar/en/sources.html). Local edits stay separate from those accounts |
 | Subscribe to a CalDAV calendar | [Discover events and tasks](https://lcajigasm.github.io/ownCalendar/en/sources.html#part-3) on an HTTPS server. Read-only access has been tested with local Radicale and Xandikos servers |
 | Read Google Calendar and Tasks | [Connect a desktop OAuth client](https://lcajigasm.github.io/ownCalendar/en/sources.html#part-5) to view a personal or shared calendar, Meet links, task lists and subtasks. Live Google account verification is pending |
+| Read Outlook and Microsoft To Do | [Use a Microsoft Entra desktop client](https://lcajigasm.github.io/ownCalendar/en/sources.html#part-6) to view a primary or delegated calendar, Teams links and room capacity. Live Microsoft account verification is pending |
 | Manage Todoist tasks | [Connect a test account](https://lcajigasm.github.io/ownCalendar/en/sources.html#part-4) to create, rename and complete tasks. Live account verification is pending |
 | Coordinate with others | [Review invitations](https://lcajigasm.github.io/ownCalendar/en/meetings.html) and [host booking pages, polls and RSVPs](https://lcajigasm.github.io/ownCalendar/en/booking.html) |
 | Connect your tools | [Shortcuts, Spotlight, AppleScript, Raycast and keyboard commands](https://lcajigasm.github.io/ownCalendar/en/shortcuts.html) |
@@ -103,7 +104,7 @@ The script builds in a fresh directory. It checks the signed permissions of the 
 
 ## Verify a change
 
-Open a [macOS run](https://github.com/lcajigasm/ownCalendar/actions/workflows/mac.yml) and read **Summary** for the commit, runner, architecture and outcome of each check. Compilation, simulated contracts and local execution have separate rows. A skipped check provides no evidence. The provider tests below use synthetic Calendar and Reminders records and simulated responses from Zoom, Teams, Webex, Google Meet, Google Calendar, Tasks and Todoist. The Google OAuth callback runs on a temporary loopback port with a simulated token exchange. They require no account tokens.
+Open a [macOS run](https://github.com/lcajigasm/ownCalendar/actions/workflows/mac.yml) and read **Summary** for the commit, runner, architecture and outcome of each check. Compilation, simulated contracts and local execution have separate rows. A skipped check provides no evidence. The provider tests below use synthetic Calendar and Reminders records and simulated responses from Zoom, Teams, Webex, Google Meet, Google Calendar, Tasks, Microsoft Graph and Todoist. Google and Microsoft OAuth callbacks run on temporary loopback ports with simulated token exchanges. The tests require no account tokens.
 
 ```sh
 scripts/build.sh

@@ -870,5 +870,15 @@
   "Lectura OAuth, cambios, calendarios compartidos, color, Meet, listas y subtareas. Caducidad de cursor simulada. Faltan pruebas con cuentas reales": "Lecture OAuth, modifications, agendas partagés, couleur, Meet, listes et sous-tâches. Expiration du curseur simulée. Comptes réels à vérifier",
   "OAuth": "OAuth",
   "Google Calendar API": "Google Calendar API",
-  "Google Tasks API": "Google Tasks API"
+  "Google Tasks API": "Google Tasks API",
+  "En Calendarios abre Microsoft 365 y Outlook. Usa el ID de una aplicación de escritorio pública de Microsoft Entra con redirección a http://localhost. Se piden User.Read y Calendars.Read. Para consultar otro buzón escribe su dirección antes de conectar. Requiere acceso compartido y Calendars.Read.Shared.": "Dans Calendarios, ouvrez Microsoft 365 y Outlook. Utilisez l’identifiant d’un client public de bureau Microsoft Entra avec redirection vers http://localhost. L’application demande User.Read et Calendars.Read. Pour consulter une autre boîte, saisissez son adresse avant la connexion. Il faut un accès partagé et Calendars.Read.Shared.",
+  "Actualizar lee los cambios del calendario principal o vuelve a leer el calendario delegado. To Do y las salas son opcionales. Si falta Tasks.Read o Place.Read.All, el panel indica qué datos no se pudieron consultar. El directorio muestra capacidad, sin reservar salas. Solo lectura y pruebas con respuestas simuladas.": "Actualizar lit les changements de l’agenda principal ou recharge l’agenda délégué. To Do et les salles sont facultatifs. Si Tasks.Read ou Place.Read.All manque, le panneau indique les données indisponibles. L’annuaire affiche la capacité sans réserver les salles. Lecture seule et tests avec réponses simulées.",
+  "El navegador responde por un puerto local temporal con PKCE. Microsoft recibe las consultas de calendario, el buzón indicado y las opciones autorizadas. El token y los resultados se mantienen en memoria hasta desconectar o salir. Vuelve a conectar al caducar la sesión.": "Le navigateur répond via un port local temporaire avec PKCE. Microsoft reçoit les requêtes d’agenda, l’adresse de la boîte indiquée et les demandes autorisées. Le jeton et les résultats restent en mémoire jusqu’à la déconnexion ou la fermeture. Reconnectez-vous à la fin de la session.",
+  "Parcial · cambios de Outlook y permisos simulados": "Partiel · changements Outlook et autorisations simulées",
+  "Buzón compartido de lectura": "Lecture de boîte partagée",
+  "Listas de To Do": "Listes To Do",
+  "Salas y enlace de Teams": "Salles et lien Teams",
+  "Microsoft Graph de lectura, cambios delta, buzón delegado, salas, Teams y To Do. Restricciones simuladas. Faltan cuentas reales": "Microsoft Graph en lecture, changements delta, boîte déléguée, salles, Teams et To Do. Restrictions simulées. Comptes réels à vérifier",
+  "Microsoft Entra": "Microsoft Entra",
+  "To Do": "To Do"
 }

@@ -870,5 +870,15 @@
   "Lectura OAuth, cambios, calendarios compartidos, color, Meet, listas y subtareas. Caducidad de cursor simulada. Faltan pruebas con cuentas reales": "OAuth reads, changes, shared calendars, color, Meet, lists and subtasks. Simulated cursor expiry. Live accounts unverified",
   "OAuth": "OAuth",
   "Google Calendar API": "Google Calendar API",
-  "Google Tasks API": "Google Tasks API"
+  "Google Tasks API": "Google Tasks API",
+  "En Calendarios abre Microsoft 365 y Outlook. Usa el ID de una aplicación de escritorio pública de Microsoft Entra con redirección a http://localhost. Se piden User.Read y Calendars.Read. Para consultar otro buzón escribe su dirección antes de conectar. Requiere acceso compartido y Calendars.Read.Shared.": "Open Microsoft 365 y Outlook under Calendarios. Use a Microsoft Entra public desktop client ID with http://localhost as its redirect URI. The app requests User.Read and Calendars.Read. To view another mailbox, enter its address before connecting. This requires shared access and Calendars.Read.Shared.",
+  "Actualizar lee los cambios del calendario principal o vuelve a leer el calendario delegado. To Do y las salas son opcionales. Si falta Tasks.Read o Place.Read.All, el panel indica qué datos no se pudieron consultar. El directorio muestra capacidad, sin reservar salas. Solo lectura y pruebas con respuestas simuladas.": "Actualizar fetches changes to your primary calendar or reloads the delegated calendar. To Do and rooms are optional. If Tasks.Read or Place.Read.All is missing, the panel identifies unavailable data. The directory shows capacity. It cannot book rooms. Read-only access has been tested with simulated responses.",
+  "El navegador responde por un puerto local temporal con PKCE. Microsoft recibe las consultas de calendario, el buzón indicado y las opciones autorizadas. El token y los resultados se mantienen en memoria hasta desconectar o salir. Vuelve a conectar al caducar la sesión.": "The browser returns through a temporary local port with PKCE. Microsoft receives calendar requests, the mailbox address you enter and requests for authorized options. The token and results stay in memory until you disconnect or quit. Reconnect when the session expires.",
+  "Parcial · cambios de Outlook y permisos simulados": "Partial · Outlook changes and simulated permissions",
+  "Buzón compartido de lectura": "Read access to shared mailbox",
+  "Listas de To Do": "To Do lists",
+  "Salas y enlace de Teams": "Rooms and Teams link",
+  "Microsoft Graph de lectura, cambios delta, buzón delegado, salas, Teams y To Do. Restricciones simuladas. Faltan cuentas reales": "Read-only Microsoft Graph, delta changes, delegated mailbox, rooms, Teams and To Do. Simulated restrictions. Live accounts unverified",
+  "Microsoft Entra": "Microsoft Entra",
+  "To Do": "To Do"
 }

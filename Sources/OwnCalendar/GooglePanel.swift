@@ -7,10 +7,10 @@ import SwiftUI
   @Published private(set) var busy = false
   @Published private(set) var message = ""
   @Published private(set) var includesTasks = false
-  @Published private(set) var login: GoogleLogin?
+  @Published private(set) var login: DesktopLogin?
   func authorize(_ state: AgendaState, id: String, secret: String, tasks: Bool) async {
     guard !smoke, !busy, login == nil else { return }
-    let flow = GoogleLogin()
+    let flow = DesktopLogin()
     login = flow
     message = ""
     defer { login = nil }

@@ -4,7 +4,36 @@ import Foundation
 import Network
 
 /// One browser authorization attempt. No tokens or callback URLs are written to disk.
-@MainActor public final class GoogleLogin {
+@MainActor public final class DesktopLogin {
+  public typealias Send = @Sendable (URLRequest) async throws -> (Int, Data)
+  public enum Provider {
+    case google
+    case microsoft(rooms: Bool, delegated: Bool)
+  }
+  private let provider: Provider
+  private var host: String {
+    switch provider {
+    case .google: return "127.0.0.1"
+    case .microsoft: return "localhost"
+    }
+  }
+  nonisolated static let network: Send = { request in
+    let config = URLSessionConfiguration.ephemeral
+    config.urlCache = nil
+    config.urlCredentialStorage = nil
+    config.httpShouldSetCookies = false
+    let session = URLSession(
+      configuration: config, delegate: RejectRedirect(), delegateQueue: nil)
+    defer { session.invalidateAndCancel() }
+    let (bytes, response) = try await session.bytes(for: request)
+    guard let http = response as? HTTPURLResponse else { throw Failure("Respuesta no válida") }
+    var data = Data()
+    for try await byte in bytes {
+      guard data.count < 20_000_000 else { throw Failure("Página demasiado grande") }
+      data.append(byte)
+    }
+    return (http.statusCode, data)
+  }
   private var listener: NWListener?
   private var waiting: CheckedContinuation<String, Error>?
   private var deadline: Task<Void, Never>?
@@ -13,7 +42,7 @@ import Network
   private let nonce = UUID().uuidString
   private let verifier = UUID().uuidString + UUID().uuidString
   private var used = false
-  public init() {}
+  public init(_ provider: Provider = .google) { self.provider = provider }
 
   public func cancel() { finish(.failure(CancellationError())) }
   private func finish(_ result: Result<String, Error>) {
@@ -79,7 +108,7 @@ import Network
     guard let port = listener?.port, request.count == 3, request[0] == "GET",
       request[1].hasPrefix("/?"),
       lines.dropFirst().filter({ $0.lowercased().hasPrefix("host:") }).map({ $0.lowercased() }) == [
-        "host: 127.0.0.1:\(port.rawValue)"
+        "host: \(host):\(port.rawValue)"
       ],
       let query = URLComponents(string: String(request[1]))?.queryItems
     else { return nil }
@@ -88,18 +117,43 @@ import Network
       return fields.count == 1 ? fields[0].value : nil
     }
     guard field("state") == nonce else { return nil }
-    if field("error") != nil { return .failure(GoogleError.denied) }
+    if field("error") != nil { return .failure(Failure("Consentimiento denegado")) }
     guard let code = field("code"), !code.isEmpty else { return nil }
     return .success(code)
   }
 
   public func authorize(
-    clientID: String, secret: String, tasks: Bool, transport: GoogleClient.Send? = nil,
+    clientID: String, secret: String, tasks: Bool, transport: Send? = nil,
     open: @escaping @MainActor (URL) -> Bool
   ) async throws -> String {
-    guard !used, clientID.hasSuffix(".apps.googleusercontent.com"),
-      !clientID.contains(where: { $0.isWhitespace })
-    else { throw Failure("ID de cliente de escritorio no válido") }
+    guard !used, !clientID.contains(where: { $0.isWhitespace }) else {
+      throw Failure("ID de cliente de escritorio no válido")
+    }
+    let authorization: String
+    let exchange: String
+    let scope: String
+    switch provider {
+    case .google:
+      guard clientID.hasSuffix(".apps.googleusercontent.com") else {
+        throw Failure("ID de cliente de Google no válido")
+      }
+      scope =
+        "https://www.googleapis.com/auth/calendar.readonly"
+        + (tasks ? " https://www.googleapis.com/auth/tasks.readonly" : "")
+      authorization = "https://accounts.google.com/o/oauth2/v2/auth"
+      exchange = "https://oauth2.googleapis.com/token"
+    case .microsoft(let rooms, let delegated):
+      guard UUID(uuidString: clientID) != nil, secret.isEmpty else {
+        throw Failure("ID de cliente de Microsoft no válido")
+      }
+      authorization = "https://login.microsoftonline.com/common/oauth2/v2.0/authorize"
+      exchange = "https://login.microsoftonline.com/common/oauth2/v2.0/token"
+      var permissions = ["User.Read", "Calendars.Read"]
+      if tasks { permissions.append("Tasks.Read") }
+      if rooms { permissions.append("Place.Read.All") }
+      if delegated { permissions.append("Calendars.Read.Shared") }
+      scope = permissions.map { "https://graph.microsoft.com/" + $0 }.joined(separator: " ")
+    }
     used = true
     let parameters = NWParameters.tcp
     parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
@@ -120,11 +174,8 @@ import Network
             self.cancel()
             return
           }
-          self.redirect = "http://127.0.0.1:\(port.rawValue)/"
-          var url = URLComponents(string: "https://accounts.google.com/o/oauth2/v2/auth")!
-          let scope =
-            "https://www.googleapis.com/auth/calendar.readonly"
-            + (tasks ? " https://www.googleapis.com/auth/tasks.readonly" : "")
+          self.redirect = "http://\(self.host):\(port.rawValue)/"
+          var url = URLComponents(string: authorization)!
           let fields = [
             "client_id": clientID, "redirect_uri": self.redirect, "response_type": "code",
             "scope": scope, "state": self.nonce, "code_challenge": challenge,
@@ -154,7 +205,7 @@ import Network
     }
     try Task.checkCancellation()
     var request = URLRequest(
-      url: URL(string: "https://oauth2.googleapis.com/token")!, timeoutInterval: 30)
+      url: URL(string: exchange)!, timeoutInterval: 30)
     request.httpMethod = "POST"
     request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
     var fields = [
@@ -166,10 +217,11 @@ import Network
       fields.map {
         $0.key + "=" + $0.value.addingPercentEncoding(withAllowedCharacters: .alphanumerics)!
       }.joined(separator: "&").utf8)
-    let (status, response) = try await (transport ?? GoogleClient.network)(request)
+    let (status, response) = try await (transport ?? Self.network)(request)
     struct Token: Decodable { let accessToken: String }
     guard status == 200 else {
-      throw Failure("Google rechazó el intercambio OAuth. Comprueba el cliente de escritorio.")
+      throw Failure(
+        "El proveedor rechazó el intercambio OAuth. Comprueba el cliente de escritorio.")
     }
     let decoder = JSONDecoder()
     decoder.keyDecodingStrategy = .convertFromSnakeCase

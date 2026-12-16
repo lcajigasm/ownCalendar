@@ -51,12 +51,14 @@ extension EKCalendarItem {
   @Published var sharedRows: [UUID: [Item]] = [:]
   @Published var subscriptions: [UUID: UUID] = [:]
   var updatingSubscriptions = false
+  let graph = GraphSession()
+  @Published var graphItems: [Item] = []
   let google = GoogleSession()
   @Published var googleItems: [Item] = []
   let todoist = TodoistSession()
   @Published var todoistItems: [Item] = []
   var allExternal: [Item] {
-    external + googleItems + todoistItems + sharedRows.values.flatMap { $0 }
+    external + graphItems + googleItems + todoistItems + sharedRows.values.flatMap { $0 }
   }
   @Published var external: [Item] = []
   @Published var error: String?

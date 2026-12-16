@@ -416,3 +416,13 @@ En Calendarios abre Google Calendar y Tasks. Activa las API de Calendar y Tasks 
 Selecciona un calendario propio o compartido. Actualizar lee los cambios de las citas de un año antes a un año después y vuelve a leer las listas activas de tareas. Las tareas sin fecha se quedan en el panel. Si caduca el cursor se repite la lectura completa. Al caducar la sesión debes volver a conectar. Solo lectura. Pruebas con respuestas simuladas.
 
 [OAuth](https://developers.google.com/identity/protocols/oauth2/native-app) · [Google Calendar API](https://developers.google.com/workspace/calendar/api/guides/sync) · [Google Tasks API](https://developers.google.com/workspace/tasks/reference/rest/v1/tasks/list)
+
+## Microsoft 365 y Outlook
+
+![Microsoft 365 y Outlook](docs/images/outlook.png)
+
+En Calendarios abre Microsoft 365 y Outlook. Usa el ID de una aplicación de escritorio pública de Microsoft Entra con redirección a http://localhost. Se piden User.Read y Calendars.Read. Para consultar otro buzón escribe su dirección antes de conectar. Requiere acceso compartido y Calendars.Read.Shared.
+
+Actualizar lee los cambios del calendario principal o vuelve a leer el calendario delegado. To Do y las salas son opcionales. Si falta Tasks.Read o Place.Read.All, el panel indica qué datos no se pudieron consultar. El directorio muestra capacidad, sin reservar salas. Solo lectura y pruebas con respuestas simuladas.
+
+[Microsoft Entra](https://learn.microsoft.com/en-us/entra/identity-platform/reply-url) · [Microsoft Graph](https://learn.microsoft.com/en-us/graph/delta-query-events) · [To Do](https://learn.microsoft.com/en-us/graph/api/todo-list-lists?view=graph-rest-1.0)

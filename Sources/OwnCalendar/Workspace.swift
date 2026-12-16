@@ -48,6 +48,7 @@ struct Workspace: View {
   @LocalState private var reporting = false
   @LocalState private var findingTime = false
   @LocalState private var taskPanel = false
+  @LocalState private var graphPanel = false
   @LocalState private var googlePanel = false
   @LocalState private var todoistPanel = false
   @LocalState private var feedPanel = false
@@ -146,8 +147,17 @@ struct Workspace: View {
   private var floatingSelection: Binding<Item?> {
     Binding(get: { pinned ? nil : selection }, set: { value in if !pinned { selection = value } })
   }
+  private func sourceSheets(_ range: Range<Date>, _ rows: [Item]) -> some View {
+    calendarWindow(range, rows)
+      .sheet(isPresented: $directSync) { DirectSyncPanel() }
+      .sheet(isPresented: $profilePanel) { ProfilePanel() }
+      .sheet(isPresented: $feedPanel) { FeedPanel(feeds: state.feeds) }
+      .sheet(isPresented: $todoistPanel) { TodoistPanel(model: state.todoist) }
+      .sheet(isPresented: $googlePanel) { GooglePanel(model: state.google) }
+      .sheet(isPresented: $graphPanel) { GraphPanel(model: state.graph) }
+  }
   private func navigation(_ range: Range<Date>, _ rows: [Item]) -> some View {
-    calendarWindow(range, rows).modifier(
+    sourceSheets(range, rows).modifier(
       ExternalNavigation(
         period: $period, date: $date, draft: $draft, query: $query, selected: $selection)
     )
@@ -774,12 +784,9 @@ struct Workspace: View {
         Button("Panel de tareas…") { taskPanel = true }.sheet(isPresented: $taskPanel) {
           TaskPanel()
         }
-        Button("Google Calendar y Tasks…") { googlePanel = true }.sheet(isPresented: $googlePanel) {
-          GooglePanel(model: state.google)
-        }
-        Button("Todoist…") { todoistPanel = true }.sheet(isPresented: $todoistPanel) {
-          TodoistPanel(model: state.todoist)
-        }
+        Button("Microsoft 365 y Outlook…") { graphPanel = true }
+        Button("Google Calendar y Tasks…") { googlePanel = true }
+        Button("Todoist…") { todoistPanel = true }
         Toggle("Solo tareas", isOn: $showTasks)
         Toggle("Mostrar ocultos", isOn: $reveal)
       }
@@ -827,20 +834,12 @@ struct Workspace: View {
         }
         Button("Asistentes locales…") { assistantPanel = true }.sheet(isPresented: $assistantPanel)
         { AssistantPanel() }
-        Button("Sincronización directa…") { directSync = true }.sheet(isPresented: $directSync) {
-          DirectSyncPanel()
-        }
-        Button("Perfil privado entre Macs…") { profilePanel = true }.sheet(
-          isPresented: $profilePanel
-        ) {
-          ProfilePanel()
-        }
+        Button("Sincronización directa…") { directSync = true }
+        Button("Perfil privado entre Macs…") { profilePanel = true }
         Button("Intercambiar por carpeta…") { syncPanel = true }.sheet(isPresented: $syncPanel) {
           SyncPanel()
         }
-        Button("Suscripciones ICS…") { feedPanel = true }.sheet(isPresented: $feedPanel) {
-          FeedPanel(feeds: state.feeds)
-        }
+        Button("Suscripciones ICS…") { feedPanel = true }
         Button(state.connected ? "Desconectar" : "Ver calendarios y tareas") {
           Task { await state.connect() }
         }
@@ -1160,9 +1159,10 @@ struct Workspace: View {
           ($appearance, "appearance"), ($directSync, "sync"), ($feedPanel, "feeds"),
           ($automationPanel, "rules"), ($support, "support"), ($profilePanel, "profile"),
           ($sharingDemo, "sharing"), ($videoDemo, "video"), ($davDemo, "caldav"),
-          ($todoistPanel, "todoist"), ($googlePanel, "google"),
+          ($todoistPanel, "todoist"), ($googlePanel, "google"), ($graphPanel, "outlook"),
         ] {
           try await Task.sleep(for: .milliseconds(600))
+          if name == "outlook" { try await state.graph.preview() }
           if name == "google" { try await state.google.preview() }
           if name == "todoist" { try await state.todoist.preview() }
           flag.wrappedValue = true

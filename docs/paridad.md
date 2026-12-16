@@ -68,7 +68,7 @@ Fuentes del inventario de Mac consultadas para el plan inicial: [BusyCal](https:
 | [B61](https://www.busymac.com/docs/busycal/140077-using-busycal-with-apple-calendar) | Mac | Calendario del sistema | 04 | Parcial · EventKit |
 | [B62](https://www.busymac.com/docs/busycal/70630-using-busycal-with-icloud) | Sincronización | iCloud | 08 | Pendiente directo |
 | [B63](https://www.busymac.com/docs/busycal/70636-using-busycal-with-google) | Sincronización | Google | 08 | Parcial · lectura incremental y tareas simuladas |
-| [B64](https://www.busymac.com/docs/busycal/140983-using-busycal-with-office-365-microsoft-graph) | Sincronización | Microsoft Graph | 08 | Pendiente |
+| [B64](https://www.busymac.com/docs/busycal/140983-using-busycal-with-office-365-microsoft-graph) | Sincronización | Microsoft Graph | 08 | Parcial · cambios de Outlook y permisos simulados |
 | [B65](https://www.busymac.com/docs/busycal/70642-using-busycal-with-exchange-office-365) | Sincronización | Exchange | 08 | Pendiente directo |
 | [B66](https://www.busymac.com/docs/busycal/70647-using-busycal-with-caldav) | Sincronización | CalDAV | 08 | Parcial · lectura de citas y tareas con Radicale y Xandikos |
 | [B67](https://www.busymac.com/docs/busycal/128557-using-busycal-with-todoist) | Sincronización | Todoist | 08 | Parcial · tareas activas y cambios con respuestas simuladas |
@@ -127,7 +127,7 @@ Cada fila describe la conexión indicada en ownCalendar 0.1. El guion indica que
 | Servidor propio · titular | Citas y tareas | Crear, editar y borrar | Reglas compatibles | Participantes | Roles revocables |
 | Servidor propio · suscriptor | Según permiso | Solo título | Reglas compatibles | Participantes | Según permiso |
 | Google Calendar y Tasks | Citas ±365 días y tareas | — | Apariciones | Participantes | — |
-| Microsoft 365 y Outlook | — | — | — | — | — |
+| Microsoft 365 y Outlook | Citas ±365 días y tareas | — | Apariciones | Participantes | Buzón compartido de lectura |
 | Exchange | — | — | — | — | — |
 | iCloud directo | — | — | — | — | — |
 | Fruux | — | — | — | — | — |
@@ -144,7 +144,7 @@ Cada fila describe la conexión indicada en ownCalendar 0.1. El guion indica que
 | Servidor propio · titular | Una colección | Locales | Comparte datos privados | Datos del elemento | Datos del elemento |
 | Servidor propio · suscriptor | Una colección | — | Sin citas privadas | Suprimidas | Datos del elemento |
 | Google Calendar y Tasks | Listas y subtareas | — | Privadas en la agenda | — | Color de calendario y Meet |
-| Microsoft 365 y Outlook | — | — | — | — | — |
+| Microsoft 365 y Outlook | Listas de To Do | — | Privadas en la agenda | — | Salas y enlace de Teams |
 | Exchange | — | — | — | — | — |
 | iCloud directo | — | — | — | — | — |
 | Fruux | — | — | — | — | — |

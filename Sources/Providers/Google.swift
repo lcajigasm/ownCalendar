@@ -110,29 +110,12 @@ private struct GoogleTask: Decodable {
 
 public enum GoogleError: Error { case unauthorized, expiredCursor, denied }
 public struct GoogleClient {
-  public typealias Send = @Sendable (URLRequest) async throws -> (Int, Data)
+  public typealias Send = DesktopLogin.Send
   private let send: Send
   private let token: String
   public init(token: String, transport: Send? = nil) {
     self.token = token
-    send = transport ?? Self.network
-  }
-  static let network: Send = { request in
-    let config = URLSessionConfiguration.ephemeral
-    config.urlCache = nil
-    config.urlCredentialStorage = nil
-    config.httpShouldSetCookies = false
-    let session = URLSession(
-      configuration: config, delegate: RejectRedirect(), delegateQueue: nil)
-    defer { session.invalidateAndCancel() }
-    let (bytes, response) = try await session.bytes(for: request)
-    guard let http = response as? HTTPURLResponse else { throw Failure("Respuesta no válida") }
-    var data = Data()
-    for try await byte in bytes {
-      guard data.count < 20_000_000 else { throw Failure("Página demasiado grande") }
-      data.append(byte)
-    }
-    return (http.statusCode, data)
+    send = transport ?? DesktopLogin.network
   }
   private struct Page<T: Decodable>: Decodable {
     let items: [T]?

@@ -85,7 +85,7 @@ jobs:
           | Evidence | Scope | Outcome |
           | --- | --- | --- |
           | Compilation | SwiftPM targets | ${{ steps.compile.outcome }} |
-          | Simulation | Calendar and Reminders mapping, Zoom, Teams, Webex, Meet, Google Calendar, Tasks and Todoist fixtures with a local OAuth callback | ${{ steps.contracts.outcome }} |
+          | Simulation | Calendar and Reminders mapping, Zoom, Teams, Webex, Meet, Google Calendar, Tasks, Microsoft Graph and Todoist fixtures with local OAuth callbacks | ${{ steps.contracts.outcome }} |
           | Execution | Domain, SQLite schema 0 → 1, rollback and widget snapshots with fixture data | ${{ steps.domain.outcome }} |
           | Execution | UTC, Madrid and Los Angeles | ${{ steps.zones.outcome }} |
           | Execution | Service tests including simulated clocks and failures | ${{ steps.services.outcome }} |

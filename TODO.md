@@ -163,7 +163,7 @@ Base técnica del prototipo · SwiftUI para ventanas y ajustes, AppKit para la t
 | Conector pendiente | Implementación y prueba |
 |---|---|
 | Google Calendar y Tasks | Lectura OAuth, cambios, calendarios compartidos, color, Meet, listas y subtareas. Caducidad de cursor simulada. Faltan pruebas con cuentas reales |
-| Microsoft 365 y Outlook | Microsoft Graph, cambios delta, buzones delegados, salas, Teams y To Do. Probar consentimiento restringido |
+| Microsoft 365 y Outlook | Microsoft Graph de lectura, cambios delta, buzón delegado, salas, Teams y To Do. Restricciones simuladas. Faltan cuentas reales |
 | Exchange empresarial | Identificar instalaciones y métodos de acceso compatibles. Probar servidor local y documentar diferencias frente a Graph |
 | iCloud directo, CalDAV, Fruux y servidores propios | Descubrimiento, colecciones, ETag, cambios incrementales o comparación completa, VEVENT y VTODO. Probar contra dos servidores distintos |
 | Todoist | Proyectos, secciones, etiquetas, prioridades, recurrencias y finalización. Verificar cambios en ambos sentidos |

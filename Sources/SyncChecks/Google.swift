@@ -114,7 +114,7 @@ func verifyGoogle() async throws {
 }
 
 @MainActor func verifyGoogleLogin() async throws {
-  let login = GoogleLogin()
+  let login = DesktopLogin()
   let client = "local.apps.googleusercontent.com"
   var callbackTask: Task<Void, Never>?
   let token = try await login.authorize(
@@ -155,7 +155,7 @@ func verifyGoogle() async throws {
     })
   await callbackTask?.value
   guard token == "sample" else { throw Failure("OAuth no devolvió el token esperado") }
-  let cancelled = GoogleLogin()
+  let cancelled = DesktopLogin()
   do {
     _ = try await cancelled.authorize(clientID: client, secret: "", tasks: false) { url in
       precondition(!url.absoluteString.contains("tasks.readonly"))

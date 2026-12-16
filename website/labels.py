@@ -3,6 +3,7 @@ GROUPS = {'basics':['start','calendar','migration','sources','meetings'],
           'services':['sync','booking','automation','extensions'],
           'reference':['shortcuts','privacy','development','performance','coverage','plan']}
 TEXT = """
+shot_outlook|Outlook con reuniones de Teams, tareas y salas de ejemplo|Outlook with sample Teams meetings, tasks and rooms|Outlook avec exemples de réunions Teams, tâches et salles|Outlook mit Beispielen für Teams-Besprechungen, Aufgaben und Räume|Outlook con esempi di riunioni Teams, attività e sale
 shot_google|Calendario de Google, enlace de Meet y subtareas de ejemplo|Google calendar, Meet link and sample subtasks|Agenda Google, lien Meet et exemples de sous-tâches|Google-Kalender, Meet-Link und Beispielunteraufgaben|Calendario Google, link Meet e sottoattività di esempio
 shot_todoist|Proyectos y tareas de Todoist con datos ficticios|Todoist projects and tasks with sample data|Projets et tâches Todoist avec des données fictives|Todoist-Projekte und -Aufgaben mit Beispieldaten|Progetti e attività Todoist con dati fittizi
 shot_widgets|Previsualización de los cinco widgets con datos ficticios|Preview of all five widgets with sample data|Aperçu des cinq widgets avec des données fictives|Vorschau aller fünf Widgets mit Beispieldaten|Anteprima dei cinque widget con dati fittizi

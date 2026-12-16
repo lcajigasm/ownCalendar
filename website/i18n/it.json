@@ -870,5 +870,15 @@
   "Lectura OAuth, cambios, calendarios compartidos, color, Meet, listas y subtareas. Caducidad de cursor simulada. Faltan pruebas con cuentas reales": "Lettura OAuth, modifiche, calendari condivisi, colore, Meet, elenchi e sottoattività. Scadenza del cursore simulata. Account reali da verificare",
   "OAuth": "OAuth",
   "Google Calendar API": "Google Calendar API",
-  "Google Tasks API": "Google Tasks API"
+  "Google Tasks API": "Google Tasks API",
+  "En Calendarios abre Microsoft 365 y Outlook. Usa el ID de una aplicación de escritorio pública de Microsoft Entra con redirección a http://localhost. Se piden User.Read y Calendars.Read. Para consultar otro buzón escribe su dirección antes de conectar. Requiere acceso compartido y Calendars.Read.Shared.": "In Calendarios apri Microsoft 365 y Outlook. Usa l’ID di un client desktop pubblico Microsoft Entra con reindirizzamento a http://localhost. L’app richiede User.Read e Calendars.Read. Per consultare un’altra casella, inserisci l’indirizzo prima di connetterti. Servono accesso condiviso e Calendars.Read.Shared.",
+  "Actualizar lee los cambios del calendario principal o vuelve a leer el calendario delegado. To Do y las salas son opcionales. Si falta Tasks.Read o Place.Read.All, el panel indica qué datos no se pudieron consultar. El directorio muestra capacidad, sin reservar salas. Solo lectura y pruebas con respuestas simuladas.": "Actualizar carica le modifiche del calendario principale o rilegge il calendario delegato. To Do e le sale sono facoltativi. Se manca Tasks.Read o Place.Read.All, il pannello indica i dati non disponibili. La directory mostra la capienza senza prenotare sale. Sola lettura verificata con risposte simulate.",
+  "El navegador responde por un puerto local temporal con PKCE. Microsoft recibe las consultas de calendario, el buzón indicado y las opciones autorizadas. El token y los resultados se mantienen en memoria hasta desconectar o salir. Vuelve a conectar al caducar la sesión.": "Il browser risponde tramite una porta locale temporanea con PKCE. Microsoft riceve le richieste di calendario, la casella indicata e le richieste autorizzate. Token e risultati restano in memoria fino alla disconnessione o alla chiusura. Riconnettiti quando scade la sessione.",
+  "Parcial · cambios de Outlook y permisos simulados": "Parziale · modifiche di Outlook e permessi simulati",
+  "Buzón compartido de lectura": "Lettura della casella condivisa",
+  "Listas de To Do": "Elenchi To Do",
+  "Salas y enlace de Teams": "Sale e link Teams",
+  "Microsoft Graph de lectura, cambios delta, buzón delegado, salas, Teams y To Do. Restricciones simuladas. Faltan cuentas reales": "Microsoft Graph in lettura, modifiche delta, casella delegata, sale, Teams e To Do. Restrizioni simulate. Account reali da verificare",
+  "Microsoft Entra": "Microsoft Entra",
+  "To Do": "To Do"
 }
