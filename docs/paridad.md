@@ -162,6 +162,8 @@ Cada fila describe la conexión indicada en ownCalendar 0.1. El guion indica que
 
 Las pruebas de ICS y CalDAV usan dos identificadores de cuenta por origen, una serie con excepción, un asistente, una tarea, un adjunto y un campo desconocido. Los servidores locales Radicale y Xandikos verifican la actualización por ETag. El servidor propio se prueba con tres sesiones de dos cuentas. Faltan pruebas con cuentas externas y otros dispositivos.
 
+En Radicale y Xandikos, dos clientes con cachés independientes leen la misma colección de prueba. Uno se queda sin actualizar mientras se edita una serie y se elimina una tarea. Al volver a leer, ambos coinciden con una descarga completa, incluida la cita desplazada. Se comprueba que el fichero remoto no cambia. Si el servidor rechaza la revisión solicitada o devuelve un ETag distinto, se conserva la copia anterior. Faltan iCloud, Fruux y las pruebas entre dispositivos físicos.
+
 ## Pruebas comparativas con cuentas de ensayo
 
 Usa dos cuentas ficticias, un calendario vacío y dos dispositivos. Ejecuta cada fila por separado en cada producto, primero con red y después sin red. Cuenta las acciones desde la vista inicial hasta la confirmación. Registra errores y cambios tras reconectar. No introduzcas datos personales, enlaces privados ni claves. Las condiciones esperadas son criterios de prueba. Aún no se han medido los resultados en ambas aplicaciones.

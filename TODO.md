@@ -179,6 +179,8 @@ La prueba de interfaz simula tres orígenes con el mismo nombre de colección. C
 | Suscripciones ICS y webcal | Solo lectura, actualización condicional, frecuencia, autenticación, supresión de alarmas externas y baja sin afectar al origen |
 | Red local | Bonjour opcional, autenticación y reconexión tras perder la respuesta de escritura en un Mac. Pendiente comprobar dos equipos sin Internet |
 
+En Radicale y Xandikos, dos clientes con cachés independientes leen la misma colección de prueba. Uno se queda sin actualizar mientras se edita una serie y se elimina una tarea. Al volver a leer, ambos coinciden con una descarga completa, incluida la cita desplazada. Se comprueba que el fichero remoto no cambia. Si el servidor rechaza la revisión solicitada o devuelve un ETag distinto, se conserva la copia anterior. Faltan iCloud, Fruux y las pruebas entre dispositivos físicos.
+
 - [x] Sincronizar opcionalmente preferencias, plantillas, filtros y metadatos privados entre Macs mediante almacén separado y versionado. Probar con otro dispositivo que consuma las mismas cuentas y suscripciones.
 
 **Salida** — Ejecutar por conector alta, edición concurrente, pérdida de red, reinicio, borrado remoto y resincronización completa. Comparar objetos y excepciones en los dos extremos. Publicar las diferencias observadas.

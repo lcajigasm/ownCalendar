@@ -56,9 +56,17 @@ public actor CalDAV {
     return target
   }
 
-  private func fetch(_ url: URL, depth: Int? = nil, limit: Int) async throws -> (Data, String?) {
+  private func fetch(_ url: URL, depth: Int? = nil, limit: Int, expected: String? = nil)
+    async throws -> (Data, String?)
+  {
     var request = Subscription.request(
       url: url, user: user, password: password, etag: nil, modified: nil)
+    // If-Match requires a strong validator. Never forward arbitrary XML as a header.
+    if let expected, expected.utf8.count >= 2, expected.first == "\"", expected.last == "\"",
+      expected.utf8.dropFirst().dropLast().allSatisfy({ $0 == 33 || (35...126).contains($0) })
+    {
+      request.setValue(expected, forHTTPHeaderField: "If-Match")
+    }
     if let depth {
       request.httpMethod = "PROPFIND"
       request.setValue(String(depth), forHTTPHeaderField: "Depth")
@@ -74,12 +82,16 @@ public actor CalDAV {
     let (stream, response) = try await session.bytes(for: request)
     guard let http = response as? HTTPURLResponse, http.statusCode == (depth == nil ? 200 : 207)
     else { throw Failure("Consulta CalDAV rechazada") }
+    let tag = http.value(forHTTPHeaderField: "ETag")
+    if let expected, !expected.isEmpty, let tag, tag != expected {
+      throw Failure("El recurso CalDAV cambió durante la descarga")
+    }
     var data = Data()
     for try await byte in stream {
       guard data.count < limit else { throw Failure("Calendario demasiado grande") }
       data.append(byte)
     }
-    return (data, http.value(forHTTPHeaderField: "ETag"))
+    return (data, tag)
   }
 
   private struct Entry {
@@ -154,7 +166,7 @@ public actor CalDAV {
         entry.url.deletingLastPathComponent().standardized.path == container.url.standardized.path
       else { throw Failure("Recurso fuera de la colección") }
       let key = Data(SHA256.hash(data: Data(entry.url.absoluteString.utf8))).base64EncodedString()
-      let tag = entry.field("getetag")?.stringValue
+      let tag = entry.field("getetag")?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines)
       if let old = revisions[key], old.etag == tag, let existing = cached[old.uid],
         seen.insert(old.uid).inserted
       {
@@ -162,7 +174,7 @@ public actor CalDAV {
         next[key] = old
         continue
       }
-      let (data, etag) = try await fetch(entry.url, limit: budget)
+      let (data, etag) = try await fetch(entry.url, limit: budget, expected: tag)
       budget -= data.count
       fetched += 1
       let rows = try Subscription.materialize(data, id: id, name: name, origin: "CalDAV")

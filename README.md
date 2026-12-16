@@ -176,7 +176,7 @@ swift build --product ProfileChecks
 python3 scripts/verify_profile.py
 ```
 
-To run the CalDAV integration tests, use Python 3.12 and temporary local servers. The test creates a calendar on each server, adds an event and a task, tests cache reuse and a failed download, then edits the event and deletes the task.
+To run the CalDAV integration tests, use Python 3.12 and temporary local servers. On Radicale and Xandikos, two clients with independent caches read the same test collection. One skips updates while a series is edited and a task is deleted. After refreshing, both match a full download, including the rescheduled occurrence. The test verifies that the remote file stays unchanged. If the server rejects the requested revision or returns a different ETag, the previous copy is retained. Tests with iCloud, Fruux and separate physical devices are still pending.
 
 ```sh
 python3.12 -m venv .build/dav-env

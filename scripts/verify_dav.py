@@ -1,5 +1,6 @@
 """Run Swift against disposable Radicale and Xandikos collections on loopback."""
 import base64
+import json
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import threading
 import os
@@ -78,17 +79,34 @@ def broken_resource(binary, folder):
             self.end_headers()
             self.wfile.write(body)
         def do_GET(self):
-            self.server.failed = True
-            self.send_error(503)
+            self.server.condition = self.headers.get("If-Match")
+            if self.server.status != 200:
+                self.send_error(self.server.status)
+                return
+            # A server ignoring If-Match may still reveal the race in its response.
+            body = (b"BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:sample-VEVENT\r\n"
+                    b"DTSTART:20270101T100000Z\r\nDTEND:20270101T110000Z\r\n"
+                    b"SUMMARY:Changed\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n")
+            self.send_response(200)
+            self.send_header("ETag", '"3"')
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
     cache = Path(folder) / "snapshot"
     before = cache.read_bytes()
     with HTTPServer(("127.0.0.1",0),Broken) as http:
-        http.failed = False
         worker = threading.Thread(target=http.serve_forever)
         worker.start()
         try:
-            result = subprocess.run([binary, "--dav-check", str(http.server_port), str(cache), "edited"],timeout=20)
-            assert result.returncode == 1 and http.failed and cache.read_bytes() == before
+            for status in (503, 412, 200):
+                http.status = status
+                http.condition = None
+                result = subprocess.run([binary, "--dav-check", str(http.server_port), str(cache), "edited"],
+                                        timeout=20, capture_output=True, text=True)
+                assert result.returncode == 1 and http.condition == '"2"', result
+                assert cache.read_bytes() == before
+                if status == 200:
+                    assert "cambió durante la descarga" in result.stdout, result
         finally:
             http.shutdown()
             worker.join()
@@ -131,6 +149,25 @@ def run(server, binary, folder):
         request("MKCALENDAR", collection, """<C:mkcalendar xmlns:D="DAV:" xmlns:C="urn:ietf:params:xml:ns:caldav">
           <D:set><D:prop><D:displayname>Agenda</D:displayname></D:prop></D:set></C:mkcalendar>""","application/xml")
         def put(kind, title):
+            details = """RRULE:FREQ=WEEKLY;COUNT=3
+CLASS:PRIVATE
+ORGANIZER:mailto:owner@example.invalid
+ATTENDEE;PARTSTAT=ACCEPTED:mailto:guest@example.invalid
+ATTACH:https://files.example.invalid/example
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-PT15M
+DESCRIPTION:Review
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:sample-VEVENT
+DTSTAMP:20251201T070000Z
+RECURRENCE-ID:20270108T100000Z
+DTSTART:20270108T140000Z
+DTEND:20270108T150000Z
+SUMMARY:Moved
+CLASS:PRIVATE""" if kind == "VEVENT" else "PRIORITY:4\nPERCENT-COMPLETE:20"
             body = f"""BEGIN:VCALENDAR
 VERSION:2.0
 PRODID:-//ownCalendar//EN
@@ -141,24 +178,39 @@ DTSTART:20270101T100000Z
 {'DUE' if kind == 'VTODO' else 'DTEND'}:20270101T110000Z
 SUMMARY:{title}
 X-PRIVATE-PROVIDER:keep
+{details}
 END:{kind}
 END:VCALENDAR
 """
             request("PUT", collection + kind + ".ics", body.replace("\n","\r\n"))
-        def read(stage):
-            subprocess.run([binary, "--dav-check", str(port), str(path / "snapshot"),stage],
+        def read(stage, client="snapshot"):
+            subprocess.run([binary, "--dav-check", str(port), str(path / client),stage],
                            check=True, timeout=30)
+            return json.loads((path / client).read_bytes())["items"]
         if binary is not None:
             put("VEVENT","Review")
             put("VTODO","Task")
-            read("initial")
+            first = read("initial")
+            second = read("initial", "offline")
+            assert {row["id"] for row in first}.isdisjoint(row["id"] for row in second)
             read("cached")
             broken_resource(binary, folder)
             put("VEVENT","Changed")
+            edited = request("GET", collection + "VEVENT.ics")
             read("edited")
             request("DELETE",collection + "VTODO.ics")
-            read("deleted")
-            assert b"X-PRIVATE-PROVIDER:keep" in request("GET",collection + "VEVENT.ics")
+            current = read("deleted")
+            assert json.loads((path / "offline").read_bytes())["items"] == second
+            caught_up = read("catchup", "offline")
+            rebuilt = read("rebuild")
+            def projected(rows):
+                fields = ("uid","title","start","end","group","original","excluded","frequency",
+                          "count","confidential","unmapped","alert")
+                return sorted([tuple(row.get(k) for k in fields) for row in rows])
+            assert projected(current) == projected(caught_up) == projected(rebuilt)
+            print("Dos clientes CalDAV · reconexión y reconstrucción OK", flush=True)
+            assert b"X-PRIVATE-PROVIDER:keep" in edited
+            assert request("GET", collection + "VEVENT.ics") == edited
             request("DELETE",collection+"VEVENT.ics")
         check_availability(path,root+collection,request,collection,server=="radicale")
         print(server, "OK",flush=True)
