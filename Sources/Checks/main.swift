@@ -209,6 +209,70 @@ let subscription = try Subscription.materialize(Data(ics.utf8), id: UUID(), name
 try check(
   subscription.allSatisfy { $0.remote != nil && $0.group == "Remoto" && $0.alert == -1 },
   "Solo lectura sin alarmas externas")
+do {
+  let fixture = Data(
+    """
+    BEGIN:VCALENDAR
+    VERSION:2.0
+    BEGIN:VEVENT
+    UID:same-account-independent
+    DTSTART:20260329T090000Z
+    DTEND:20260329T100000Z
+    RRULE:FREQ=WEEKLY;COUNT=3
+    EXDATE:20260405T090000Z
+    SUMMARY:Conferencia
+    CLASS:PRIVATE
+    ORGANIZER:mailto:owner@example.invalid
+    ATTENDEE;PARTSTAT=ACCEPTED:mailto:guest@example.invalid
+    ATTACH:https://files.example.invalid/example
+    X-ACCOUNT-METADATA:local
+    BEGIN:VALARM
+    ACTION:DISPLAY
+    TRIGGER:-PT15M
+    END:VALARM
+    END:VEVENT
+    BEGIN:VTODO
+    UID:sample-todo
+    DTSTART:20260329T090000Z
+    DUE:20260329T110000Z
+    PRIORITY:4
+    PERCENT-COMPLETE:20
+    SUMMARY:Revisar
+    END:VTODO
+    END:VCALENDAR
+    """.utf8)
+  let id = UUID()
+  var identities = Set<UUID>()
+  for origin in ["ICS", "CalDAV"] {
+    let rows = try Subscription.materialize(fixture, id: id, name: "Equipo", origin: origin)
+    let second = try Subscription.materialize(fixture, id: UUID(), name: "Equipo", origin: origin)
+    guard let event = rows.first(where: { !$0.task }), let todo = rows.first(where: { $0.task })
+    else { throw Failure("Faltan datos de la suscripción") }
+    try check(
+      rows.count == 2 && event.identity?.provider == origin
+        && event.identity?.account == id.uuidString
+        && Set(second.map(\.id)).isDisjoint(with: rows.map(\.id))
+        && identities.insert(event.id).inserted,
+      origin + " · identificadores aislados entre cuentas y proveedores")
+    let adapter = ReadOnlySource(rows, origin: origin, updated: now)
+    let range = event.start..<event.start.addingTimeInterval(22 * 86400)
+    try check(
+      adapter.read(range).filter { !$0.task }.count == 2 && event.frequency == .weekly
+        && event.excluded.count == 1 && (try? adapter.write(event)) == nil
+        && (try? adapter.remove(todo)) == nil,
+      origin + " · serie con excepción y escritura denegada")
+    try check(
+      event.confidential && event.participants?.count == 2
+        && event.participants?.last?.response == "ACCEPTED" && event.alert == -1
+        && event.alarms == nil, origin + " · privacidad y asistentes sin ejecutar alarmas externas")
+    try check(
+      event.attachments == nil
+        && event.unmapped?.contains("ATTACH:https://files.example.invalid/example") == true
+        && event.unmapped?.contains("X-ACCOUNT-METADATA:local") == true && todo.priority == 4
+        && todo.progress == 20 && todo.group == "Equipo",
+      origin + " · campos sin interpretar, adjunto sin descargar y progreso de tarea")
+  }
+}
 let req = Subscription.request(
   url: URL(string: "https://example.invalid/calendar")!, user: "a", password: "b", etag: "v1",
   modified: nil)

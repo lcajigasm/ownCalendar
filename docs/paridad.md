@@ -111,3 +111,45 @@ Fuentes del inventario de Mac consultadas para el plan inicial: [BusyCal](https:
 | [F45](https://flexibits.com/fantastical/help/app-shortcuts) | Extensión | Atajos del sistema | 12 | Parcial · Consulta y búsqueda ejecutadas con datos temporales |
 | [F46](https://flexibits.com/fantastical/help/keyboard-shortcuts) | Mac | Teclado | 12 | Parcial · Navegación |
 | [F47](https://flexibits.com/fantastical/help/integration) | Mac | Integraciones externas | 12 | Parcial · Mapas y enlaces |
+
+## Capacidades por origen
+
+Cada fila describe la conexión indicada en ownCalendar 0.1. El guion indica que esa función no está implementada en esa conexión. Los datos de cuentas configuradas en macOS siguen la fila de EventKit. Crear una sala de Meet o Teams no habilita la sincronización de Google Calendar o Microsoft 365.
+
+![CalDAV](images/caldav.png)
+
+| Conexión | Lectura | Escritura | Series | Invitaciones | Delegación |
+| --- | --- | --- | --- | --- | --- |
+| EventKit · Calendario | ±365 días | — | Apariciones | Nombres | — |
+| EventKit · Recordatorios | Con fecha, pendientes | — | — | — | — |
+| ICS / webcal | VEVENT / VTODO | — | Reglas compatibles | Participantes | — |
+| CalDAV | VEVENT / VTODO | — | Reglas compatibles | Participantes | — |
+| Servidor propio · titular | Citas y tareas | Crear, editar y borrar | Reglas compatibles | Participantes | Roles revocables |
+| Servidor propio · suscriptor | Según permiso | Solo título | Reglas compatibles | Participantes | Según permiso |
+| Google Calendar y Tasks | — | — | — | — | — |
+| Microsoft 365 y Outlook | — | — | — | — | — |
+| Exchange | — | — | — | — | — |
+| iCloud directo | — | — | — | — | — |
+| Fruux | — | — | — | — | — |
+| Todoist | — | — | — | — | — |
+| 2Do | — | — | — | — | — |
+| Red local · descubrimiento | — | — | — | — | — |
+
+| Conexión | Listas | Adjuntos | Privacidad | Alarmas | Metadatos |
+| --- | --- | --- | --- | --- | --- |
+| EventKit · Calendario | Por calendario | — | — | — | Origen y revisión |
+| EventKit · Recordatorios | Por calendario | — | — | — | Origen y revisión |
+| ICS / webcal | Una colección | Campo sin descargar | CLASS | Suprimidas | Campos sin interpretar |
+| CalDAV | Una colección | Campo sin descargar | CLASS | Suprimidas | Campos sin interpretar |
+| Servidor propio · titular | Una colección | Locales | Comparte datos privados | Datos del elemento | Datos del elemento |
+| Servidor propio · suscriptor | Una colección | — | Sin citas privadas | Suprimidas | Datos del elemento |
+| Google Calendar y Tasks | — | — | — | — | — |
+| Microsoft 365 y Outlook | — | — | — | — | — |
+| Exchange | — | — | — | — | — |
+| iCloud directo | — | — | — | — | — |
+| Fruux | — | — | — | — | — |
+| Todoist | — | — | — | — | — |
+| 2Do | — | — | — | — | — |
+| Red local · descubrimiento | — | — | — | — | — |
+
+Las pruebas de ICS y CalDAV usan dos identificadores de cuenta por origen, una serie con excepción, un asistente, una tarea, un adjunto y un campo desconocido. Los servidores locales Radicale y Xandikos verifican la actualización por ETag. El servidor propio se prueba con tres sesiones de dos cuentas. Faltan pruebas con cuentas externas y otros dispositivos.

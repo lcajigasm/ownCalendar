@@ -62,6 +62,8 @@ Open a saved, nonrecurring local event and select **Videollamadas**. The [meetin
 
 ## Data and privacy
 
+Check the [provider matrix](https://lcajigasm.github.io/ownCalendar/en/coverage.html#part-2) before connecting an account. It distinguishes direct connections from macOS access and lists what happens to private events, attendees, attachments, alerts and unsupported fields.
+
 The app works offline with a local agenda. Calendar access, contacts, location and notifications are optional. Review [permissions and network connections](https://lcajigasm.github.io/ownCalendar/en/privacy.html) before connecting services. There is no built-in telemetry.
 
 You can transfer preferences, templates, filters and private annotations between Macs with a [separate encrypted profile](https://lcajigasm.github.io/ownCalendar/en/sync.html). Keep its key outside the synchronized folder.

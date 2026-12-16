@@ -33,6 +33,14 @@ for lang in LANGS:
         assert len(page.select('article tr'))==len(source[name].select('tr')),path
         for heading in page.select('article h2'):
             assert any(row[0]==path.name+'#'+heading['id'] for row in search),path
+        if name=='coverage':
+            chapters, access, fields = page.select('article table')
+            assert len(chapters.select('tbody tr')) == 105, path
+            def providers(table):
+                rows=table.select('tbody tr')
+                assert len(rows)==14 and all(len(row.select('td'))==6 for row in rows),path
+                return [row.select_one('td').get_text(strip=True) for row in rows]
+            assert providers(access)==providers(fields) and len(set(providers(access)))==14,path
         if name=='plan':
             raw=(ROOT/'TODO.md').read_text()
             assert len(page.select('li.task.done'))==raw.count('- [x]'),path
