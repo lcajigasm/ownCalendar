@@ -14,7 +14,12 @@ if CommandLine.arguments.last == "--display" {
   print("Display modes", modes.map { "\($0.width)x\($0.height)" })
   let wide = modes.filter { $0.width >= 1820 && $0.height >= 800 }.sorted { $0.width < $1.width }
   if CGDisplayPixelsWide(display) < 1820 {
-    guard let mode = wide.first, CGDisplaySetDisplayMode(display, mode, nil) == .success else {
+    // A process-scoped change disappears before the calendar launches.
+    var config: CGDisplayConfigRef?
+    guard let mode = wide.first, CGBeginDisplayConfiguration(&config) == .success,
+      let config, CGConfigureDisplayWithDisplayMode(config, display, mode, nil) == .success,
+      CGCompleteDisplayConfiguration(config, .forSession) == .success
+    else {
       print("No mode wide enough for two 900-point windows")
       exit(41)
     }

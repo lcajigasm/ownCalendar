@@ -6,8 +6,12 @@ on:
         type: choice
         options: [macos-latest, macos-15-intel]
         required: true
+      preview:
+        description: Optional signed preview run ID from main, otherwise build from source
+        type: string
 permissions:
   contents: read
+  actions: read
 jobs:
   pair:
     runs-on: ${{ inputs.runner == 'macos-15-intel' && 'macos-15-intel' || 'macos-latest' }}
@@ -21,8 +25,27 @@ jobs:
         run: |
           swiftc .github/SplitViewCheck.swift -o "$RUNNER_TEMP/pair"
           "$RUNNER_TEMP/pair" --display
-      - if: runner.environment == 'github-hosted'
+      - if: runner.environment == 'github-hosted' && !inputs.preview
         run: scripts/build.sh
+      - name: Install a verified Developer ID preview
+        if: runner.environment == 'github-hosted' && inputs.preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIEW: ${{ inputs.preview }}
+        run: |
+          set -euo pipefail
+          [[ "$PREVIEW" =~ ^[0-9]+$ ]]
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREVIEW" --jq '
+            select(.path==".github/workflows/preview.yml" and .head_branch=="main" and
+              .event=="push" and .conclusion=="success") | .head_sha')
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          gh run download "$PREVIEW" --name "ownCalendar-universal-$sha" --dir .build/image-files
+          python3 - <<'PY'
+          from pathlib import Path
+          from runpy import run_path
+          disk, = Path(".build/image-files").glob("*.dmg")
+          run_path(".github/verify_signed_update.py")["extract"](disk, Path(".build/ownCalendar.app"))
+          PY
       - name: Pair two restored windows in the same full-screen Space
         if: runner.environment == 'github-hosted'
         env:
