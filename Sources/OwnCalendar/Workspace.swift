@@ -885,15 +885,11 @@ struct Workspace: View {
     date = row.start
   }
   func duplicate(_ item: Item) {
-    var copy = item
-    copy.id = UUID()
-    copy.uid = UUID().uuidString
-    copy.remote = nil
-    copy.identity = nil
-    copy.original = nil
-    copy.successor = nil
-    copy.excluded = []
-    draft = Draft(row: copy)
+    Task {
+      do { draft = Draft(row: try await item.copyForEditor()) } catch {
+        state.error = error.localizedDescription
+      }
+    }
   }
   private func filtered(_ range: Range<Date>) -> [Item] {
     state.indexed(range, query: query).filter {

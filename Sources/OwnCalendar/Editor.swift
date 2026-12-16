@@ -257,15 +257,9 @@ struct Editor: View {
           }
         }
         Button("Guardar plantilla") {
-          var copy = row
-          Task {
+          Task { [row] in
             do {
-              if !smoke, let room = try await VideoAccounts.shared.meetings.records()[copy.id],
-                room.link == copy.conference
-              {
-                copy.conference = nil
-              }
-              copy.id = UUID()
+              let copy = try await row.copyForEditor()
               state.edit { $0.templates.append(copy) }
             } catch { state.error = error.localizedDescription }
           }

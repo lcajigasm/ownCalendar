@@ -53,6 +53,7 @@ public struct Attachment: Codable, Equatable, Identifiable {
 }
 public struct LocalDetails: Codable, Equatable {
   public var videoAccount: UUID?
+  public var videoTitle: String?
   public var route: RoutePlan?
   public var departureMargin: Int?
   public var contactIDs: [String]?

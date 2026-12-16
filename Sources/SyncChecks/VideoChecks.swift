@@ -88,7 +88,8 @@ func verifyVideoMeetings() async throws {
   let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
   defer { try? FileManager.default.removeItem(at: file) }
   for provider in VideoProvider.allCases {
-    var item = Item("Demo")
+    var item = Item("PRIVATE")
+    item.local.videoTitle = "  Demo  "
     item.notes = "PRIVATE"
     item.guests = ["PRIVATE@example.org"]
     let account = UUID()
@@ -134,7 +135,16 @@ func verifyVideoMeetings() async throws {
     let room = try await second.perform(
       .retrieve, item: item, account: account, provider: provider, token: token)
     precondition(room?.link == "https://example.org/join")
+    item.conference = room?.link
+    item.local.videoAccount = account
+    let template = item.independentCopy(room: room)
+    let restored = try JSONDecoder().decode(Item.self, from: JSONEncoder().encode(template))
+    precondition(restored.meetingTitle == "Demo" && restored.local.videoAccount == account)
+    precondition(restored.conference == nil && restored.id != item.id && restored.uid != item.uid)
+    item.conference = "https://example.org/fixed"
+    precondition(item.independentCopy(room: room).conference == item.conference)
     item.title = "Changed"
+    item.local.videoTitle = "  "
     let updated = try await second.perform(
       .update, item: item, account: account, provider: provider, token: token)
     precondition(updated == room)

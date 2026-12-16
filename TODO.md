@@ -189,7 +189,7 @@ Base técnica del prototipo · SwiftUI para ventanas y ajustes, AppKit para la t
 ## 10 · Contexto, desplazamientos y videollamadas
 
 - [x] Detectar enlaces y códigos de acceso en ubicación, notas y campos de conferencia. Ofrecer unirse, copiar enlace o llamar desde vista, menú y aviso. Probar Zoom, Meet, Teams, Webex y enlaces personalizados.
-- [ ] Conectar cuentas de videollamadas independientes del calendario. Crear, modificar y cancelar reuniones en Zoom, Teams, Webex y Meet según permisos. Configurar cuenta predeterminada, enlace fijo y opciones por plantilla. Recuperar fallos parciales sin crear dos salas.
+- [x] Conectar cuentas de videollamadas independientes del calendario. Crear, modificar y cancelar reuniones en Zoom, Teams, Webex y Meet según permisos. Configurar cuenta predeterminada, enlace fijo y opciones por plantilla. Recuperar fallos parciales sin crear dos salas. Contratos simulados con los cuatro proveedores. Falta validar con cuentas reales.
 - [x] Añadir autocompletado de lugares, favoritos, mapa, corrección de coordenadas, apertura de ruta y selección de origen desde cita anterior, ubicación actual o dirección fija.
 - [x] Calcular viaje andando, en coche o transporte público cuando esté disponible. Permitir duración manual, mostrar el bloque en agenda y avisar cuándo salir con margen y actualización de tráfico.
 - [x] Ofrecer previsión por día y lugar, temperatura, precipitación, salida y puesta del sol y fases lunares. Mostrar antigüedad de caché y permitir desactivar consultas externas.

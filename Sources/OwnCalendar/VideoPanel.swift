@@ -50,6 +50,13 @@ struct VideoAccount: Codable, Identifiable {
   }
 }
 
+extension Item {
+  @MainActor func copyForEditor() async throws -> Item {
+    if smoke { return independentCopy(room: nil) }
+    return independentCopy(room: try await VideoAccounts.shared.meetings.records()[id])
+  }
+}
+
 struct VideoPanel: View {
   @Environment(\.dismiss) private var dismiss
   @EnvironmentObject private var state: AgendaState
@@ -68,7 +75,8 @@ struct VideoPanel: View {
   @LocalState private var recover = false
   private var saved: Bool {
     state.agenda.items.contains {
-      $0.id == row.id && $0.title == row.title && $0.start == row.start && $0.end == row.end
+      $0.id == row.id && $0.title == row.title && $0.meetingTitle == row.meetingTitle
+        && $0.start == row.start && $0.end == row.end
         && $0.remote == nil && $0.identity == nil && !$0.allDay && !$0.task && $0.frequency == .once
     }
   }
@@ -81,7 +89,7 @@ struct VideoPanel: View {
     VStack(alignment: .leading, spacing: 12) {
       Text("Videollamadas").font(.title2.bold())
       Text(
-        "Usa un token de acceso OAuth de tu cuenta. Se guarda en el Llavero de este Mac. Al crear o actualizar se envían el título y el horario, sin invitados. Meet crea un evento en el calendario principal de Google."
+        "Usa un token de acceso OAuth de tu cuenta. Se guarda en el Llavero de este Mac. Al crear o actualizar se envían el título de la sala y el horario, sin invitados. Meet crea un evento en el calendario principal de Google."
       )
       HStack {
         Picker("Proveedor", selection: $provider) {
@@ -114,6 +122,14 @@ struct VideoPanel: View {
           Text(entry.provider.rawValue + " · " + entry.name).tag(Optional(entry.id))
         }
       }.disabled(current != nil)
+      TextField(
+        "Título de la sala (opcional)",
+        text: Binding(
+          get: { row.local.videoTitle ?? "" },
+          set: { row.local.videoTitle = $0.isEmpty ? nil : $0 })
+      )
+      .disabled(current != nil && current?.remoteID == nil)
+      Text("Título que recibirá el proveedor · " + row.meetingTitle).font(.callout).lineLimit(2)
       if let account {
         Text(account.provider.rawValue + " · " + account.name)
         HStack {

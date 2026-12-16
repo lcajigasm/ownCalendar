@@ -1,6 +1,26 @@
 import Domain
 import Foundation
 
+extension Item {
+  public var meetingTitle: String {
+    let custom = local.videoTitle?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    return custom.isEmpty ? title : custom
+  }
+
+  public func independentCopy(room: VideoMeeting?) -> Item {
+    var copy = self
+    if room?.event == id && room?.link == conference { copy.conference = nil }
+    copy.id = UUID()
+    copy.uid = UUID().uuidString
+    copy.remote = nil
+    copy.identity = nil
+    copy.original = nil
+    copy.successor = nil
+    copy.excluded = []
+    return copy
+  }
+}
+
 public enum VideoProvider: String, Codable, CaseIterable {
   case zoom = "Zoom"
   case teams = "Teams"
@@ -70,17 +90,19 @@ public enum VideoProvider: String, Codable, CaseIterable {
     switch self {
     case .zoom:
       fields = [
-        "topic": item.title, "start_time": start,
+        "topic": item.meetingTitle, "start_time": start,
         "duration": Int(ceil(item.end.timeIntervalSince(item.start) / 60)), "timezone": "UTC",
       ]
       if create { fields["type"] = 2 }
     case .teams:
-      fields = ["subject": item.title, "startDateTime": start, "endDateTime": end]
+      fields = ["subject": item.meetingTitle, "startDateTime": start, "endDateTime": end]
       if create { fields["externalId"] = meeting.operation }
     case .webex:
-      fields = ["title": item.title, "start": start, "end": end, "timezone": "UTC"]
+      fields = ["title": item.meetingTitle, "start": start, "end": end, "timezone": "UTC"]
     case .meet:
-      fields = ["summary": item.title, "start": ["dateTime": start], "end": ["dateTime": end]]
+      fields = [
+        "summary": item.meetingTitle, "start": ["dateTime": start], "end": ["dateTime": end],
+      ]
       if create {
         fields["id"] = meeting.operation
         fields["conferenceData"] = [
@@ -216,7 +238,7 @@ public actor MeetingStore {
       let start = result[provider == .zoom ? "start_time" : "start"] as? String
       let parser = ISO8601DateFormatter()
       parser.formatOptions.insert(.withFractionalSeconds)
-      guard title == item.title, let start,
+      guard title == item.meetingTitle, let start,
         let date = ISO8601DateFormatter().date(from: start) ?? parser.date(from: start),
         abs(date.timeIntervalSince(item.start)) < 60
       else {

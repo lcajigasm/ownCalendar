@@ -71,7 +71,9 @@ The [widget guide](https://lcajigasm.github.io/ownCalendar/en/extensions.html#pa
 
 ### Video meetings
 
-Open a saved, nonrecurring local event and select **Videollamadas**. The [meeting guide](https://lcajigasm.github.io/ownCalendar/en/meetings.html#part-3) covers Zoom, Teams, Webex and Google Meet. This preview requires manually supplied OAuth tokens. Tests use simulated provider responses. Cancel a remote meeting before deleting its local event.
+Open a saved, nonrecurring local event and select **Videollamadas**. The [meeting guide](https://lcajigasm.github.io/ownCalendar/en/meetings.html#part-3) covers Zoom, Teams, Webex and Google Meet. Set **Título de la sala** to keep a private event title out of the request to the meeting provider. The preview shows the name the provider will receive. Save the event before creating the room. Templates keep the account, public name and fixed links, and omit the original managed room link.
+
+This preview requires manually supplied OAuth tokens. Tests use simulated provider responses. Cancel a remote meeting before deleting its local event.
 
 ![Video meeting account setup with provider and default account selectors](docs/images/video.png)
 

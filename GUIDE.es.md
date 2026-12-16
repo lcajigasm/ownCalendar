@@ -381,6 +381,8 @@ La sala y el calendario propios leen las mismas reservas en SQLite. El registro 
 
 Guarda una cita local individual con horario. Ábrela de nuevo y pulsa Videollamadas. Elige el proveedor, asigna un nombre a la cuenta e introduce un token de acceso OAuth con permiso para gestionar reuniones. Usa Renovar token cuando caduque. Puedes elegir una cuenta predeterminada o guardar otra en una plantilla. Para reutilizar un enlace fijo, escríbelo en Conferencia antes de guardar la plantilla.
 
+En Título de la sala puedes escribir un nombre público distinto para la reunión. Si lo dejas vacío se enviará el título de la cita. Comprueba la vista previa y guarda los cambios antes de crear o actualizar la sala. Las plantillas y los duplicados conservan el nombre elegido, la cuenta y los enlaces fijos. Omiten el enlace de la sala gestionada para la cita original.
+
 Crea la sala y guarda el enlace en la cita. Si cambia el horario, guarda la cita y actualiza la sala desde el mismo panel. Si falta la confirmación, recupera la operación en Teams o Meet. En Zoom y Webex busca el ID en tu cuenta y comprueba el título y la hora antes de vincularlo. Descarta el intento solo si has comprobado que no existe la sala. Cancela la sala antes de borrar la cita local. Pruebas con respuestas simuladas, sin cuentas reales.
 
 [Zoom](https://developers.zoom.us/docs/api/meetings/) · [Teams](https://learn.microsoft.com/en-us/graph/api/onlinemeeting-createorget) · [Webex](https://developer.webex.com/meeting/docs/api/v1/meetings) · [Google Meet](https://developers.google.com/workspace/calendar/api/v3/reference/events/insert)
