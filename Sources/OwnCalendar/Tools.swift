@@ -1,3 +1,4 @@
+import CalendarUI
 import Domain
 import SwiftUI
 
@@ -108,13 +109,24 @@ struct AgendaTable: View {
               Button {
                 open(item)
               } label: {
-                HStack {
-                  Text(item.start.formatted()).frame(width: 165, alignment: .leading)
-                  Text(item.title).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                  Text(item.group).frame(width: 130)
+                let ink = CalendarInk.event(item, in: state.agenda)
+                let schedule = ScheduleFormat(state.agenda.preferences ?? Preferences())
+                HStack(spacing: 12) {
+                  Text(item.start, format: .dateTime.weekday().day().month()).fontWeight(.medium)
+                    .frame(width: 105, alignment: .leading)
+                  Text(item.allDay ? schedule.allDay : schedule.time(item.start))
+                    .monospacedDigit().foregroundStyle(.secondary).frame(
+                      width: 90, alignment: .leading)
+                  Capsule().fill(ink).frame(width: 3, height: 23)
+                  Text(item.title).fontWeight(.medium).lineLimit(1).frame(
+                    maxWidth: .infinity, alignment: .leading)
+                  Text(item.group).lineLimit(1).padding(.horizontal, 9).padding(.vertical, 3)
+                    .background(ink.opacity(0.14), in: Capsule())
                   Text("\(Int(item.end.timeIntervalSince(item.start)/60)) min").monospacedDigit()
-                    .frame(width: 80)
-                }
+                    .foregroundStyle(.secondary).frame(width: 74, alignment: .trailing)
+                }.padding(.vertical, 4).contentShape(Rectangle())
+                  .accessibilityElement(children: .ignore).accessibilityLabel(schedule.title(item))
+                  .accessibilityValue(schedule.interval(item) + " · " + item.group)
               }.buttonStyle(.plain)
             }
           }

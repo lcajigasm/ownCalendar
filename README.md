@@ -10,7 +10,10 @@ Plan a week, turn a sentence into an event and find time for a meeting without c
 
 [English](https://lcajigasm.github.io/ownCalendar/en/) · [Español](https://lcajigasm.github.io/ownCalendar/es/) · [Français](https://lcajigasm.github.io/ownCalendar/fr/) · [Deutsch](https://lcajigasm.github.io/ownCalendar/de/) · [Italiano](https://lcajigasm.github.io/ownCalendar/it/)
 
-![A week in ownCalendar with a design review, train journeys and personal plans](docs/images/week.png)
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/week-light.png">
+  <img alt="A week in ownCalendar with a design review, train journeys and personal plans" src="docs/images/week.png">
+</picture>
 
 [Download the illustrated offline guide in all five languages](https://lcajigasm.github.io/ownCalendar/ownCalendar-help.zip). Extract the ZIP and open `index.html`. Select any screenshot to browse the gallery. Use the arrow keys to move between images, choose **Actual size** to inspect a detail and press Escape to return to the guide. Search and the gallery work offline.
 
@@ -33,6 +36,10 @@ These builds use an ad hoc signature and have no Developer ID signature or Apple
 | Review an event before saving | Find a meeting time |
 | --- | --- |
 | ![Event editor with calendar, time zone and recurrence controls](docs/images/editor.png) | ![Available times and booking options](docs/images/availability.png) |
+
+| Check pending tasks across lists | Plan a quarter |
+| --- | --- |
+| ![Local tasks with dated and undated entries](docs/images/tasks.png) | ![Quarter view spanning three months](docs/images/quarter.png) |
 
 ## Working with your calendar
 

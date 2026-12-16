@@ -39,10 +39,13 @@ shot_profile|Perfil privado entre Macs|Private profile across Macs|Profil privé
 shot_support|Diagnóstico y soporte|Diagnostics and support|Diagnostic et assistance|Diagnose und Support|Diagnostica e assistenza
 shot_booking|Formulario de reserva con selector de zona horaria|Booking form with time zone selector|Formulaire de réservation avec choix du fuseau horaire|Buchungsformular mit Zeitzonenauswahl|Modulo di prenotazione con scelta del fuso orario
 offline|Ayuda sin conexión|Offline guide|Guide hors ligne|Offline-Handbuch|Guida offline
+shot_week-light|Semana en modo claro|Week in light mode|Semaine en mode clair|Woche im hellen Modus|Settimana in modalità chiara
 shot_week|Semana con citas de ejemplo|Sample week|Semaine d’exemple|Beispielwoche|Settimana di esempio
 shot_month|Calendarios por color en la vista mensual|Color-coded calendars in month view|Calendriers en couleur dans la vue mensuelle|Farbcodierte Kalender in der Monatsansicht|Calendari a colori nella vista mensile
 shot_agenda|Lista de citas|Agenda list|Liste des rendez-vous|Terminliste|Elenco degli appuntamenti
 shot_day|Horario del día|Day schedule|Planning de la journée|Tagesplan|Programma giornaliero
+shot_quarter|Vista trimestral|Quarter view|Vue trimestrielle|Quartalsansicht|Vista trimestrale
+shot_tasks|Panel de tareas pendientes|Pending tasks panel|Panneau des tâches en attente|Übersicht offener Aufgaben|Pannello delle attività in sospeso
 shot_year|Resumen anual|Year overview|Vue annuelle|Jahresübersicht|Panoramica annuale
 shot_editor|Editor de citas|Event editor|Éditeur d’événements|Termineditor|Editor di eventi
 shot_availability|Búsqueda de huecos para reservas|Available booking slots|Créneaux disponibles pour les réservations|Freie Buchungszeiten|Orari disponibili per le prenotazioni

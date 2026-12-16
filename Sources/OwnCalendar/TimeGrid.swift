@@ -21,7 +21,7 @@ struct TimeGrid: View {
   @AppStorage("otherZone") var otherZone = "UTC"
   @AppStorage("secondScale") var secondScale = false
   @Binding var chronological: Bool
-  let c = Calendar.current
+  var c: Calendar { (state.agenda.preferences ?? Preferences()).calendar }
   var dates: [Date] {
     (0..<days).compactMap { c.date(byAdding: .day, value: $0, to: first) }.filter {
       days == 1 || state.agenda.preferences?.weekends != false || !c.isDateInWeekend($0)
@@ -58,8 +58,8 @@ struct TimeGrid: View {
             in: 0...24)
           Stepper("Inicio \(workStarts)", value: $workStarts, in: 0...(workEnds - 1))
           Stepper("Fin \(workEnds)", value: $workEnds, in: (workStarts + 1)...24)
-        }
-      }
+        }.fixedSize()
+      }.buttonStyle(.borderless).foregroundStyle(.secondary).padding(.horizontal, 4)
       if chronological {
         let visible = dates.map { $0..<tomorrow($0) }
         ChronologicalGrid(
@@ -68,13 +68,28 @@ struct TimeGrid: View {
           }.sorted { $0.start < $1.start }, format: format, selection: $selection)
       } else {
         HStack(alignment: .top, spacing: 2) {
-          Text("Día").font(.caption).frame(width: axisWidth)
+          Text("Hora").font(.caption).foregroundStyle(.secondary).frame(width: axisWidth)
           ForEach(dates, id: \.self) { day in
             VStack(spacing: 1) {
               Button {
                 date = day
               } label: {
-                Text(day, format: .dateTime.weekday().day()).bold()
+                HStack(spacing: 5) {
+                  Text(day, format: .dateTime.weekday(.abbreviated)).textCase(.uppercase).font(
+                    .caption.weight(.semibold)
+                  ).foregroundStyle(.secondary)
+                  Text(day, format: .dateTime.day()).font(.system(.headline, design: .rounded))
+                    .frame(width: 26, height: 26)
+                    .foregroundStyle(c.isDate(day, inSameDayAs: date) ? Color.white : .primary)
+                    .background(
+                      c.isDate(day, inSameDayAs: date) ? Color.accentColor : .clear, in: Circle()
+                    )
+                    .overlay {
+                      if c.isDateInToday(day) {
+                        Circle().strokeBorder(Color.accentColor, lineWidth: 2)
+                      }
+                    }
+                }.padding(.vertical, 3)
               }.buttonStyle(.plain)
                 .accessibilityLabel(format.day(day))
               let events = rows.filter { $0.allDay && $0.start < tomorrow(day) && $0.end > day }
@@ -184,14 +199,14 @@ struct TimeGrid: View {
         updated.undated = nil
         updated.allDay = false
         if NSEvent.modifierFlags.contains(.option) {
-          updated.id = UUID()
-          updated.uid = UUID().uuidString
-          updated.original = nil
-          updated.frequency = .once
-          updated.excluded = []
-          updated.extraDates = nil
-          updated.successor = nil
-          state.edit { $0.save(updated) }
+          Task { [updated] in
+            do {
+              var copy = try await updated.copyForEditor()
+              copy.frequency = .once
+              copy.extraDates = nil
+              state.edit { $0.save(copy) }
+            } catch { state.error = error.localizedDescription }
+          }
         } else {
           state.edit { $0.replace(item, with: updated, single: true) }
         }
@@ -200,23 +215,40 @@ struct TimeGrid: View {
     }.frame(height: Double(hours) * height)
   }
   func block(_ item: Item, width: Double, size: Double) -> some View {
-    Button {
+    let tint = CalendarInk.event(item, in: state.agenda)
+    let selected = selection?.key == item.key
+    let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
+    return Button {
       selection = item
     } label: {
-      VStack(alignment: .leading, spacing: 1) {
-        Text((differentiate && item.task ? "☐ " : "") + item.title).bold().lineLimit(2)
-        if size > 36 { Text(format.time(item.start)).monospacedDigit() }
-      }.font(.system(size: CGFloat(format.size))).frame(
-        width: width, height: size, alignment: .topLeading
-      ).background(
-        (item.task ? Color.orange : Color.accentColor).opacity(0.25),
-        in: RoundedRectangle(cornerRadius: 4)
-      ).overlay {
-        if contrast == .increased || differentiate {
-          RoundedRectangle(cornerRadius: 4).strokeBorder(
-            Color.primary, style: StrokeStyle(lineWidth: 1, dash: item.task ? [3, 2] : []))
+      VStack(alignment: .leading, spacing: 3) {
+        Text((item.task ? (item.done ? "☑ " : "☐ ") : "") + item.title)
+          .font(.system(size: CGFloat(format.size), weight: .semibold)).lineLimit(size > 54 ? 2 : 1)
+          .minimumScaleFactor(width < 100 ? 0.9 : 1)
+        if size > 38 {
+          Text(
+            format.time(item.start)
+              + (state.agenda.preferences?.showEnd == true ? " – " + format.time(item.end) : "")
+          )
+          .monospacedDigit().lineLimit(1).foregroundStyle(.secondary)
         }
-      }.clipped()
+        if size > 76 && width > 100 && !item.place.isEmpty {
+          Label(item.place, systemImage: "mappin").lineLimit(1).foregroundStyle(.secondary)
+        }
+      }.font(.system(size: CGFloat(max(11, format.size - 1))))
+        .padding(.leading, min(9, width / 4)).padding(.trailing, 3).padding(.top, size > 32 ? 5 : 0)
+        .frame(width: width, height: size, alignment: .topLeading)
+        .background(tint.opacity(selected ? 0.30 : 0.15), in: shape)
+        .overlay(alignment: .leading) {
+          Capsule().fill(tint).frame(width: min(width, 3)).padding(.vertical, 4)
+        }
+        .overlay { if selected { shape.strokeBorder(tint, lineWidth: 2) } }
+        .contentShape(shape).overlay {
+          if contrast == .increased || differentiate {
+            shape.strokeBorder(
+              Color.primary, style: StrokeStyle(lineWidth: 1, dash: item.task ? [3, 2] : []))
+          }
+        }.clipped()
     }.buttonStyle(.plain)
       .accessibilityLabel(format.title(item))
       .accessibilityValue(format.interval(item))
@@ -224,9 +256,10 @@ struct TimeGrid: View {
       .draggable(item.key)
       .overlay(alignment: .bottom) {
         if item.remote == nil {
-          Capsule().accessibilityHidden(true).foregroundStyle(.secondary).frame(
-            width: min(width, 28), height: 4
-          ).padding(.vertical, 2)
+          Capsule().accessibilityHidden(true).foregroundStyle(tint.opacity(selected ? 0.95 : 0.4))
+            .frame(
+              width: min(width, 20), height: 3
+            ).padding(.vertical, 3)
             .gesture(
               DragGesture().onEnded { value in
                 var resized = item

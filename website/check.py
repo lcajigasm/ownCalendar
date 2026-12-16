@@ -1,8 +1,19 @@
 from urllib.parse import urlsplit
 from bs4 import BeautifulSoup
 import json
+import markdown
 from build import OUT, ROUTES, LANGS, href
 from content import ROOT, pages
+
+# The README is consumed on GitHub and is independent of the Pages renderer.
+images=ROOT/'docs/images'
+for document in [ROOT/'README.md', ROOT/'GUIDE.es.md', ROOT/'TODO.md', *(ROOT/'docs').glob('*.md')]:
+    rendered=BeautifulSoup(markdown.markdown(document.read_text(), extensions=['tables']), 'html.parser')
+    screenshots=[img for img in rendered.select('img[src]') if not urlsplit(img['src']).scheme]
+    assert screenshots,document
+    for img in screenshots:
+        file=(document.parent/img['src']).resolve()
+        assert file.parent==images and file.is_file() and img.get('alt','').strip(), (document,file)
 
 source=pages()
 anchors={}

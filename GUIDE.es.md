@@ -34,6 +34,8 @@ El paquete Swift no descarga dependencias. El script compila en modo Debug, ejec
 5. En «Huecos» buscar tiempo libre en los siete días a partir de la fecha elegida. Los horarios son laborables de 9 a 18 según el calendario del sistema. Se cuentan todas las fuentes cargadas, incluso las ocultas.
 6. Desde «Archivo» guardar una copia JSON antes de probar una importación. ICS transporta un subconjunto de las propiedades. El formato JSON conserva la agenda local completa. La importación puede actualizar elementos con el mismo UID y aparición.
 
+![Panel de tareas pendientes](docs/images/tasks.png)
+
 ## Datos y limitaciones
 
 - La base reside en Application Support dentro del contenedor de dev.owncalendar.mac. Se conservan las últimas 20 revisiones y hasta 14 copias diarias locales al abrir, activar o editar con datos. No hay proceso de copia cuando la app está cerrada. La copia en el mismo disco no protege frente a pérdida del equipo.
@@ -282,11 +284,15 @@ En una instalación con App Group aprovisionado, edita el widget y elige Conjunt
 
 ![Ajustes de visualización](docs/images/appearance.png)
 
+![Semana en modo claro](docs/images/week-light.png)
+
 En Archivo abre Vista y aspecto. Elige el primer día de la semana, la región y el formato de hora automático, de 12 horas o de 24 horas. En Día o Semana pulsa ⇧⌘L para abrir la lista cronológica. Las regiones en_US y en_GB muestran los encabezados, las fechas y las etiquetas de accesibilidad de la lista en inglés. Los títulos de las citas y los nombres de los calendarios se conservan.
 
 ![Lista cronológica en inglés con reloj de 12 horas](docs/images/chronological-en.png)
 
 Abre una ventana con ⌘N. Cada ventana conserva su fecha, vista, búsqueda, selección, inspector y visibilidad de calendarios. Las ventanas comparten los datos de la agenda. Usa el menú contextual de la barra de herramientas para personalizar sus botones. ⌘J abre el selector de fecha y hora.
+
+![Vista trimestral](docs/images/quarter.png)
 
 En la barra lateral despliega una cuenta y activa o desactiva un calendario. El botón del ojo afecta a toda la cuenta. El menú contextual permite aislar un calendario o una cuenta y volver a mostrar todos. Las cuentas del Mac muestran calendarios con elementos en el intervalo leído. Las listas de tareas se distinguen mediante el icono de lista.
 

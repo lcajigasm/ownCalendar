@@ -2,7 +2,25 @@ import CalendarUI
 import Domain
 import SwiftUI
 
+enum CalendarInk {
+  static func tint(_ name: String?, task: Bool) -> Color {
+    switch name {
+    case "Rojo": return .red
+    case "Verde": return .green
+    case "Morado": return .purple
+    case "Azul": return .blue
+    default: return task ? .orange : .accentColor
+    }
+  }
+
+  static func event(_ row: Item, in agenda: Agenda) -> Color {
+    let name = row.local.color.isEmpty ? agenda.colors?[SidebarCalendar.key(row)] : row.local.color
+    return tint(name, task: row.task)
+  }
+}
+
 struct CalendarSidebar: View {
+  @LocalState private var expanded: Set<String> = ["local"]
   let calendars: [SidebarCalendar]
   let colors: [String: String]
   @Binding var muted: Set<String>
@@ -14,7 +32,12 @@ struct CalendarSidebar: View {
     ForEach(accounts, id: \.self) { account in
       let members = calendars.filter { $0.accountID == account }
       let names = Set(members.map(\.id))
-      DisclosureGroup {
+      DisclosureGroup(
+        isExpanded: Binding(
+          get: { expanded.contains(account) },
+          set: { if $0 { expanded.insert(account) } else { expanded.remove(account) } }
+        )
+      ) {
         ForEach(members) { entry in
           Toggle(
             isOn: Binding(
@@ -23,11 +46,12 @@ struct CalendarSidebar: View {
                 if enabled { muted.remove(entry.id) } else { muted.insert(entry.id) }
               })
           ) {
-            HStack {
-              Image(systemName: entry.tasks ? "checklist" : "calendar").foregroundStyle(tint(entry))
-              Text(entry.title)
-            }.accessibilityElement(children: .combine)
-          }.contextMenu {
+            Text(entry.title)
+          }.toggleStyle(
+            CalendarVisibility(
+              tint: CalendarInk.tint(colors[entry.id], task: entry.tasks), tasks: entry.tasks)
+          )
+          .contextMenu {
             Button("Mostrar solo este") { muted = Set(calendars.map(\.id)).subtracting([entry.id]) }
             Button("Mostrar solo esta cuenta") {
               muted = Set(calendars.map(\.id)).subtracting(names)
@@ -50,10 +74,25 @@ struct CalendarSidebar: View {
       }
     }
   }
-  func tint(_ entry: SidebarCalendar) -> Color {
-    let palette: [String: Color] = [
-      "Rojo": .red, "Verde": .green, "Morado": .purple, "Azul": .blue,
-    ]
-    return palette[colors[entry.id] ?? ""] ?? (entry.tasks ? .orange : .accentColor)
+}
+
+private struct CalendarVisibility: ToggleStyle {
+  let tint: Color
+  let tasks: Bool
+  func makeBody(configuration: Configuration) -> some View {
+    Button {
+      configuration.isOn.toggle()
+    } label: {
+      HStack(spacing: 8) {
+        Image(systemName: configuration.isOn ? "checkmark.circle.fill" : "circle")
+          .foregroundStyle(tint).font(.body.weight(.medium))
+        configuration.label.foregroundStyle(configuration.isOn ? .primary : .secondary)
+        Spacer()
+        if tasks { Image(systemName: "checklist").foregroundStyle(.secondary) }
+      }.contentShape(Rectangle())
+    }.buttonStyle(.plain)
+      .accessibilityRepresentation {
+        Toggle(isOn: configuration.$isOn) { configuration.label }.toggleStyle(.checkbox)
+      }
   }
 }
