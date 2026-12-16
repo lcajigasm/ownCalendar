@@ -33,6 +33,9 @@ struct DockToggle: View {
 
 struct MiniWindowMode: NSViewRepresentable {
   final class Marker: NSView {
+    // AppKit sets the fullScreen style mask before the Space exists.
+    private let transitioning = NSHashTable<NSWindow>.weakObjects()
+
     override func viewDidMoveToWindow() {
       super.viewDidMoveToWindow()
       let center = NotificationCenter.default
@@ -45,6 +48,7 @@ struct MiniWindowMode: NSViewRepresentable {
       }
       for name in [
         NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification,
+        NSWindow.willEnterFullScreenNotification, NSWindow.willExitFullScreenNotification,
         NSWindow.didEnterFullScreenNotification, NSWindow.didExitFullScreenNotification,
         NSWindow.didChangeOcclusionStateNotification,
       ] {
@@ -59,13 +63,22 @@ struct MiniWindowMode: NSViewRepresentable {
       schedule()
     }
     @objc func refresh(_ note: Notification) {
-      schedule()
-      if note.name == NSWindow.didExitFullScreenNotification, let mini = window,
-        let parent = note.object as? NSWindow, mini.parent === parent
-      {
-        parent.removeChildWindow(mini)
-        if mini.isVisible { mini.orderFront(nil) }
+      if let parent = note.object as? NSWindow, parent !== window {
+        switch note.name {
+        case NSWindow.willEnterFullScreenNotification, NSWindow.willExitFullScreenNotification:
+          transitioning.add(parent)
+        case NSWindow.didExitFullScreenNotification, NSWindow.didEnterFullScreenNotification:
+          transitioning.remove(parent)
+          if !parent.styleMask.contains(.fullScreen), let mini = window, mini.isVisible,
+            mini.parent === parent
+          {
+            parent.removeChildWindow(mini)
+            mini.orderFront(nil)
+          }
+        default: break
+        }
       }
+      schedule()
     }
     private func schedule() {
       DispatchQueue.main.async { [weak self] in
@@ -74,14 +87,15 @@ struct MiniWindowMode: NSViewRepresentable {
         guard mini.isVisible else { return }
         // Split View can finish moving both calendars after didEnterFullScreen.
         // Re-evaluate the active Space when WindowServer updates occlusion.
-        if let parent = mini.parent,
+        if let parent = mini.parent, !self.transitioning.contains(parent),
           !parent.isOnActiveSpace || !parent.styleMask.contains(.fullScreen)
         {
           parent.removeChildWindow(mini)
         }
         guard !mini.isOnActiveSpace, mini.parent == nil,
-          let calendar = NSApp.orderedWindows.first(where: {
-            $0 !== mini && $0.isVisible && $0.isOnActiveSpace && $0.styleMask.contains(.fullScreen)
+          let calendar = NSApp.windows.first(where: {
+            !self.transitioning.contains($0) && $0 !== mini && $0.isVisible && $0.isOnActiveSpace
+              && $0.styleMask.contains(.fullScreen)
               && $0.toolbar?.allowsUserCustomization == true
           })
         else { return }
@@ -105,11 +119,39 @@ struct MiniWindowMode: NSViewRepresentable {
   func updateNSView(_ nsView: Marker, context: Context) {}
 }
 
+@MainActor private final class FullScreenProbe: NSObject {
+  var entered = false
+  var exited = false
+  init(_ window: NSWindow) {
+    super.init()
+    let center = NotificationCenter.default
+    center.addObserver(
+      self, selector: #selector(observe(_:)), name: NSWindow.didEnterFullScreenNotification,
+      object: window)
+    center.addObserver(
+      self, selector: #selector(observe(_:)), name: NSWindow.didExitFullScreenNotification,
+      object: window)
+  }
+  @objc private func observe(_ note: Notification) {
+    if note.name == NSWindow.didEnterFullScreenNotification { entered = true }
+    if note.name == NSWindow.didExitFullScreenNotification { exited = true }
+    print("Window transition", note.name.rawValue)
+  }
+}
+
 @MainActor func auditWindowModes(_ primary: NSWindow, open: OpenWindowAction) async throws {
   func waitFor(_ line: Int = #line, _ predicate: () -> Bool) async throws {
     for _ in 0..<100 {
       if predicate() { return }
       try await Task.sleep(for: .milliseconds(100))
+    }
+    print(
+      "Window timeout", NSStringFromRect(primary.frame), primary.isOnActiveSpace,
+      primary.styleMask.contains(.fullScreen), "app active", NSApp.isActive)
+    if let mini = WindowCheck.mini {
+      print(
+        "Mini timeout", mini.isOnActiveSpace, mini.isVisible, mini.parent != nil,
+        mini.occlusionState.contains(.visible))
     }
     throw Failure("La ventana no completó la transición \(line)")
   }
@@ -120,7 +162,11 @@ struct MiniWindowMode: NSViewRepresentable {
   guard let mini = WindowCheck.mini,
     mini.collectionBehavior.contains([.canJoinAllSpaces, .fullScreenAuxiliary])
   else { throw Failure("Miniagenda no disponible") }
+  NSApp.activate(ignoringOtherApps: true)
+  try await waitFor { NSApp.isActive }
+  try await Task.sleep(for: .milliseconds(500))
   let frame = primary.frame
+  print("Normal frame", NSStringFromRect(frame))
   let savedFrame = primary.frameDescriptor
   defer { primary.setFrame(frame, display: true) }
   for screen in NSScreen.screens {
@@ -141,10 +187,12 @@ struct MiniWindowMode: NSViewRepresentable {
   primary.makeKeyAndOrderFront(nil)
   guard !primary.styleMask.contains(.fullScreen) else { throw Failure("Ventana ya ampliada") }
   defer { if primary.styleMask.contains(.fullScreen) { primary.toggleFullScreen(nil) } }
+  let transitions = FullScreenProbe(primary)
   primary.toggleFullScreen(nil)
   try await waitFor {
-    primary.styleMask.contains(.fullScreen) && primary.isOnActiveSpace && mini.isOnActiveSpace
-      && mini.isVisible
+    transitions.entered && primary.styleMask.contains(.fullScreen) && primary.isOnActiveSpace
+      && mini.isOnActiveSpace
+      && mini.isVisible && mini.occlusionState.contains(.visible)
   }
   try await Task.sleep(for: .seconds(1))
   print(
@@ -158,7 +206,8 @@ struct MiniWindowMode: NSViewRepresentable {
   }
   primary.toggleFullScreen(nil)
   try await waitFor {
-    !primary.styleMask.contains(.fullScreen) && primary.isOnActiveSpace && mini.isOnActiveSpace
+    transitions.exited && !primary.styleMask.contains(.fullScreen) && primary.isOnActiveSpace
+      && mini.isOnActiveSpace
   }
   try await Task.sleep(for: .seconds(1))
   guard mini.isOnActiveSpace && mini.isVisible && mini.parent == nil else {
