@@ -36,9 +36,17 @@ struct MiniWindowMode: NSViewRepresentable {
     override func viewDidMoveToWindow() {
       super.viewDidMoveToWindow()
       let center = NotificationCenter.default
+      let spaces = NSWorkspace.shared.notificationCenter
+      spaces.removeObserver(self, name: NSWorkspace.activeSpaceDidChangeNotification, object: nil)
+      if window != nil {
+        spaces.addObserver(
+          self, selector: #selector(refresh(_:)),
+          name: NSWorkspace.activeSpaceDidChangeNotification, object: nil)
+      }
       for name in [
         NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification,
         NSWindow.didEnterFullScreenNotification, NSWindow.didExitFullScreenNotification,
+        NSWindow.didChangeOcclusionStateNotification,
       ] {
         center.removeObserver(self, name: name, object: nil)
         if let window {
@@ -52,27 +60,34 @@ struct MiniWindowMode: NSViewRepresentable {
     }
     @objc func refresh(_ note: Notification) {
       schedule()
-      guard let mini = window, mini.isVisible, let parent = note.object as? NSWindow,
-        parent !== mini
-      else { return }
-      if note.name == NSWindow.didEnterFullScreenNotification {
-        DispatchQueue.main.async { [weak self, weak parent] in
-          guard let self, let mini = self.window, let parent,
-            parent.styleMask.contains(.fullScreen), mini.isVisible
-          else { return }
-          self.configure()
-          if !mini.isOnActiveSpace && mini.parent == nil {
-            parent.addChildWindow(mini, ordered: .above)
-            mini.orderFront(nil)
-          }
-        }
-      } else if note.name == NSWindow.didExitFullScreenNotification && mini.parent === parent {
+      if note.name == NSWindow.didExitFullScreenNotification, let mini = window,
+        let parent = note.object as? NSWindow, mini.parent === parent
+      {
         parent.removeChildWindow(mini)
-        mini.orderFront(nil)
+        if mini.isVisible { mini.orderFront(nil) }
       }
     }
     private func schedule() {
-      DispatchQueue.main.async { [weak self] in self?.configure() }
+      DispatchQueue.main.async { [weak self] in
+        guard let self, let mini = self.window else { return }
+        self.configure()
+        guard mini.isVisible else { return }
+        // Split View can finish moving both calendars after didEnterFullScreen.
+        // Re-evaluate the active Space when WindowServer updates occlusion.
+        if let parent = mini.parent,
+          !parent.isOnActiveSpace || !parent.styleMask.contains(.fullScreen)
+        {
+          parent.removeChildWindow(mini)
+        }
+        guard !mini.isOnActiveSpace, mini.parent == nil,
+          let calendar = NSApp.orderedWindows.first(where: {
+            $0 !== mini && $0.isVisible && $0.isOnActiveSpace && $0.styleMask.contains(.fullScreen)
+              && $0.toolbar?.allowsUserCustomization == true
+          })
+        else { return }
+        calendar.addChildWindow(mini, ordered: .above)
+        mini.orderFront(nil)
+      }
     }
     private func configure() {
       guard let window else { return }
