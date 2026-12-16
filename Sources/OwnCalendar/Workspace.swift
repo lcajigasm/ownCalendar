@@ -48,6 +48,7 @@ struct Workspace: View {
   @LocalState private var reporting = false
   @LocalState private var findingTime = false
   @LocalState private var taskPanel = false
+  @LocalState private var googlePanel = false
   @LocalState private var todoistPanel = false
   @LocalState private var feedPanel = false
   @LocalState private var mirror: Mirror?
@@ -773,6 +774,9 @@ struct Workspace: View {
         Button("Panel de tareas…") { taskPanel = true }.sheet(isPresented: $taskPanel) {
           TaskPanel()
         }
+        Button("Google Calendar y Tasks…") { googlePanel = true }.sheet(isPresented: $googlePanel) {
+          GooglePanel(model: state.google)
+        }
         Button("Todoist…") { todoistPanel = true }.sheet(isPresented: $todoistPanel) {
           TodoistPanel(model: state.todoist)
         }
@@ -1156,9 +1160,10 @@ struct Workspace: View {
           ($appearance, "appearance"), ($directSync, "sync"), ($feedPanel, "feeds"),
           ($automationPanel, "rules"), ($support, "support"), ($profilePanel, "profile"),
           ($sharingDemo, "sharing"), ($videoDemo, "video"), ($davDemo, "caldav"),
-          ($todoistPanel, "todoist"),
+          ($todoistPanel, "todoist"), ($googlePanel, "google"),
         ] {
           try await Task.sleep(for: .milliseconds(600))
+          if name == "google" { try await state.google.preview() }
           if name == "todoist" { try await state.todoist.preview() }
           flag.wrappedValue = true
           try await save(name, sheet: true)

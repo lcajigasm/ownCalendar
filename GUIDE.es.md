@@ -406,3 +406,13 @@ En Calendarios abre Todoist e introduce el token personal de una cuenta de prueb
 Elige un proyecto y una prioridad para crear una tarea sin fecha. Editar permite cambiar solo el título. Completar puede afectar a las subtareas. En una serie, Todoist calcula el próximo vencimiento. Si falta la confirmación, comprueba el resultado en Todoist antes de reintentar el mismo envío. Descartar elimina el intento local. Las pruebas usan respuestas simuladas.
 
 [Todoist API](https://developer.todoist.com/api/v1/)
+
+## Google Calendar y Tasks
+
+![Google Calendar y Tasks](docs/images/google.png)
+
+En Calendarios abre Google Calendar y Tasks. Activa las API de Calendar y Tasks en tu proyecto de prueba de Google. Crea un cliente OAuth de escritorio. Introduce su ID y su secreto, elige si quieres incluir las tareas y pulsa Iniciar sesión con Google. También puedes usar un token temporal con calendar.readonly y, opcionalmente, tasks.readonly.
+
+Selecciona un calendario propio o compartido. Actualizar lee los cambios de las citas de un año antes a un año después y vuelve a leer las listas activas de tareas. Las tareas sin fecha se quedan en el panel. Si caduca el cursor se repite la lectura completa. Al caducar la sesión debes volver a conectar. Solo lectura. Pruebas con respuestas simuladas.
+
+[OAuth](https://developers.google.com/identity/protocols/oauth2/native-app) · [Google Calendar API](https://developers.google.com/workspace/calendar/api/guides/sync) · [Google Tasks API](https://developers.google.com/workspace/tasks/reference/rest/v1/tasks/list)

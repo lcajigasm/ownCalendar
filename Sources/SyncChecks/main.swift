@@ -40,6 +40,8 @@ if CommandLine.arguments.dropFirst().first == "--provider-contracts" {
   try verifySystemRecords()
   try await verifyVideoMeetings()
   try await verifyTodoist()
+  try await verifyGoogle()
+  try await verifyGoogleLogin()
   exit(0)
 }
 let env = ProcessInfo.processInfo.environment
