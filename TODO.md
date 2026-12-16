@@ -29,7 +29,7 @@ Todoist permite consultar tareas, crear, renombrar y completar desde el panel. L
 
 Videollamadas con tokens manuales. Las pruebas simulan los cuatro proveedores, la caducidad del token y la pérdida de respuesta. Falta validar con cuentas reales.
 
-La revisión mensual comprueba los 105 artículos de los manuales y las seis suscripciones públicas, y ensaya la recuperación de la agenda y del servicio. Una regresión reproduce el fallo real al abrir copias SQLite en modo WAL sin archivos auxiliares. El ensayo entre el código de almacenamiento de 14de6ce y la versión actual incluye una escritura interrumpida por límite de archivo y la vuelta a la copia anterior. Falta la beta con usuarios y el seguimiento en producción.
+La revisión mensual comprueba los 105 artículos de los manuales y las seis suscripciones públicas, y ensaya la recuperación de la agenda y del servicio. Una regresión reproduce el fallo real al abrir copias SQLite en modo WAL sin archivos auxiliares. El ensayo entre el código de almacenamiento de 14de6ce y la versión actual incluye una escritura interrumpida por límite de archivo y la vuelta a la copia anterior. Falta la beta con usuarios y el seguimiento en producción. La prueba en un volumen temporal de 64 MiB reprodujo un disco lleno. Tras liberar espacio se conservaron la revisión, el borrador y el identificador de la operación pendiente.
 
 La prueba de ventanas en macOS 27.3 recorrió dos pantallas, comprobó la miniagenda en pantalla completa y alternó el modo sin Dock. Al salir y volver a abrir la app con la restauración de macOS activada, dos ventanas recuperaron sus fechas, vistas, ajuste del inspector, identificadores de barra, tamaños y posiciones. Falta confirmar Split View.
 

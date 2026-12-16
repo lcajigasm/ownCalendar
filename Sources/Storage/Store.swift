@@ -61,7 +61,13 @@ public final class Store {
     try run("PRAGMA journal_mode=WAL")
   }
   deinit { sqlite3_close(db) }
-  private var error: Failure { Failure(String(cString: sqlite3_errmsg(db))) }
+  private var error: Failure {
+    if sqlite3_errcode(db) == SQLITE_FULL {
+      return Failure(
+        "No hay espacio suficiente para guardar la agenda. Libera espacio y vuelve a intentarlo.")
+    }
+    return Failure(String(cString: sqlite3_errmsg(db)))
+  }
   private func transaction(_ body: () throws -> Void) throws {
     guard !readOnly else { throw Failure("Recuperación de solo lectura") }
     try run("BEGIN IMMEDIATE")

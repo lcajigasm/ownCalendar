@@ -55,18 +55,25 @@ func verify(_ store: Store) throws {
 func run() throws {
   switch CommandLine.arguments.last {
   case "seed": try seed()
-  case "limited":
+  case "limited", "disk-full":
     let store = try Store(database)
     try verify(store)
     var next = try store.load()
     next.items[0].attachments = [Attachment("large", .copy(Data(repeating: 42, count: 2_000_000)))]
     let draft = try store.drafts()[0]
+    var changed = false
+    store.didChange = { _ in changed = true }
     var failed = false
     do {
       try store.commit(next, closing: draft.id, replicas: Data())
     } catch {
+      if CommandLine.arguments.last == "disk-full" {
+        guard error.localizedDescription.contains("No hay espacio suficiente") else { throw error }
+        print("SQLite reported a full disk on the temporary volume")
+      }
       failed = true
     }
+    guard !changed else { throw Failure("Notified listeners about an unsaved change") }
     guard failed else { throw Failure("Expected a file size limit failure") }
     try verify(store)
     print("Interrupted write preserved the previous revision, draft and queue")

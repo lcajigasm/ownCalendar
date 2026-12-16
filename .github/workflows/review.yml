@@ -45,7 +45,7 @@ jobs:
 
           | Evidence | Scope | Outcome |
           | --- | --- | --- |
-          | Execution | Historical SQLite store, queued changes and failed write | ${{ steps.upgrade.outcome }} |
+          | Execution | Historical SQLite store, queued changes, full disk and file size limit | ${{ steps.upgrade.outcome }} |
           | Execution | Recovery from service snapshots | ${{ steps.snapshot.outcome }} |
           | Execution | Account lifecycle | ${{ steps.accounts.outcome }} |
           | Live network | Public ICS feeds without credentials | ${{ steps.feeds.outcome }} |
