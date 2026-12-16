@@ -266,7 +266,7 @@ struct Workspace: View {
         if smoke {
           if RelaunchAudit.enabled {
             let index = RelaunchAudit.scenes.count
-            if RelaunchAudit.seed {
+            RelaunchAudit.configure.append { [self] in
               date = Date(
                 timeIntervalSinceReferenceDate: RelaunchAudit.baseDate + Double(index) * 90_000_000)
               period = index == 0 ? .day : .year

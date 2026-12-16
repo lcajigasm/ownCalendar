@@ -165,6 +165,7 @@ struct MiniWindowMode: NSViewRepresentable {
   static let seed = CommandLine.arguments.contains("--seed-scenes")
   static let baseDate = Double.random(in: 700_000_000..<800_000_000).rounded()
   static var scenes: [() -> [String]] = []
+  static var configure: [() -> Void] = []
   static func run(open: OpenWindowAction) async {
     try? await Task.sleep(for: .seconds(1))
     print("Inicio de la prueba de ventanas", seed ? "guardar" : "restaurar", scenes.count)
@@ -177,6 +178,9 @@ struct MiniWindowMode: NSViewRepresentable {
     }
     guard scenes.count == 2, windows.count == 2 else { exit(27) }
     if seed {
+      // SceneStorage can finish restoring the previous session after the view task starts.
+      for apply in configure { apply() }
+      try? await Task.sleep(for: .seconds(1))
       for (index, window) in windows.enumerated() {
         let bounds = NSScreen.screens[index % NSScreen.screens.count].visibleFrame
         let width = min(bounds.width, CGFloat(950 + index * 60))
@@ -187,7 +191,14 @@ struct MiniWindowMode: NSViewRepresentable {
       }
       try? await Task.sleep(for: .seconds(1))
     }
-    for scene in scenes { print("SCENE", scene().joined(separator: "|")) }
+    for (index, scene) in scenes.enumerated() {
+      let fields = scene()
+      print("SCENE", fields.joined(separator: "|"))
+      if seed && fields.last != String(Int(baseDate) + index * 90_000_000) {
+        print("No se aplicó la fecha nueva de la prueba")
+        exit(32)
+      }
+    }
     for window in windows {
       guard let toolbar = window.toolbar else { exit(28) }
       print("FRAME", toolbar.identifier, NSStringFromRect(window.frame))
