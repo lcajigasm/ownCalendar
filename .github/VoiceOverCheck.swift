@@ -21,15 +21,32 @@ func press(_ key: CGKeyCode, flags: CGEventFlags = []) {
   guard app.isRunning,
     NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier
   else { exit(41) }
-  for down in [true, false] {
-    guard let event = CGEvent(keyboardEventSource: nil, virtualKey: key, keyDown: down) else {
+  let source = CGEventSource(stateID: .hidSystemState)
+  func send(_ code: CGKeyCode, _ down: Bool, _ state: CGEventFlags) {
+    guard let event = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: down) else {
       exit(42)
     }
-    event.flags = flags
+    event.flags = state
     event.post(tap: .cghidEventTap)
+    Thread.sleep(forTimeInterval: 0.075)
+  }
+  // VoiceOver tracks modifier transitions, including the Control-Option chord.
+  let modifiers: [(CGKeyCode, CGEventFlags)] = [
+    (59, .maskControl), (58, .maskAlternate), (56, .maskShift),
+  ]
+  var held: CGEventFlags = []
+  for (code, flag) in modifiers where flags.contains(flag) {
+    held.insert(flag)
+    send(code, true, held)
+  }
+  send(key, true, flags)
+  send(key, false, flags)
+  for (code, flag) in modifiers.reversed() where flags.contains(flag) {
+    held.remove(flag)
+    send(code, false, held)
   }
 }
-var ready = false
+var schedule: AXUIElement?
 for _ in 0..<120 where app.isRunning {
   Thread.sleep(forTimeInterval: 0.1)
   guard let running = NSRunningApplication(processIdentifier: app.processIdentifier) else {
@@ -44,11 +61,11 @@ for _ in 0..<120 where app.isRunning {
   else { continue }
   let table = focused as! AXUIElement
   if let rows = attribute(table, kAXRowsAttribute) as? [AXUIElement], rows.count == 700 {
-    ready = true
+    schedule = table
     break
   }
 }
-guard ready else {
+guard let schedule else {
   print("No focused schedule with 700 rows")
   exit(43)
 }
@@ -58,6 +75,11 @@ for _ in 0..<3 {
   Thread.sleep(forTimeInterval: 0.7)
   press(125, flags: [.maskSecondaryFn, .maskNumericPad])
   Thread.sleep(forTimeInterval: 1.1)
+  if let selection = attribute(schedule, kAXSelectedRowsAttribute) as? [AXUIElement],
+    let selected = selection.first, let index = attribute(selected, kAXIndexAttribute) as? Int
+  {
+    print("Selected row", index)
+  }
   let previous = clipboard.changeCount
   // VO-Shift-C copies the last phrase spoken by the system screen reader.
   press(8, flags: [.maskControl, .maskAlternate, .maskShift])

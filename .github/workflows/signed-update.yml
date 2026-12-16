@@ -1,0 +1,43 @@
+name: Signed installation and rollback
+on:
+  workflow_dispatch:
+    inputs:
+      previous:
+        description: Earlier successful macOS preview run ID from main
+        required: true
+      candidate:
+        description: Later successful macOS preview run ID from main
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replace:
+    runs-on: macos-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Fetch two published previews from this repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS: ${{ inputs.previous }}
+          CANDIDATE: ${{ inputs.candidate }}
+        run: |
+          set -euo pipefail
+          [[ "$PREVIOUS" =~ ^[0-9]+$ && "$CANDIDATE" =~ ^[0-9]+$ && "$CANDIDATE" -gt "$PREVIOUS" ]]
+          for id in "$PREVIOUS" "$CANDIDATE"; do
+            sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" --jq '
+              select(.path==".github/workflows/preview.yml" and .head_branch=="main" and
+                .event=="push" and .conclusion=="success") | .head_sha')
+            [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+            gh run download "$id" --name "ownCalendar-universal-$sha" --dir ".build/$id"
+          done
+      - name: Verify and replace signed bundles in an isolated installation
+        if: runner.environment == 'github-hosted'
+        env:
+          OWNCAL_RUNNER: ${{ runner.environment }}
+          PREVIOUS: ${{ inputs.previous }}
+          CANDIDATE: ${{ inputs.candidate }}
+        run: python3 .github/verify_signed_update.py ".build/$PREVIOUS/"*.dmg ".build/$CANDIDATE/"*.dmg
