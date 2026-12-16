@@ -3,6 +3,7 @@ GROUPS = {'basics':['start','calendar','migration','sources','meetings'],
           'services':['sync','booking','automation','extensions'],
           'reference':['shortcuts','privacy','development','performance','coverage','plan']}
 TEXT = """
+shot_profile|Perfil privado entre Macs|Private profile across Macs|Profil privé entre Mac|Privates Profil auf mehreren Macs|Profilo privato tra Mac
 shot_support|Diagnóstico y soporte|Diagnostics and support|Diagnostic et assistance|Diagnose und Support|Diagnostica e assistenza
 shot_booking|Formulario de reserva con selector de zona horaria|Booking form with time zone selector|Formulaire de réservation avec choix du fuseau horaire|Buchungsformular mit Zeitzonenauswahl|Modulo di prenotazione con scelta del fuso orario
 offline|Ayuda sin conexión|Offline guide|Guide hors ligne|Offline-Handbuch|Guida offline

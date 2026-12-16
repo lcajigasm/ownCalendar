@@ -51,6 +51,8 @@ These builds use an ad hoc signature and have no Developer ID signature or Apple
 
 The app works offline with a local agenda. Calendar access, contacts, location and notifications are optional. Review [permissions and network connections](https://lcajigasm.github.io/ownCalendar/en/privacy.html) before connecting services. There is no built-in telemetry.
 
+You can transfer preferences, templates, filters and private annotations between Macs with a [separate encrypted profile](https://lcajigasm.github.io/ownCalendar/en/sync.html). Keep its key outside the synchronized folder.
+
 Use **Archivo** to save a JSON backup before importing. JSON preserves the local agenda, including tasks and recurrence exceptions. ICS is useful for exchange and covers a subset of the data. Keep exports in a protected location. The app does not independently encrypt its database or exported files.
 
 | Check matches before import | Choose what system services can access |

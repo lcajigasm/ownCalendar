@@ -289,6 +289,10 @@ El panel permite pausar, sincronizar, reintentar un envío y elegir qué versió
 
 Para reproducir la prueba de integración ejecuta `scripts/build.sh` y después `python3 -m scripts.verify_sync`. Se utilizan dos sesiones Swift, una base temporal y un puerto local aleatorio.
 
+![Perfil privado entre Macs](docs/images/profile.png)
+
+En Perfil privado entre Macs, genera una clave y guárdala fuera de la carpeta. Elige una carpeta sincronizada de confianza, revisa los recuentos y pulsa Publicar desde este Mac. En el otro Mac, introduce la misma clave y elige la carpeta. Compara los recuentos antes de pulsar Aplicar a este Mac. La operación es manual y sustituye los ajustes de vista, colores, plantillas, filtros y conjuntos del destino. Puedes deshacer con ⌘Z.
+
 ## Conector MCP para un asistente remoto
 
 En **Asistentes locales** crea una carpeta de permiso por integración. Selecciona calendarios y, si lo necesitas, habilita borradores y después solicitudes de invitación y borrado. Cada permiso dura una hora y contiene una instantánea de siete días. Los títulos privados se sustituyen por «Ocupado».

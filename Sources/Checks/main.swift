@@ -1143,4 +1143,75 @@ let ambiguousMessage = try MailDrop.draft(
 try check(
   ambiguousMessage.link.isEmpty && (try? MailDrop.draft(Data("Sin cabeceras".utf8))) == nil,
   "Rechazar referencias ambiguas y correos incompletos")
+do {
+  let profileURL = dir.appending(path: "private.ocprofile")
+  let key = PrivateProfile.newKey()
+  let first = try Store(dir.appending(path: "profileA.sqlite"))
+  let second = try Store(dir.appending(path: "profileB.sqlite"))
+  var a = Agenda()
+  var local = Item("Solo en la agenda")
+  local.local.annotation = "Anotación muy privada"
+  local.local.route = RoutePlan(latitude: 10, longitude: 22, mode: "walk")
+  local.local.contactIDs = ["Contacto A"]
+  a.save(local)
+  a.preferences = Preferences()
+  a.preferences?.firstWeekday = 2
+  a.filters["Mañana"] = "tipo:evento"
+  var template = Item("Plantilla privada")
+  template.attachments = [Attachment("local", .copy(Data("privado".utf8)))]
+  a.templates = [template]
+  var preset = CalendarSet(name: "Clases", groups: ["Personal"], view: "Semana")
+  preset.location = SetLocation(latitude: 22, longitude: 10, radius: 100, priority: 1)
+  try a.saveSet(preset)
+  try first.commit(a)
+  let revision = PrivateProfile(try first.load())
+  try revision.publish(profileURL, secret: key, expected: nil)
+  let encrypted = try Data(contentsOf: profileURL)
+  try check(
+    encrypted.range(of: Data("Plantilla privada".utf8)) == nil
+      && encrypted.range(of: Data("Anotación muy privada".utf8)) == nil,
+    "Perfil cifrado sin texto privado visible")
+  try check(
+    (try? PrivateProfile.read(profileURL, secret: PrivateProfile.newKey())) == nil,
+    "Perfil rechaza otra clave")
+  var b = Agenda()
+  var same = Item("Título del segundo Mac")
+  same.id = local.id
+  same.local.contactIDs = ["Contacto B"]
+  b.save(same)
+  b.save(Item("No sincronizado"))
+  let loaded = try PrivateProfile.read(profileURL, secret: key)!
+  let applied = try loaded.applying(to: b)
+  try second.commit(applied)
+  let restored = try second.load()
+  try check(
+    restored.items.count == 2 && restored.items[0].title == same.title
+      && restored.items[0].local.annotation == local.local.annotation
+      && restored.filters == a.filters && restored.preferences == a.preferences
+      && restored.templates.first?.title == template.title,
+    "Dos almacenes conservan citas y sincronizan datos privados")
+  try check(
+    restored.items[0].local.contactIDs == ["Contacto B"] && restored.items[0].local.route == nil
+      && restored.templates[0].attachments == nil && restored.calendarSets?.first?.location == nil,
+    "Las referencias locales y la autorización de ubicación permanecen en el dispositivo")
+  var changed = restored
+  changed.filters = [:]
+  changed.items[0].local.annotation = ""
+  let latest = PrivateProfile(changed)
+  try latest.publish(profileURL, secret: key, expected: loaded.revision)
+  try check(
+    (try? revision.publish(profileURL, secret: key, expected: loaded.revision)) == nil,
+    "No sobrescribir otra revisión del perfil privado")
+  let returned = try PrivateProfile.read(profileURL, secret: key)!.applying(to: a)
+  try check(
+    returned.filters.isEmpty && returned.items[0].local.annotation.isEmpty
+      && returned.items[0].local.route == local.local.route && returned.templates == a.templates
+      && returned.calendarSets == a.calendarSets,
+    "Propagar borrados sin perder adjuntos ni ajustes del equipo")
+  var altered = encrypted
+  altered[altered.count - 1] ^= 1
+  try altered.write(to: profileURL)
+  try check(
+    (try? PrivateProfile.read(profileURL, secret: key)) == nil, "Rechazar un perfil manipulado")
+}
 print(passed, "comprobaciones superadas")

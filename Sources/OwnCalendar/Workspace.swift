@@ -55,6 +55,7 @@ struct Workspace: View {
   @LocalState private var alarmPanel = false
   @LocalState private var collections = false
   @LocalState private var directSync = false
+  @LocalState private var profilePanel = false
   @LocalState private var syncPanel = false
   @LocalState private var assistantPanel = false
   @LocalState private var batch = false
@@ -799,6 +800,11 @@ struct Workspace: View {
         Button("Sincronización directa…") { directSync = true }.sheet(isPresented: $directSync) {
           DirectSyncPanel()
         }
+        Button("Perfil privado entre Macs…") { profilePanel = true }.sheet(
+          isPresented: $profilePanel
+        ) {
+          ProfilePanel()
+        }
         Button("Intercambiar por carpeta…") { syncPanel = true }.sheet(isPresented: $syncPanel) {
           SyncPanel()
         }
@@ -1120,7 +1126,7 @@ struct Workspace: View {
         for (flag, name) in [
           ($permissions, "permissions"), ($findingTime, "availability"), ($reporting, "report"),
           ($appearance, "appearance"), ($directSync, "sync"), ($feedPanel, "feeds"),
-          ($automationPanel, "rules"), ($support, "support"),
+          ($automationPanel, "rules"), ($support, "support"), ($profilePanel, "profile"),
         ] {
           try await Task.sleep(for: .milliseconds(600))
           flag.wrappedValue = true

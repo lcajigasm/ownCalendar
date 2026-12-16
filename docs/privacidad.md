@@ -48,6 +48,8 @@ Al vincular, todos los clientes con la clave pueden leer y modificar el calendar
 
 Eliminar una cita agrega un registro de borrado y conserva sus versiones anteriores. Desvincular un Mac no retira su acceso si conserva una copia de la clave. Para revocarlo, rota la clave y distribúyela únicamente a los equipos autorizados. No hay purga automática de historial. Usa una base dedicada por cuenta si necesitas retirar todos sus datos de forma independiente, pasando la misma opción `--db ruta` a cada comando. Para retirar esa base detén el servicio y elimina también los archivos auxiliares de SQLite y las copias correspondientes.
 
+El archivo ownCalendar.ocprofile usa AES-GCM y contiene datos privados. Las anotaciones y la visibilidad solo se aplican si coincide el identificador de la cita local. Los permisos de rutas, ubicaciones de conjuntos, adjuntos y referencias de Contactos permanecen en el dispositivo. Espera a que la carpeta termine de sincronizar antes de cambiar de Mac. Las revisiones detectan cambios visibles en el archivo, pero dos equipos sin conexión pueden generar copias en conflicto.
+
 ## Disponibilidad de recursos
 
 El servicio de reservas recibe las plantillas, los horarios, los nombres y los datos de contacto y respuestas que se introducen. Guarda resúmenes de claves de cuenta y sesiones. Los enlaces de gestión, las copias y las exportaciones contienen datos sensibles. El borrado en la base activa deja intactas las copias externas, los correos ya extraídos y los recursos compartidos.
