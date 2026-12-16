@@ -35,4 +35,6 @@ La prueba de accesibilidad usa la lista cronológica de AppKit de la misma seman
 
 Se inspeccionaron 700 controles por configuración. En español se eligieron lunes, 24 horas y 13 puntos. En inglés se eligieron domingo, 12 horas y 24 puntos. Se comprobaron la medianoche, el mediodía, la flecha abajo y la apertura del inspector en ambas configuraciones.
 
+En un Mac de prueba con VoiceOver activo, se cambió de fila con el teclado y se copió la última frase de VoiceOver en cada paso. Se identificaron en orden «Prueba 1» y «Prueba 2». Esta prueba verifica el texto anunciado. La calidad del audio requiere revisión humana.
+
 La prueba de tarjetas combina dos temas, cinco colores, selección, contraste aumentado y diferenciación sin color. Para cada una de las 80 imágenes comprueba que tanto el título como la hora tengan más de 20 píxeles de trazo con una relación de contraste de al menos 4,5 a 1 respecto al fondo. También verifica que la reducción de movimiento desactive las animaciones de la ventana. La medición cubre estas muestras de texto, no toda la interfaz.

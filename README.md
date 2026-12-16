@@ -19,13 +19,9 @@ Plan a week, turn a sentence into an event and find time for a meeting without c
 
 ## Install
 
-```sh
-brew install --cask lcajigasm/tap/owncalendar
-```
+Download `ownCalendar-<version>-universal.dmg` from the [latest release](https://github.com/lcajigasm/ownCalendar/releases/latest), open it, drag **OwnCalendar** to **Applications** and launch it from there. Releases run on Apple silicon and Intel Macs with macOS 14 or later. They are signed with Developer ID and notarized by Apple. The app and both extensions share the `group.dev.owncalendar.mac` App Group, so widgets and the Share extension work with your agenda. Updates are manual.
 
-Or download `ownCalendar-<version>-universal.dmg` from the [latest release](https://github.com/lcajigasm/ownCalendar/releases/latest), open it, drag **OwnCalendar** to **Applications** and launch it from there. Releases run on Apple silicon and Intel Macs with macOS 14 or later. They are signed with Developer ID and notarized by Apple, so macOS opens them without a warning. The app and both extensions share the `group.dev.owncalendar.mac` App Group, so widgets and the Share extension work with your agenda. Updates are manual.
-
-Every push to `main` also builds a signed and notarized disk image. To try it, sign in to GitHub, open [macOS preview builds](https://github.com/lcajigasm/ownCalendar/actions/workflows/preview.yml), choose a successful run and download the **ownCalendar-universal** artifact. In the extracted folder, run `shasum -a 256 -c *.dmg.sha256` and compare the digest with the one on the run’s **Summary** page.
+A push to `main` that changes app code or packaging also builds a signed and notarized disk image. To try it, sign in to GitHub, open [macOS preview builds](https://github.com/lcajigasm/ownCalendar/actions/workflows/preview.yml), choose a successful run and download the **ownCalendar-universal** artifact. In the extracted folder, run `shasum -a 256 -c *.dmg.sha256` and compare the digest with the one on the run’s **Summary** page.
 
 ## Try it in five minutes
 
@@ -125,7 +121,7 @@ The script builds in a fresh directory. It checks the signed permissions of the 
 
 With `MACOS_SIGN_IDENTITY`, `APPLE_TEAM_ID`, `APPLE_API_KEY_PATH`, `APPLE_API_KEY_ID` and `APPLE_API_ISSUER_ID` set, `scripts/package.sh` signs both extensions and then the app with Developer ID. Each bundle gets its profile from [Extensions/Profiles](Extensions/Profiles) and the permissions in [Host.entitlements](Extensions/Host.entitlements) or [Extensions.entitlements](Extensions/Extensions.entitlements), plus its application identifier and team. Then the script checks them with `scripts/verify_bundle.py --distribution`. Apple notarizes the app and the image, and the script staples both tickets. Gatekeeper must accept the copy taken from the image.
 
-The [macOS preview](.github/workflows/preview.yml) workflow does this on every push to `main`. It takes the certificate and the App Store Connect key from the repository secrets `MACOS_CERT_P12`, `MACOS_CERT_PASSWORD`, `APPLE_API_KEY_P8`, `APPLE_API_KEY_ID` and `APPLE_API_ISSUER_ID`. To publish a release, set `CFBundleShortVersionString` in [Info.plist](Info.plist) and push the matching tag, such as `v0.1.0`. The workflow attaches the disk image and `SHA256SUMS` to a GitHub release, and the [Homebrew tap](https://github.com/lcajigasm/homebrew-tap) picks it up. The Developer ID profiles name the signing certificate, so they have to be generated again when the certificate is renewed.
+The [macOS preview](.github/workflows/preview.yml) workflow does this for the paths listed in its push filter on `main`. It takes the certificate and the App Store Connect key from the repository secrets `MACOS_CERT_P12`, `MACOS_CERT_PASSWORD`, `APPLE_API_KEY_P8`, `APPLE_API_KEY_ID` and `APPLE_API_ISSUER_ID`. To publish a release, set `CFBundleShortVersionString` in [Info.plist](Info.plist) and push the matching tag, such as `v0.1.0`. The workflow attaches the disk image and `SHA256SUMS` to a GitHub release. The Developer ID profiles name the signing certificate, so they have to be generated again when the certificate is renewed.
 
 ### Check a development build with shared data
 
@@ -173,6 +169,8 @@ python3.12 -m venv .build/dav-env
 ```
 
 On an interactive Mac, run `.build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test --audit-windows` to move test windows between connected displays, restore their geometry, switch in and out of full screen with the mini calendar open and test the app’s Dock icon.
+
+The [VoiceOver check](.github/workflows/accessibility.yml) reads the last announced phrase after keyboard navigation on a disposable Mac. The [signed update check](.github/workflows/signed-update.yml) installs two signed previews in sequence and restores the earlier build, checking both windows after each change.
 
 After `scripts/build.sh`, run `python3 scripts/verify_windows.py` to test a full quit and relaunch. It signs a separate test copy and enables macOS window restoration for those processes only. Two windows must recover their individual dates, views, inspector settings, toolbar IDs, sizes and positions. The test uses synthetic data and leaves your app preferences unchanged.
 

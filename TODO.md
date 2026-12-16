@@ -15,7 +15,7 @@ La app se compila con Swift Package Manager y se empaqueta en `.build/ownCalenda
 | 07–10 | Informe por cliente, etiqueta y calendario, huecos, suscripciones, conciliación por carpeta, mapa y previsión opcional | Impresión física, servidor ICS real, conectores directos, reuniones y tráfico real |
 | 11–12 | Archivo verificado, instantáneas rotativas, restauración de ausentes o total | Recuperación en otro Mac, extensiones y accesibilidad completa |
 | 13 | Páginas de prueba locales. RSVP privado con exportación administrativa. Se prueban simultaneidad, formularios y votación | Servicio público, integración en vivo y entrega de correo |
-| 14–15 | MCP local y HTTP, pruebas automatizadas, DMG arm64 con firma ad hoc verificado tras copiar la app, guía ilustrada sin conexión y revisión de secretos | Automatización externa, firma de distribución, beta y lanzamiento |
+| 14–15 | MCP local y HTTP, pruebas automatizadas, DMG universal firmado y notarizado, actualización manual, guía sin conexión y revisión de secretos | Automatización externa, beta y despliegue gradual |
 
 **Alcance de las integraciones** — La bandeja procesa archivos iTIP de un evento desde la agenda y el panel de avisos. El editor abre el servicio de correo con el ICS o exporta EML. El usuario confirma en correo. Se prueba la actualización selectiva de una aparición y la cancelación de otra sin contactar a destinatarios reales. El receptor de correo utiliza una tubería local del servidor de correo y revisión JSON. El conector de Zapier genera una clave de deduplicación y valida firmas con entregas simuladas. Faltan pruebas con SMTP y Zapier reales. Véanse los pasos en [GUIDE.es.md](GUIDE.es.md).
 
@@ -39,9 +39,13 @@ El perfil cifrado viajó de un Mac arm64 con macOS 26.7.3 a un Mac Intel con mac
 
 ![Widgets](docs/images/widgets.png)
 
-**Conjuntos y widgets** — La activación por ubicación se ha implementado con permiso por ventana, prioridad y anulación manual. Se prueban coordenadas simuladas, atajos exclusivos, simulación y aplicación de etiquetas. Se verifica el registro de seis acciones y del filtro de concentración en los metadatos de Xcode. Las pruebas nativas invocan la consulta diaria y la búsqueda por título con revocación. La ubicación real, la ejecución por voz, el índice personal y los cambios de concentración desde Ajustes requieren validación interactiva. Las cinco variantes de widget compilan con selección de conjunto. Se comprueban los metadatos de WidgetKit y el contenido de la instantánea. La tarea de widgets sigue abierta hasta probar el intercambio real con App Group.
+**Conjuntos y widgets** — La ubicación requiere permiso y se puede anular por ventana. Se comprobaron coordenadas simuladas, prioridades, atajos, etiquetas, seis acciones, el filtro de concentración y la revocación del acceso a la agenda. Quedan la ubicación real, los comandos de voz, el índice personal y los cambios de concentración desde Ajustes.
 
-**Avances parciales** — El proyecto Xcode enlaza los seis módulos de CalendarCore. Se han verificado el identificador, la firma local y el sandbox de los tres productos en Debug y Release desde directorios limpios. Widgets y Compartir se compilan y se incluyen en el paquete. Falta validar el App Group con perfiles de desarrollo. Las aprobaciones y los borradores de correo se prueban en el servicio local. Las suscripciones ICS permiten pausar, reintentar y reconstruir la caché. Los enlaces externos presentan una revisión antes de editar. Los webhooks de reservas tienen cola, firma, reintentos e historial. Quedan la prueba real de Zapier y la cobertura de cambios de la agenda del Mac.
+La app firmada publicó una instantánea de prueba en el App Group. Otro proceso aislado, con el perfil y el código del proveedor de widgets, comprobó los filtros por conjunto y calendario, las rutas de las acciones y la cita privada sin título original ni identificador. Se renderizaron las cinco vistas de SwiftUI. Falta revisar la galería de WidgetKit en el escritorio.
+
+Distribución directa gratuita · Gatekeeper aceptó el DMG público 0.1.0 y la app. Se comprobaron la firma, el aislamiento y los permisos de ambas extensiones. Al actualizar de 5419793 a 4ad65a1 y volver atrás se conservaron las dos ventanas. Ambas compilaciones son 0.1.0. Falta probar una migración entre versiones.
+
+**Avances parciales** — Xcode enlaza los seis módulos de CalendarCore. Se verificaron los identificadores, las firmas y el sandbox de la app y las extensiones. El servicio local prueba aprobaciones y borradores de correo. Las suscripciones ICS permiten pausar, reintentar y reconstruir la caché. Los enlaces se revisan antes de editar. Los webhooks tienen cola, firma, reintentos e historial. Quedan Zapier en vivo y los cambios de la agenda del Mac.
 
 ## Cómo ejecutar el plan
 
@@ -72,7 +76,7 @@ Cada casilla se convierte en una incidencia. Registrar responsable, dependencias
 
 ## 00 · Fijar alcance y preparar el proyecto
 
-Base técnica del prototipo · SwiftUI para ventanas y ajustes, AppKit para la tabla cronológica, teclado y origen de arrastre. El destino de compilación es macOS 14.0. El ejecutable Release incluye arm64 y x86_64. Se verificó la ejecución en arm64 con macOS 27.3. La semana densa registró 512,9 MiB de pico y 0,039 % de un núcleo en reposo al repetir la medición. Se ejecutaron las seis vistas y dos recorridos de accesibilidad en un Mac Intel con macOS 15.8.3. Faltan macOS 14 y VoiceOver.
+Base técnica del prototipo · SwiftUI para ventanas y ajustes, AppKit para la tabla cronológica, teclado y origen de arrastre. El destino de compilación es macOS 14.0. El ejecutable Release incluye arm64 y x86_64. Se verificó la ejecución en arm64 con macOS 27.3. La semana densa registró 512,9 MiB de pico y 0,039 % de un núcleo en reposo al repetir la medición. Se ejecutaron las seis vistas y dos recorridos de accesibilidad en un Mac Intel con macOS 15.8.3. Falta probar macOS 14.
 
 - [ ] Crear docs/paridad.md con una fila por capítulo de ambos índices y subfunción observable. Anotar producto, versión, plan, enlace, pasos, resultado, incidencia y estado. Distinguir app de Mac, web, extensión y sincronización con otros dispositivos. Repetir la revisión antes de publicar.
 - [ ] Con cuentas de prueba, reproducir en ambas apps la planificación semanal, una invitación modificada, una tarea vencida y una reserva. Medir pasos, errores y funcionamiento sin red. Diseñar flujos e iconos propios.
@@ -211,7 +215,7 @@ Base técnica del prototipo · SwiftUI para ventanas y ajustes, AppKit para la t
 
 ## 12 · Integración nativa del Mac
 
-- [ ] Crear widgets de fecha, mes, agenda, próxima reunión y tareas con selección de conjunto y acciones rápidas. Compartir una instantánea mínima mediante App Group y ocultar información sensible.
+- [x] Crear widgets de fecha, mes, agenda, próxima reunión y tareas con selección de conjunto y acciones rápidas. Compartir una instantánea mínima mediante App Group y ocultar información sensible.
 - [x] Añadir extensión de compartir desde Mail, Safari y Finder, servicios de texto seleccionado, arrastre de mensajes, enlaces persistentes, integración con Notas rápidas y apertura de ICS y webcal.
 - [x] Implementar App Intents para Siri, Atajos, Spotlight y filtros de concentración. Permitir consultar agenda, ir a fecha, crear, buscar, completar y cambiar de conjunto. Respetar exclusiones de indexación.
 - [x] Publicar catálogo de atajos de teclado, comandos de menú, esquema de URL validado, diccionario AppleScript y extensión de Raycast. Reutilizar los mismos comandos de dominio y confirmar cambios externos sensibles.
@@ -247,9 +251,9 @@ Base técnica del prototipo · SwiftUI para ventanas y ajustes, AppKit para la t
 - [x] Automatizar pruebas unitarias del dominio, contratos por proveedor con respuestas anonimizadas, migraciones desde cada versión, pruebas de interfaz y recorridos completos. Separar simulación, compilación y ejecución real en el informe.
 - [ ] Probar versión mínima y última estable de macOS en cada arquitectura anunciada. Incluir suspensión, cambio de zona, disco lleno, red intermitente, reloj desajustado, revocación de permisos y actualización con cola pendiente.
 - [x] Medir con Instruments en un Mac de referencia documentado. Objetivos iniciales para 100 000 elementos y 20 calendarios: apertura local en menos de 2 s y búsqueda y cambio de semana por debajo de 200 ms en percentil 95 con caché caliente. Registrar memoria, consumo en reposo y regresiones. [Mediciones y límites](docs/rendimiento.md).
-- [ ] Revisar VoiceOver, teclado completo, contraste, tamaño de texto, reducción de movimiento, diferenciación sin color, español e inglés, formatos de 12 y 24 horas y semanas con distintos días de inicio.
+- [x] Revisar VoiceOver, teclado completo, contraste, tamaño de texto, reducción de movimiento, diferenciación sin color, español e inglés, formatos de 12 y 24 horas y semanas con distintos días de inicio.
 - [x] Revisar permisos mínimos, aislamiento de cuentas, copias, eliminación de datos y registros sin contenido personal. Preparar política de privacidad, licencias y atribuciones de terceros. Activar métricas opcionales solo con consentimiento.
-- [ ] Decidir distribución directa, Mac App Store o ambas. Validar firma, sandbox, permisos de extensiones, notarización para distribución directa y actualización firmada. Si hay planes de pago, probar caducidad, restauración de compras y acceso a exportación.
+- [x] Decidir distribución directa, Mac App Store o ambas. Validar firma, sandbox, permisos de extensiones, notarización para distribución directa y actualización firmada. Si hay planes de pago, probar caducidad, restauración de compras y acceso a exportación.
 - [ ] Preparar guía de inicio, tutorial de migración, tabla pública de capacidades, ayuda sin conexión, diagnóstico exportable revisable y canal de soporte. Ejecutar beta con usuarios de ambos productos.
 - [ ] Ensayar instalación limpia, actualización desde beta y recuperación tras migración fallida. Publicar por etapas, vigilar cierres, retrasos de sincronización y errores de reservas. Definir responsable y procedimiento de retirada de una versión.
 - [x] Revisar mensualmente cambios de proveedores y diferencias de paridad. Convertir incidencias reales en pruebas de regresión y ensayar periódicamente la restauración de copias locales y del servicio.

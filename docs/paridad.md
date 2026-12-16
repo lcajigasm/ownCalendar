@@ -37,7 +37,7 @@ Fuentes del inventario de Mac consultadas para el plan inicial: [BusyCal](https:
 | [B30](https://www.busymac.com/docs/busycal/70607-preferences) | Mac | Ajustes | 07 | Parcial · Ajustes de miniagenda y de vista |
 | [B31](https://www.busymac.com/docs/busycal/70608-date-and-time-format) | Mac | Formato regional | 07 | Parcial · Formato del sistema |
 | [B32](https://www.busymac.com/docs/busycal/70609-time-zones) | Mac | Zonas | 02 | Parcial · Salida y llegada |
-| [B33](https://www.busymac.com/docs/busycal/145200-widgets) | Extensión | Widgets | 12 | Parcial · Cinco variantes compiladas, pendiente App Group real |
+| [B33](https://www.busymac.com/docs/busycal/145200-widgets) | Extensión | Widgets | 12 | Parcial · Cinco widgets, filtros, acciones y App Group verificados. Falta comparar la galería |
 | [B34](https://www.busymac.com/docs/busycal/70610-printing) | Mac | Impresión | 11 | Parcial · Lista e informe |
 | [B35](https://www.busymac.com/docs/busycal/70611-searching-finding-and-filtering-events) | Mac | Buscar | 07 | Parcial · Términos en periodo visible |
 | [B36](https://www.busymac.com/docs/busycal/find-and-replace) | Mac | Reemplazar | 07 | Parcial · Archivo → Reemplazar en resultados |
@@ -105,7 +105,7 @@ Fuentes del inventario de Mac consultadas para el plan inicial: [BusyCal](https:
 | [F39](https://flexibits.com/fantastical/help/settings) | Mac | Preferencias | 07 | Parcial · Archivo → Vista y aspecto |
 | [F40](https://flexibits.com/fantastical/help/calendar-mirroring) | Mac | Reflejo | 09 | Parcial · Crear una regla de bloqueo y cancelar el original para retirar el reflejo local |
 | [F41](https://flexibits.com/fantastical/help/focus-filters) | Extensión | Concentración | 12 | Parcial · Filtro de concentración registrado en Xcode, pendiente activación en el sistema |
-| [F42](https://flexibits.com/fantastical/help/widgets-and-extensions) | Extensión | Extensiones | 12 | Parcial · Compartir y widgets compilados, falta validar App Group |
+| [F42](https://flexibits.com/fantastical/help/widgets-and-extensions) | Extensión | Extensiones | 12 | Parcial · App Group probado con el lector de widgets. Falta probar Compartir desde otra app |
 | [F43](https://flexibits.com/fantastical/help/quick-notes) | Mac | Notas rápidas | 12 | Parcial · Enlazar la cita local seleccionada |
 | [F44](https://flexibits.com/fantastical/help/printing) | Mac | Imprimir | 11 | Parcial · Lista |
 | [F45](https://flexibits.com/fantastical/help/app-shortcuts) | Extensión | Atajos del sistema | 12 | Parcial · Consulta y búsqueda ejecutadas con datos temporales |
