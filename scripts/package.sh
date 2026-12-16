@@ -1,13 +1,20 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+mkdir -p .build
+derived=.build/Xcode
 case "${1:-}" in
-  "") scripts/xcode.sh ;;
+  "")
+    # Xcode can keep an old embedded extension when only signing settings change.
+    derived=$(mktemp -d "$PWD/.build/package-build.XXXXXXXX")
+    trap 'rm -rf "$derived"' EXIT
+    OWNCAL_DERIVED_DATA="$derived" scripts/xcode.sh
+    ;;
   --skip-build) ;;
   *) echo "Usage: scripts/package.sh [--skip-build]" >&2; exit 2 ;;
 esac
-app=.build/Xcode/Build/Products/Release/OwnCalendar.app
-python3 scripts/verify_bundle.py "$app"
+app="$derived/Build/Products/Release/OwnCalendar.app"
+python3 scripts/verify_bundle.py --preview-release "$app"
 version=$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist")
 lipo "$app/Contents/MacOS/OwnCalendar" -verify_arch arm64
 name="ownCalendar-$version-arm64"
@@ -17,6 +24,7 @@ mounted=false
 cleanup() {
   if $mounted; then hdiutil detach "$tmp/mount" || return; fi
   rm -rf "$tmp"
+  if [[ "$derived" != .build/Xcode ]]; then rm -rf "$derived"; fi
 }
 trap cleanup EXIT
 mkdir "$tmp/stage" "$tmp/mount"
@@ -35,7 +43,7 @@ test "$(readlink "$tmp/mount/Applications")" = /Applications
 ditto "$tmp/mount/OwnCalendar.app" "$tmp/OwnCalendar.app"
 hdiutil detach "$tmp/mount"
 mounted=false
-python3 scripts/verify_bundle.py "$tmp/OwnCalendar.app"
+python3 scripts/verify_bundle.py --preview-release "$tmp/OwnCalendar.app"
 codesign --verify --deep --strict "$tmp/OwnCalendar.app"
 "$tmp/OwnCalendar.app/Contents/MacOS/OwnCalendar" --smoke-test
 (cd "$tmp" && shasum -a 256 "$name.dmg" > "$name.dmg.sha256" && shasum -a 256 -c "$name.dmg.sha256")

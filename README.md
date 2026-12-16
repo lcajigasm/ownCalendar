@@ -17,7 +17,7 @@ Plan a week, turn a sentence into an event and find time for a meeting without c
 ## Install a preview
 
 1. Sign in to GitHub and open [macOS preview builds](https://github.com/lcajigasm/ownCalendar/actions/workflows/preview.yml). Choose a successful run on `main` and download the **ownCalendar-arm64** artifact under **Artifacts**.
-2. Extract the ZIP. In the extracted folder, run `shasum -a 256 -c *.dmg.sha256`. Check that the disk image reports `OK`.
+2. Extract the ZIP. In the extracted folder, run `shasum -a 256 -c *.dmg.sha256`. Check that the disk image reports `OK`. Compare the checksum in the file with the SHA-256 digest on the same run’s **Summary** page.
 3. Open the DMG, drag **OwnCalendar** to **Applications**, eject the image and launch the app from Applications.
 
 These builds use an ad hoc signature and have no Developer ID signature or Apple notarization. macOS may block a downloaded copy. You can [build locally](#build-from-source) with Xcode. Updates are manual. The embedded extensions need additional provisioning for shared data.
@@ -98,7 +98,7 @@ For the app with extensions, open [ownCalendar.xcodeproj](ownCalendar.xcodeproj)
 scripts/package.sh
 ```
 
-The script verifies the app and both extensions, creates a DMG, mounts it, copies the app to a temporary directory, ejects the image and runs the copied app with a temporary agenda. The DMG and SHA-256 file are in `.build/dist/`.
+The script builds in a fresh directory. It checks the signed permissions of the app and both extensions, requires Hardened Runtime and rejects Release builds that allow debugger attachment. It mounts the DMG, copies the app to a temporary directory, ejects the image and runs the copy with a temporary agenda. The DMG and SHA-256 file are in `.build/dist/`.
 
 ## Verify a change
 

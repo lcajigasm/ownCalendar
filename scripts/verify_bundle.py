@@ -1,12 +1,25 @@
 """Inspect signed macOS products, including the two embedded extensions."""
 from pathlib import Path
+import argparse
 import json
 import plistlib
 import subprocess
-import sys
 
 
-def verify(bundle, expected_id):
+def verify_release(bundle, expected_id, permissions):
+    expected = Path(__file__).resolve().parents[1] / (
+        "ownCalendar.entitlements" if expected_id == "dev.owncalendar.mac"
+        else "Extensions/Local.entitlements")
+    baseline = plistlib.loads(expected.read_bytes())
+    if permissions.get("com.apple.security.get-task-allow") or permissions != baseline:
+        raise ValueError(f"Permisos inesperados en Release de {expected_id}")
+    signature = subprocess.run(["codesign", "-dv", bundle], capture_output=True,
+                               text=True, check=True).stderr
+    if not any("runtime" in line for line in signature.splitlines() if line.startswith("CodeDirectory ")):
+        raise ValueError(f"Falta Hardened Runtime en {expected_id}")
+
+
+def verify(bundle, expected_id, release):
     info = plistlib.loads((bundle/"Contents"/"Info.plist").read_bytes())
     if info.get("CFBundleIdentifier") != expected_id:
         raise ValueError(f"Identificador incorrecto en {bundle}")
@@ -19,6 +32,8 @@ def verify(bundle, expected_id):
     permissions = plistlib.loads(data)
     if permissions.get("com.apple.security.app-sandbox") is not True:
         raise ValueError(f"Falta sandbox en {expected_id}")
+    if release:
+        verify_release(bundle, expected_id, permissions)
     if expected_id == "dev.owncalendar.mac":
         if not info.get("NSLocationUsageDescription") or not permissions.get("com.apple.security.personal-information.location"):
             raise ValueError("Configuración de ubicación incompleta")
@@ -43,7 +58,11 @@ def verify(bundle, expected_id):
 
 
 if __name__ == "__main__":
-    app = Path(sys.argv[1])
-    verify(app, "dev.owncalendar.mac")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("app", type=Path)
+    parser.add_argument("--preview-release", action="store_true")
+    args = parser.parse_args()
+    app = args.app
+    verify(app, "dev.owncalendar.mac", args.preview_release)
     for name in ("Widgets", "Share"):
-        verify(app/"Contents"/"PlugIns"/(name+".appex"), "dev.owncalendar.mac."+name)
+        verify(app/"Contents"/"PlugIns"/(name+".appex"), "dev.owncalendar.mac."+name, args.preview_release)

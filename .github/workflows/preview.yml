@@ -21,3 +21,17 @@ jobs:
             .build/dist/*.dmg.sha256
           if-no-files-found: error
           compression-level: 0
+      - name: Record disk image checksum and installation checks
+        run: |
+          {
+            echo '### Apple silicon preview · ad hoc signature'
+            echo "Commit $GITHUB_SHA"
+            echo
+            echo 'The app and both embedded extensions passed sandbox, Hardened Runtime and Release entitlement checks. A copy launched successfully after ejecting the image. Developer ID and Apple notarization remain pending.'
+            echo
+            echo 'Compare the downloaded image with this SHA-256 digest.'
+            echo
+            echo '```text'
+            cat .build/dist/*.dmg.sha256
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

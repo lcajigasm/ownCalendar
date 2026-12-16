@@ -116,6 +116,8 @@ Consultar [el plan](TODO.md) y [la matriz de cobertura](docs/paridad.md) para el
 
 Abre [ownCalendar.xcodeproj](ownCalendar.xcodeproj) y selecciona el esquema compartido OwnCalendar y el destino Mi Mac. El proyecto consume el producto local CalendarCore de Package.swift. Ejecuta `scripts/xcode.sh` para compilar Debug y Release en Apple Silicon, verificar las firmas y ejecutar las pruebas de ventana con datos temporales. Los registros quedan en .build/Debug.log y .build/Release.log. La firma ad hoc sirve para desarrollo local.
 
+El empaquetado compila desde cero y comprueba los permisos firmados de la aplicación y sus dos extensiones. Exige Hardened Runtime y rechaza el permiso de depuración en Release. Compara el SHA-256 de la imagen con el resumen de la misma ejecución en GitHub Actions.
+
 En día y semana puedes elegir cuántas horas caben en la ventana desde Jornada. Los botones de zoom vuelven al modo manual. La captura admite expresiones como «Tarea: Revisar en 3 días a las 9 cada mes #Casa !20m» y «Review day after tomorrow from 22 to 2 every week».
 
 En Suscripciones ICS se puede pausar una fuente o reconstruir su caché. La reconstrucción omite los validadores HTTP y conserva la copia anterior hasta completar la nueva descarga. Los reintentos empiezan al minuto y duplican la espera hasta una hora.

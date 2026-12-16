@@ -3,7 +3,7 @@ set -eo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p .build
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
-derived=.build/Xcode
+derived="${OWNCAL_DERIVED_DATA:-.build/Xcode}"
 if [[ "${1:-}" == "--clean" ]]; then
  derived=$(mktemp -d .build/Xcode.XXXXXXXX)
 fi
