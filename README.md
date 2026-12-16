@@ -63,7 +63,7 @@ python3 scripts/secrets.py
 xcrun swift-format lint -r --strict Sources
 ```
 
-La prueba de ventana necesita sesión gráfica y usa una base temporal. Las pruebas web usan una base efímera y un puerto local aleatorio. El análisis de secretos busca patrones conocidos y no sustituye una auditoría. El flujo de GitHub Actions está configurado pero no se ha ejecutado en GitHub.
+La prueba de ventana necesita sesión gráfica y usa una base temporal. Las pruebas web usan una base efímera y un puerto local aleatorio. El análisis de secretos busca patrones conocidos y no sustituye una auditoría. Consulta GitHub Actions para comprobar los resultados remotos.
 
 Consultar [el plan](TODO.md) y [la matriz de cobertura](docs/paridad.md) para el trabajo pendiente.
 
@@ -116,6 +116,8 @@ Los mensajes incluyen identificador, tipo, plazas, horas de inicio y una huella 
 El proyecto Xcode incorpora Widgets.appex y Share.appex. La compilación local con firma ad hoc permite verificar los binarios y el empaquetado. Para el intercambio de datos se necesita un equipo de desarrollo con los tres identificadores de aplicación registrados y acceso al grupo `group.dev.owncalendar.mac`. El archivo Extensions/Provisioned.xcconfig selecciona los permisos de App Group para una compilación con perfiles válidos. No se incluyen perfiles en el repositorio. La compilación de Swift Package Manager empaqueta solo la aplicación principal.
 
 Los widgets leen como máximo 200 apariciones locales de los próximos siete días. Se excluyen elementos ocultos, completados y externos. Las citas confidenciales se presentan como «Ocupado» sin nombre del calendario. La selección de calendarios admite una lista separada por comas. La extensión de compartir permite revisar texto, un enlace o un nombre de archivo. Guarda un borrador para la siguiente activación de la aplicación. No copia los archivos compartidos ni guarda una cita automáticamente.
+
+Desde el menú Servicios de macOS, elige Crear borrador en ownCalendar para guardar texto seleccionado en Borradores recuperados. También puedes arrastrar un mensaje EML o un enlace al campo de captura. Del EML se conserva el asunto y, si hay un identificador válido, un enlace al mensaje. El borrador se marca como privado. Al seleccionar una cita local visible y no privada puedes añadir su enlace desde Notas rápidas. El sistema recibe el título y el identificador de la cita. La apertura desde Mail, Safari, Finder y Notas requiere validación interactiva.
 
 ### Aprobación de reservas
 

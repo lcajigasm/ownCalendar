@@ -544,6 +544,7 @@ try check(
     && !widgetText.contains("Oculta") && !widgetText.contains("Ana")
     && !widgetText.contains("No compartir"), "Widgets sin datos sensibles")
 var birthday = Item("Aniversario", at: now)
+birthday.zone = c.timeZone.identifier
 birthday.uid = "contact-test"
 birthday.allDay = true
 birthday.group = "Familia"
@@ -1072,4 +1073,16 @@ road.latitude = 38
 try check(
   road.activeRoute == nil && road.journey(normalETA)?.duration == 900,
   "Invalidar estimación al cambiar destino")
+let draggedMessage = try MailDrop.draft(
+  Data("Subject: Reunión\r\n mañana\r\nMessage-ID: <a@example.org>\r\n\r\ntexto secreto".utf8))
+try check(
+  draggedMessage.title == "Reunión mañana" && draggedMessage.confidential
+    && draggedMessage.notes.isEmpty
+    && draggedMessage.link.removingPercentEncoding == "message://<a@example.org>",
+  "Mensaje arrastrado sin cuerpo y con enlace a Mail")
+let ambiguousMessage = try MailDrop.draft(
+  Data("Subject: Abrir\nMessage-ID: <a@b>\nMessage-ID: <b@c>\n\n".utf8))
+try check(
+  ambiguousMessage.link.isEmpty && (try? MailDrop.draft(Data("Sin cabeceras".utf8))) == nil,
+  "Rechazar referencias ambiguas y correos incompletos")
 print(passed, "comprobaciones superadas")

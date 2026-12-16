@@ -22,6 +22,9 @@ def verify(bundle, expected_id):
     if expected_id == "dev.owncalendar.mac":
         if not info.get("NSLocationUsageDescription") or not permissions.get("com.apple.security.personal-information.location"):
             raise ValueError("Configuración de ubicación incompleta")
+        if "dev.owncalendar.mac.event" not in info.get("NSUserActivityTypes",[]) or not any(
+                entry.get("NSMessage")=="captureSelection" for entry in info.get("NSServices",[])):
+            raise ValueError("Falta la actividad de Notas rápidas o el servicio de texto")
         metadata = bundle/"Contents"/"Resources"/"Metadata.appintents"/"extract.actionsdata"
         catalog = json.loads(metadata.read_bytes())
         required = {"ReadAgendaIntent", "SearchAgendaIntent", "GoToDayIntent", "CreateEntryIntent",

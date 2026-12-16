@@ -19,6 +19,7 @@ let denseWeek = smoke && CommandLine.arguments.contains("--dense-week")
   var body: some Scene {
     WindowGroup("ownCalendar", id: "main") {
       Workspace().environmentObject(state).frame(minWidth: 900, minHeight: 600).task {
+        NSApp.servicesProvider = SelectionService.shared
         guard smoke else {
           let action = openWindow
           state.miniAction = {
@@ -96,6 +97,24 @@ let denseWeek = smoke && CommandLine.arguments.contains("--dense-week")
           print(error.localizedDescription)
           exit(6)
         }
+        let board = NSPasteboard.withUniqueName()
+        board.setString("Dentista el próximo martes", forType: .string)
+        var problem: NSString?
+        SelectionService.shared.captureSelection(board, userData: nil, error: &problem)
+        board.releaseGlobally()
+        guard problem == nil,
+          let captured = state.recoveredDrafts.first(where: { $0.title.contains("Dentista") }),
+          state.agenda.items == [sample]
+        else { exit(13) }
+        state.discard(captured)
+        let note = NSUserActivity(activityType: NoteLink.type)
+        NoteLink.configure(note, row: sample)
+        var locked = sample
+        locked.confidential = true
+        guard note.persistentIdentifier == sample.id.uuidString, !note.isEligibleForSearch,
+          !NoteLink.allows(locked)
+        else { exit(14) }
+        print("Servicio de selección y enlace privado de Notas rápidas OK")
         let printable = Array(repeating: sample, count: 80)
         let file = PrintPanel(visible: printable, from: sample.start, to: sample.end).render(
           printable)

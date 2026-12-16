@@ -98,6 +98,193 @@ struct Workspace: View {
     let range = interval(date)
     let allRows = filtered(range)
     let rows = settings.visible(allRows)
+    windowSheets(range, rows).popover(item: floatingSelection) { row in
+      ScrollView { inspector(row, allRows) }.frame(width: 350, height: 440)
+    }
+    .inspector(isPresented: $pinned) {
+      ScrollView {
+        if let row = selection {
+          inspector(row, allRows)
+        } else {
+          ContentUnavailableView("Selecciona una cita o tarea", systemImage: "sidebar.right")
+        }
+      }.inspectorColumnWidth(min: 340, ideal: 360, max: 460)
+    }
+    .toolbar(id: "ownCalendar.main." + toolbarID) { windowTools }
+    .sheet(isPresented: $showingDate) {
+      VStack {
+        DatePicker("Ir a fecha y hora", selection: $date)
+        Button("Mostrar día") {
+          period = .day
+          showingDate = false
+        }.keyboardShortcut(.defaultAction)
+        Button("Cerrar") { showingDate = false }.keyboardShortcut(.cancelAction)
+      }.padding(24)
+    }
+    .alert(
+      "ownCalendar",
+      isPresented: Binding(get: { state.error != nil }, set: { if !$0 { state.error = nil } })
+    ) {
+      Button("Cerrar") { state.error = nil }
+    } message: {
+      Text(state.error ?? "")
+    }
+  }
+
+  private var floatingSelection: Binding<Item?> {
+    Binding(get: { pinned ? nil : selection }, set: { value in if !pinned { selection = value } })
+  }
+  private func navigation(_ range: Range<Date>, _ rows: [Item]) -> some View {
+    calendarWindow(range, rows).modifier(
+      ExternalNavigation(
+        period: $period, date: $date, draft: $draft, query: $query, selected: $selection)
+    )
+    .modifier(NoteLink(selected: $selection, date: $date, period: $period))
+    .onChange(of: period) { _, _ in headingFocused = true }
+    .sheet(isPresented: $invitations) { InvitationsView() }
+    .sheet(isPresented: $joint) { CommonTimeView(day: date) }.sheet(isPresented: $appearance) {
+      AppearancePanel(value: settings)
+    }
+    .preferredColorScheme(
+      settings.theme == "Oscuro"
+        ? .dark : settings.theme == "Claro" || settings.theme == "Mixto" ? .light : nil
+    )
+    .environment(
+      \.locale, settings.region.isEmpty ? Locale.current : Locale(identifier: settings.region)
+    )
+    .tint(
+      ["Azul": Color.blue, "Rojo": .red, "Verde": .green, "Morado": .purple][settings.accent]
+        ?? .accentColor
+    )
+    .sheet(isPresented: $permissions) { SearchPermissions() }
+    .onContinueUserActivity(CSSearchableItemActionType) { activity in
+      guard let value = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String,
+        let id = UUID(uuidString: value),
+        let row = state.agenda.items.first(where: { $0.id == id }), state.intentAccess.allows(row)
+      else { return }
+      date = row.start
+      selection = row
+    }
+    .onChange(of: state.intentSet, initial: true) { _, value in
+      guard let value, let set = state.agenda.calendarSets?.first(where: { $0.id == value }) else {
+        return
+      }
+      state.intentSet = nil
+      manualOverride = true
+      activate(set)
+    }
+    .onChange(of: state.intentDay, initial: true) { _, value in
+      guard let value else { return }
+      state.intentDay = nil
+      date = value
+      period = .day
+    }
+    .onChange(of: state.focusSet, initial: true) { _, id in
+      guard !manualOverride else { return }
+      if let id, let set = state.agenda.calendarSets?.first(where: { $0.id == id }) {
+        if state.focusSet != activeSetID { previousFocus = activeSetID }
+        activate(set)
+      } else if previousFocus != nil || activeSetID != nil {
+        if let original = state.agenda.calendarSets?.first(where: { $0.id == previousFocus }) {
+          activate(original)
+        } else {
+          activeSetID = nil
+          query = ""
+          muted = []
+          showTasks = false
+        }
+        previousFocus = nil
+        applyLocation(locator.location)
+      }
+    }
+    .onAppear { dock() }.onChange(of: settings.dock) { _, _ in dock() }.onReceive(
+      NotificationCenter.default.publisher(for: .NSCalendarDayChanged)
+    ) { _ in dock() }
+  }
+  private func windowSheets(_ range: Range<Date>, _ rows: [Item]) -> some View {
+    navigation(range, rows)
+      .task {
+        if !smoke, let current = try? await CalendarFocusFilter.current {
+          state.focusSet = current.preset?.id
+        }
+        if smoke {
+          if denseWeek {
+            period = .week
+            WindowCheck.firstWindow = true
+            return
+          }
+          if WindowCheck.firstWindow {
+            guard period == .month, query.isEmpty, !pinned, selection == nil else { exit(9) }
+            period = .year
+            query = "Segunda"
+            WindowCheck.secondWindow = true
+            return
+          }
+          WindowCheck.firstWindow = true
+          for view in Period.allCases {
+            period = view
+            try? await Task.sleep(for: .milliseconds(160))
+            print("Vista", view.rawValue)
+          }
+          draft = Draft(row: Item("Prueba"))
+          try? await Task.sleep(for: .milliseconds(500))
+          guard NSApp.windows.contains(where: { $0.attachedSheet != nil }) else { exit(4) }
+          draft = nil
+          try? await Task.sleep(for: .milliseconds(400))
+          columns = .detailOnly
+          pinned = true
+          selection = state.agenda.items.first
+          let selectedKey = selection?.key
+          period = .week
+          try? await Task.sleep(for: .milliseconds(200))
+          period = .list
+          continuous = true
+          try? await Task.sleep(for: .milliseconds(250))
+          let expected = c.date(byAdding: .day, value: 7, to: date)!
+          date = expected
+          try? await Task.sleep(for: .milliseconds(300))
+          guard selection?.key == selectedKey,
+            c.isDate(date, equalTo: expected, toGranularity: .weekOfYear)
+          else { exit(11) }
+          print("Agenda continua y selección entre vistas OK")
+          continuous = false
+          query = "Control"
+          try? await Task.sleep(for: .milliseconds(500))
+          WindowCheck.editor = true
+          for _ in 0..<70 {
+            if WindowCheck.secondWindow { break }
+            try? await Task.sleep(for: .milliseconds(100))
+          }
+          WindowCheck.independent =
+            WindowCheck.secondWindow && period == .list && query == "Control" && pinned
+            && selection?.title == "Control"
+        }
+      }.sheet(isPresented: Binding(get: { !introduced && !smoke }, set: { introduced = !$0 })) {
+        Welcome(presented: Binding(get: { !introduced }, set: { introduced = !$0 }))
+      }.sheet(isPresented: $reporting) {
+        ReportView(rows: rows, range: range) { data in state.write(data, name: "tiempo.csv") }
+      }.sheet(item: $draft) {
+        Editor(draft: $0)
+      }
+      .sheet(
+        isPresented: Binding(get: { state.preview != nil }, set: { if !$0 { state.preview = nil } })
+      ) {
+        if let preview = state.preview {
+          Migration(preview: preview, destination: preview.suggestedDestination)
+        }
+      }
+      .sheet(isPresented: $printing) {
+        PrintPanel(visible: rows, from: range.lowerBound, to: range.upperBound)
+      }
+      .sheet(isPresented: $batch) {
+        BatchEditor(ids: Set(rows.filter { $0.remote == nil }.map(\.id)), target: date)
+      }
+      .sheet(item: $mirror) { MirrorPanel(rule: $0) }
+      .sheet(isPresented: $replacePanel) {
+        ReplacePanel(ids: Set(rows.filter { $0.remote == nil }.map(\.id)))
+      }
+  }
+  private func calendarWindow(_ range: Range<Date>, _ rows: [Item]) -> some View {
     NavigationSplitView(columnVisibility: $columns) {
       sidebar.environment(\.colorScheme, settings.theme == "Mixto" ? .dark : scheme)
         .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 300)
@@ -150,6 +337,7 @@ struct Workspace: View {
           TextField("Ej. Dentista el próximo martes de 9 a 10 en Madrid", text: $input).onSubmit {
             add()
           }.textFieldStyle(.roundedBorder)
+            .modifier(MessageTarget(draft: $draft))
           Button("Manual") { draft = Draft(row: Item(input, at: newDate)) }
           Button("Crear", systemImage: "plus") { add() }.keyboardShortcut(
             "n", modifiers: [.command, .shift]
@@ -328,183 +516,6 @@ struct Workspace: View {
           Text("Suma \(stats.total) min   ·   Ocupación \(stats.occupied) min")
         }.foregroundStyle(.secondary).font(.callout)
       }.padding()
-    }.modifier(
-      ExternalNavigation(
-        period: $period, date: $date, draft: $draft, query: $query, selected: $selection)
-    )
-    .onChange(of: period) { _, _ in headingFocused = true }
-    .sheet(isPresented: $invitations) { InvitationsView() }
-    .sheet(isPresented: $joint) { CommonTimeView(day: date) }.sheet(isPresented: $appearance) {
-      AppearancePanel(value: settings)
-    }
-    .preferredColorScheme(
-      settings.theme == "Oscuro"
-        ? .dark : settings.theme == "Claro" || settings.theme == "Mixto" ? .light : nil
-    )
-    .environment(
-      \.locale, settings.region.isEmpty ? Locale.current : Locale(identifier: settings.region)
-    )
-    .tint(
-      ["Azul": Color.blue, "Rojo": .red, "Verde": .green, "Morado": .purple][settings.accent]
-        ?? .accentColor
-    )
-    .sheet(isPresented: $permissions) { SearchPermissions() }
-    .onContinueUserActivity(CSSearchableItemActionType) { activity in
-      guard let value = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String,
-        let id = UUID(uuidString: value),
-        let row = state.agenda.items.first(where: { $0.id == id }), state.intentAccess.allows(row)
-      else { return }
-      date = row.start
-      selection = row
-    }
-    .onChange(of: state.intentSet, initial: true) { _, value in
-      guard let value, let set = state.agenda.calendarSets?.first(where: { $0.id == value }) else {
-        return
-      }
-      state.intentSet = nil
-      manualOverride = true
-      activate(set)
-    }
-    .onChange(of: state.intentDay, initial: true) { _, value in
-      guard let value else { return }
-      state.intentDay = nil
-      date = value
-      period = .day
-    }
-    .onChange(of: state.focusSet, initial: true) { _, id in
-      guard !manualOverride else { return }
-      if let id, let set = state.agenda.calendarSets?.first(where: { $0.id == id }) {
-        if state.focusSet != activeSetID { previousFocus = activeSetID }
-        activate(set)
-      } else if previousFocus != nil || activeSetID != nil {
-        if let original = state.agenda.calendarSets?.first(where: { $0.id == previousFocus }) {
-          activate(original)
-        } else {
-          activeSetID = nil
-          query = ""
-          muted = []
-          showTasks = false
-        }
-        previousFocus = nil
-        applyLocation(locator.location)
-      }
-    }
-    .onAppear { dock() }.onChange(of: settings.dock) { _, _ in dock() }.onReceive(
-      NotificationCenter.default.publisher(for: .NSCalendarDayChanged)
-    ) { _ in dock() }
-    .task {
-      if !smoke, let current = try? await CalendarFocusFilter.current {
-        state.focusSet = current.preset?.id
-      }
-      if smoke {
-        if denseWeek {
-          period = .week
-          WindowCheck.firstWindow = true
-          return
-        }
-        if WindowCheck.firstWindow {
-          guard period == .month, query.isEmpty, !pinned, selection == nil else { exit(9) }
-          period = .year
-          query = "Segunda"
-          WindowCheck.secondWindow = true
-          return
-        }
-        WindowCheck.firstWindow = true
-        for view in Period.allCases {
-          period = view
-          try? await Task.sleep(for: .milliseconds(160))
-          print("Vista", view.rawValue)
-        }
-        draft = Draft(row: Item("Prueba"))
-        try? await Task.sleep(for: .milliseconds(500))
-        guard NSApp.windows.contains(where: { $0.attachedSheet != nil }) else { exit(4) }
-        draft = nil
-        try? await Task.sleep(for: .milliseconds(400))
-        columns = .detailOnly
-        pinned = true
-        selection = state.agenda.items.first
-        let selectedKey = selection?.key
-        period = .week
-        try? await Task.sleep(for: .milliseconds(200))
-        period = .list
-        continuous = true
-        try? await Task.sleep(for: .milliseconds(250))
-        let expected = c.date(byAdding: .day, value: 7, to: date)!
-        date = expected
-        try? await Task.sleep(for: .milliseconds(300))
-        guard selection?.key == selectedKey,
-          c.isDate(date, equalTo: expected, toGranularity: .weekOfYear)
-        else { exit(11) }
-        print("Agenda continua y selección entre vistas OK")
-        continuous = false
-        query = "Control"
-        try? await Task.sleep(for: .milliseconds(500))
-        WindowCheck.editor = true
-        for _ in 0..<70 {
-          if WindowCheck.secondWindow { break }
-          try? await Task.sleep(for: .milliseconds(100))
-        }
-        WindowCheck.independent =
-          WindowCheck.secondWindow && period == .list && query == "Control" && pinned
-          && selection?.title == "Control"
-      }
-    }.sheet(isPresented: Binding(get: { !introduced && !smoke }, set: { introduced = !$0 })) {
-      Welcome(presented: Binding(get: { !introduced }, set: { introduced = !$0 }))
-    }.sheet(isPresented: $reporting) {
-      ReportView(rows: rows, range: range) { data in state.write(data, name: "tiempo.csv") }
-    }.sheet(item: $draft) {
-      Editor(draft: $0)
-    }
-    .sheet(
-      isPresented: Binding(get: { state.preview != nil }, set: { if !$0 { state.preview = nil } })
-    ) {
-      if let preview = state.preview {
-        Migration(preview: preview, destination: preview.suggestedDestination)
-      }
-    }
-    .sheet(isPresented: $printing) {
-      PrintPanel(visible: rows, from: range.lowerBound, to: range.upperBound)
-    }
-    .sheet(isPresented: $batch) {
-      BatchEditor(ids: Set(rows.filter { $0.remote == nil }.map(\.id)), target: date)
-    }
-    .sheet(item: $mirror) { MirrorPanel(rule: $0) }
-    .sheet(isPresented: $replacePanel) {
-      ReplacePanel(ids: Set(rows.filter { $0.remote == nil }.map(\.id)))
-    }
-    .popover(
-      item: Binding<Item?>(
-        get: { pinned ? nil : selection }, set: { if !pinned { selection = $0 } })
-    ) { row in
-      ScrollView { inspector(row, allRows) }.frame(width: 350, height: 440)
-    }
-    .inspector(isPresented: $pinned) {
-      ScrollView {
-        if let row = selection {
-          inspector(row, allRows)
-        } else {
-          ContentUnavailableView("Selecciona una cita o tarea", systemImage: "sidebar.right")
-        }
-      }.inspectorColumnWidth(min: 340, ideal: 360, max: 460)
-    }
-    .toolbar(id: "ownCalendar.main." + toolbarID) { windowTools }
-    .sheet(isPresented: $showingDate) {
-      VStack {
-        DatePicker("Ir a fecha y hora", selection: $date)
-        Button("Mostrar día") {
-          period = .day
-          showingDate = false
-        }.keyboardShortcut(.defaultAction)
-        Button("Cerrar") { showingDate = false }.keyboardShortcut(.cancelAction)
-      }.padding(24)
-    }
-    .alert(
-      "ownCalendar",
-      isPresented: Binding(get: { state.error != nil }, set: { if !$0 { state.error = nil } })
-    ) {
-      Button("Cerrar") { state.error = nil }
-    } message: {
-      Text(state.error ?? "")
     }
   }
   @ToolbarContentBuilder var windowTools: some CustomizableToolbarContent {
@@ -560,6 +571,9 @@ struct Workspace: View {
         Text(row.local.annotation).padding().background(.yellow.opacity(0.18))
       }
       if !row.notes.isEmpty { Text(row.notes).lineLimit(8).textSelection(.enabled) }
+      if let message = URL(string: row.link), message.scheme == "message" {
+        Link("Abrir mensaje en Mail", destination: message)
+      }
       CallMenu(item: row)
       if let url = meeting(row) {
         Link("Abrir enlace", destination: url)

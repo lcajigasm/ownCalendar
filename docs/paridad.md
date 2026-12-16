@@ -53,7 +53,7 @@ Fuentes del inventario de Mac consultadas para el plan inicial: [BusyCal](https:
 | B48 | Restablecimiento | 11 | Pendiente |
 | B49 | Teclado | 12 | Parcial · Hoy y navegación |
 | B50 | Pegar tareas | 05 | Parcial · Una por línea |
-| B51 | Enlaces de aplicación | 12 | Pendiente |
+| B51 | Enlaces de aplicación | 12 | Parcial · Enlaces locales e importación ICS con revisión |
 | B52 | Siri | 12 | Parcial · Seis acciones registradas, falta prueba por voz |
 | B53 | AppleScript | 12 | Parcial · Diccionario empaquetado para abrir enlaces locales |
 | B54 | MCP | 14 | Parcial · Asistentes locales → Selección de calendarios |
@@ -103,8 +103,8 @@ Fuentes del inventario de Mac consultadas para el plan inicial: [BusyCal](https:
 | F39 | Preferencias | 07 | Parcial · Archivo → Vista y aspecto |
 | F40 | Reflejo | 09 | Pendiente |
 | F41 | Concentración | 12 | Pendiente |
-| F42 | Extensiones | 12 | Pendiente |
-| F43 | Notas rápidas | 12 | Pendiente |
+| F42 | Extensiones | 12 | Parcial · Compartir y widgets compilados, falta validar App Group |
+| F43 | Notas rápidas | 12 | Parcial · Enlazar la cita local seleccionada |
 | F44 | Imprimir | 11 | Parcial · Lista |
 | F45 | Atajos del sistema | 12 | Parcial · Consulta y búsqueda ejecutadas con datos temporales |
 | F46 | Teclado | 12 | Parcial · Navegación |
