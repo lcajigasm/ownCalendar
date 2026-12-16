@@ -80,22 +80,25 @@ struct Workspace: View {
   @LocalState private var selection: Item?
   var c: Calendar { settings.calendar }
   @LocalState private var appearance = false
-  var groups: [String] {
-    Set(
-      (state.agenda.items + state.external).map(\.group) + state.feeds.entries.map(\.name)
-        + state.agenda.localGroups + (state.agenda.mirrors ?? []).map(\.destination) + [
-          "Personal"
-        ]
-    ).sorted()
+  @SceneStorage("ownCalendar.toolbar") private var toolbarID = UUID().uuidString
+  @LocalState private var columns = NavigationSplitViewVisibility.all
+  @LocalState private var pinned = false
+  @LocalState private var showingDate = false
+  var sidebarCalendars: [SidebarCalendar] {
+    SidebarCalendar.build(
+      agenda: state.agenda, external: state.external,
+      feeds: Dictionary(
+        state.feeds.entries.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a }))
   }
+  var groups: [String] { sidebarCalendars.map(\.id).sorted() }
   var body: some View {
     let range = interval(date)
     let allRows = state.indexed(range, query: query).filter {
-      !muted.contains($0.group) && (reveal || !$0.hidden) && (!showTasks || $0.task)
+      !muted.contains(SidebarCalendar.key($0)) && (reveal || !$0.hidden) && (!showTasks || $0.task)
         && (query.hasPrefix("fts:") || $0.search(query))
     }
     let rows = settings.visible(allRows)
-    NavigationSplitView {
+    NavigationSplitView(columnVisibility: $columns) {
       sidebar.environment(\.colorScheme, settings.theme == "Mixto" ? .dark : scheme)
         .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 300)
     } detail: {
@@ -380,6 +383,14 @@ struct Workspace: View {
         state.focusSet = current.preset?.id
       }
       if smoke {
+        if WindowCheck.firstWindow {
+          guard period == .month, query.isEmpty, !pinned, selection == nil else { exit(9) }
+          period = .year
+          query = "Segunda"
+          WindowCheck.secondWindow = true
+          return
+        }
+        WindowCheck.firstWindow = true
         for view in Period.allCases {
           period = view
           try? await Task.sleep(for: .milliseconds(160))
@@ -389,6 +400,20 @@ struct Workspace: View {
         try? await Task.sleep(for: .milliseconds(500))
         guard NSApp.windows.contains(where: { $0.attachedSheet != nil }) else { exit(4) }
         draft = nil
+        try? await Task.sleep(for: .milliseconds(400))
+        columns = .detailOnly
+        pinned = true
+        selection = state.agenda.items.first
+        query = "Control"
+        try? await Task.sleep(for: .milliseconds(500))
+        WindowCheck.editor = true
+        for _ in 0..<70 {
+          if WindowCheck.secondWindow { break }
+          try? await Task.sleep(for: .milliseconds(100))
+        }
+        WindowCheck.independent =
+          WindowCheck.secondWindow && period == .list && query == "Control" && pinned
+          && selection?.title == "Control"
       }
     }.sheet(isPresented: Binding(get: { !introduced && !smoke }, set: { introduced = !$0 })) {
       Welcome(presented: Binding(get: { !introduced }, set: { introduced = !$0 }))
@@ -414,90 +439,31 @@ struct Workspace: View {
     .sheet(isPresented: $replacePanel) {
       ReplacePanel(ids: Set(rows.filter { $0.remote == nil }.map(\.id)))
     }
-    .popover(item: $selection) { row in
-      VStack(alignment: .leading, spacing: 10) {
-        Text(row.title).font(.title2.bold())
-        if settings.combine {
-          ForEach(
-            allRows.filter {
-              Preferences.matchKey($0) == Preferences.matchKey(row) && $0.key != row.key
-            }, id: \.key
-          ) { other in
-            Button("Ver original · " + other.group) { selection = other }
-          }
-        }
-        Text(row.start.formatted() + " – " + row.end.formatted())
-        Text(row.group).foregroundStyle(.secondary)
-        if !row.place.isEmpty {
-          Text(row.place)
-          if let query = row.place.addingPercentEncoding(withAllowedCharacters: .alphanumerics),
-            let url = URL(string: "https://maps.apple.com/?q=" + query)
-          {
-            Link("Buscar en Mapas", destination: url)
-          }
-        }
-        if !row.local.annotation.isEmpty {
-          Text(row.local.annotation).padding().background(.yellow.opacity(0.18))
-        }
-        if !row.notes.isEmpty { Text(row.notes).lineLimit(8).textSelection(.enabled) }
-        CallMenu(item: row)
-        if let url = meeting(row) {
-          Link("Abrir enlace", destination: url)
-          Button("Copiar enlace") {
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(url.absoluteString, forType: .string)
-          }
-        }
-        if row.remote == nil {
-          Button("Copiar enlace permanente") {
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(
-              "owncalendar://item?id=" + row.id.uuidString, forType: .string)
-          }
-          if !row.task && row.busy {
-            Button("Bloquear en otro calendario…") {
-              var rule = Mirror()
-              rule.source = row.group
-              rule.origin = row.id
-              selection = nil
-              mirror = rule
-            }
-          }
-          if row.task {
-            Button(row.done ? "Reabrir" : "Completar") {
-              state.edit { $0.complete(row, now: Date()) }
-              selection = nil
-            }
-          }
-          if row.frequency != .once {
-            Button("Editar esta aparición") {
-              selection = nil
-              draft = Draft(row: row, original: row, single: true)
-            }
-            Button("Editar desde aquí") {
-              selection = nil
-              draft = Draft(row: row, original: row, future: true)
-            }
-            Button("Editar serie") {
-              selection = nil
-              if let base = state.agenda.items.first(where: { $0.id == row.id }) {
-                draft = Draft(row: base, original: base)
-              }
-            }
-          } else {
-            Button("Editar") {
-              selection = nil
-              draft = Draft(row: row, original: row)
-            }
-          }
+    .popover(
+      item: Binding<Item?>(
+        get: { pinned ? nil : selection }, set: { if !pinned { selection = $0 } })
+    ) { row in
+      ScrollView { inspector(row, allRows) }.frame(width: 350, height: 440)
+    }
+    .inspector(isPresented: $pinned) {
+      ScrollView {
+        if let row = selection {
+          inspector(row, allRows)
         } else {
-          Text("Datos del Mac · Solo lectura")
+          ContentUnavailableView("Selecciona una cita o tarea", systemImage: "sidebar.right")
         }
-        Button("Duplicar en local") {
-          selection = nil
-          duplicate(row)
-        }
-      }.padding().frame(width: 330)
+      }.inspectorColumnWidth(min: 340, ideal: 360, max: 460)
+    }
+    .toolbar(id: "ownCalendar.main." + toolbarID) { windowTools }
+    .sheet(isPresented: $showingDate) {
+      VStack {
+        DatePicker("Ir a fecha y hora", selection: $date)
+        Button("Mostrar día") {
+          period = .day
+          showingDate = false
+        }.keyboardShortcut(.defaultAction)
+        Button("Cerrar") { showingDate = false }.keyboardShortcut(.cancelAction)
+      }.padding(24)
     }
     .alert(
       "ownCalendar",
@@ -508,10 +474,132 @@ struct Workspace: View {
       Text(state.error ?? "")
     }
   }
+  @ToolbarContentBuilder var windowTools: some CustomizableToolbarContent {
+    ToolbarItem(id: "calendar.today") { Button("Hoy", systemImage: "calendar") { date = Date() } }
+    ToolbarItem(id: "calendar.jump") {
+      Button("Ir a fecha", systemImage: "calendar.badge.clock") { showingDate = true }
+        .keyboardShortcut("j", modifiers: [.command])
+    }
+    ToolbarItem(id: "calendar.create") { Button("Crear", systemImage: "plus") { add() } }
+    ToolbarItem(id: "calendar.availability") {
+      Button("Buscar hueco", systemImage: "clock") { findingTime = true }
+    }
+    ToolbarItem(id: "calendar.inbox") {
+      Button("Invitaciones", systemImage: "envelope") { invitations = true }
+    }
+    ToolbarItem(id: "calendar.inspector") {
+      Button(pinned ? "Desacoplar inspector" : "Acoplar inspector", systemImage: "sidebar.right") {
+        pinned.toggle()
+      }
+    }
+  }
+  func inspector(_ row: Item, _ allRows: [Item]) -> some View {
+    VStack(alignment: .leading, spacing: 10) {
+      HStack {
+        Button(pinned ? "Desacoplar" : "Acoplar") { pinned.toggle() }
+        Spacer()
+        Button("Cerrar") {
+          selection = nil
+          pinned = false
+        }
+      }
+      Text(row.title).font(.title2.bold())
+      if settings.combine {
+        ForEach(
+          allRows.filter {
+            Preferences.matchKey($0) == Preferences.matchKey(row) && $0.key != row.key
+          }, id: \.key
+        ) { other in
+          Button("Ver original · " + other.group) { selection = other }
+        }
+      }
+      Text(row.start.formatted() + " – " + row.end.formatted())
+      Text(row.group).foregroundStyle(.secondary)
+      if !row.place.isEmpty {
+        Text(row.place)
+        if let query = row.place.addingPercentEncoding(withAllowedCharacters: .alphanumerics),
+          let url = URL(string: "https://maps.apple.com/?q=" + query)
+        {
+          Link("Buscar en Mapas", destination: url)
+        }
+      }
+      if !row.local.annotation.isEmpty {
+        Text(row.local.annotation).padding().background(.yellow.opacity(0.18))
+      }
+      if !row.notes.isEmpty { Text(row.notes).lineLimit(8).textSelection(.enabled) }
+      CallMenu(item: row)
+      if let url = meeting(row) {
+        Link("Abrir enlace", destination: url)
+        Button("Copiar enlace") {
+          NSPasteboard.general.clearContents()
+          NSPasteboard.general.setString(url.absoluteString, forType: .string)
+        }
+      }
+      if row.remote == nil {
+        Button("Copiar enlace permanente") {
+          NSPasteboard.general.clearContents()
+          NSPasteboard.general.setString(
+            "owncalendar://item?id=" + row.id.uuidString, forType: .string)
+        }
+        if !row.task && row.busy {
+          Button("Bloquear en otro calendario…") {
+            var rule = Mirror()
+            rule.source = row.group
+            rule.origin = row.id
+            selection = nil
+            mirror = rule
+          }
+        }
+        if row.task {
+          Button(row.done ? "Reabrir" : "Completar") {
+            state.edit { $0.complete(row, now: Date()) }
+            selection = nil
+          }
+        }
+        if row.frequency != .once {
+          Button("Editar esta aparición") {
+            selection = nil
+            draft = Draft(row: row, original: row, single: true)
+          }
+          Button("Editar desde aquí") {
+            selection = nil
+            draft = Draft(row: row, original: row, future: true)
+          }
+          Button("Editar serie") {
+            selection = nil
+            if let base = state.agenda.items.first(where: { $0.id == row.id }) {
+              draft = Draft(row: base, original: base)
+            }
+          }
+        } else {
+          Button("Editar") {
+            selection = nil
+            draft = Draft(row: row, original: row)
+          }
+        }
+      } else {
+        Text("Datos del Mac · Solo lectura")
+      }
+      Button("Duplicar en local") {
+        selection = nil
+        duplicate(row)
+      }
+    }.padding().frame(width: 330)
+  }
+  func mutedGroups(_ set: CalendarSet) -> Set<String> {
+    var visible = set.groups
+    for entry in sidebarCalendars where !entry.local {
+      let legacy = entry.accountID == "feeds" ? entry.title : entry.account + " · " + entry.title
+      if set.groups.contains(legacy) && !state.agenda.localGroups.contains(legacy) {
+        visible.insert(entry.id)
+      }
+    }
+    return Set(groups).subtracting(visible)
+  }
   func activate(_ value: CalendarSet) {
     activeSetID = value.id
     period = Period(rawValue: value.view) ?? .month
-    muted = Set(groups).subtracting(value.groups)
+    muted = mutedGroups(value)
     query = value.filter
     showTasks = value.tasksOnly
     reveal = false
@@ -560,7 +648,9 @@ struct Workspace: View {
 
         Button("Guardar vista actual…") { savingSet = true }.sheet(isPresented: $savingSet) {
           SaveCalendarSet(
-            groups: Set(groups).subtracting(muted), view: period.rawValue, filter: query,
+            groups: Set(groups).subtracting(muted),
+            labels: sidebarCalendars.filter { !muted.contains($0.id) }.map(\.title),
+            view: period.rawValue, filter: query,
             tasksOnly: showTasks)
         }
         ForEach(state.agenda.calendarSets ?? []) { value in
@@ -598,18 +688,8 @@ struct Workspace: View {
         Button("Gestionar calendarios…") { collections = true }.sheet(isPresented: $collections) {
           CollectionPanel()
         }
-        ForEach(groups, id: \.self) { group in
-          Toggle(
-            group,
-            isOn: Binding(
-              get: { !muted.contains(group) },
-              set: { if $0 { muted.remove(group) } else { muted.insert(group) } })
-          )
-          .contextMenu {
-            Button("Mostrar solo este") { muted = Set(groups).subtracting([group]) }
-            Button("Mostrar todos") { muted = [] }
-          }
-        }
+        CalendarSidebar(
+          calendars: sidebarCalendars, colors: state.agenda.colors ?? [:], muted: $muted)
         Button("Panel de tareas…") { taskPanel = true }.sheet(isPresented: $taskPanel) {
           TaskPanel()
         }
@@ -680,7 +760,7 @@ struct Workspace: View {
       }
     }.listStyle(.sidebar)
       .onChange(of: groups) { _, updated in
-        if let activeSet { muted = Set(updated).subtracting(activeSet.groups) }
+        if let activeSet { muted = mutedGroups(activeSet) }
       }
       .onReceive(locator.$location) { applyLocation($0) }
       .onChange(of: state.agenda.calendarSets) { _, _ in applyLocation(locator.location) }

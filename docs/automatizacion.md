@@ -6,6 +6,8 @@
 |---|---|
 | ⌘← y ⌘→ | Periodo anterior y siguiente |
 | ⌘T | Hoy |
+| ⌘J | Elegir fecha y hora |
+| ⌘N | Abrir otra ventana de agenda |
 | ⇧⌘N | Abrir el editor con la captura actual |
 | ⌘P | Imprimir o guardar PDF |
 | ⌘Z y ⇧⌘Z | Deshacer y rehacer cambios de agenda |

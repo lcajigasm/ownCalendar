@@ -815,4 +815,24 @@ for kind in 0...3 {
   }
   try check(!shortcutAccess.allows(excluded), "Exclusión de Spotlight y Siri " + String(kind))
 }
+var sharedNameA = dentist
+sharedNameA.group = "Trabajo · Equipo"
+sharedNameA.identify(RemoteKey("EventKit", "accountA", "shared", "1"), original: nil)
+var sharedNameB = sharedNameA
+sharedNameB.identify(RemoteKey("EventKit", "accountB", "shared", "2"), original: nil)
+let accountSidebar = SidebarCalendar.build(
+  agenda: Agenda(), external: [sharedNameA, sharedNameB, sharedNameA], feeds: [:])
+try check(
+  accountSidebar.filter { !$0.local }.count == 2
+    && SidebarCalendar.key(sharedNameA) != SidebarCalendar.key(sharedNameB),
+  "Calendarios homónimos aislados por cuenta")
+let sidebarFeedID = UUID()
+let sidebarFeed = try Subscription.materialize(
+  Data(Exchange.ics([dentist]).utf8), id: sidebarFeedID, name: "Personal")[0]
+let feedSidebar = SidebarCalendar.build(
+  agenda: Agenda(), external: [], feeds: [sidebarFeedID: "Personal"])
+try check(
+  feedSidebar.contains(where: { $0.id == SidebarCalendar.key(sidebarFeed) })
+    && SidebarCalendar.key(sidebarFeed) != "Personal",
+  "Visibilidad independiente de suscripción y calendario local")
 print(passed, "comprobaciones superadas")

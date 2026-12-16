@@ -5,6 +5,7 @@ struct SaveCalendarSet: View {
   @EnvironmentObject var state: AgendaState
   @Environment(\.dismiss) var dismiss
   let groups: Set<String>
+  let labels: [String]
   let view: String
   let filter: String
   let tasksOnly: Bool
@@ -18,7 +19,7 @@ struct SaveCalendarSet: View {
       Text("Guardar conjunto").font(.title2)
       TextField("Nombre", text: $name)
       Text(
-        [view, filter, groups.sorted().joined(separator: ", ")].filter { !$0.isEmpty }.joined(
+        [view, filter, labels.sorted().joined(separator: ", ")].filter { !$0.isEmpty }.joined(
           separator: " · "))
       if filter.hasPrefix("fts:") {
         Text("Los conjuntos con búsqueda de texto completo solo están disponibles en la ventana.")

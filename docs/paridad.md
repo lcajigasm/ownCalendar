@@ -5,7 +5,7 @@ Fuentes del inventario de Mac consultadas para el plan inicial: [BusyCal](https:
 | Ref. | Área | Fase | Estado y recorrido disponible |
 |---|---|---|---|
 | B02 | Primer inicio | 04 | Parcial · Elegir local, importar o conectar |
-| B03 | Ventana | 03 | Parcial · Abrir otra ventana y cambiar de fecha |
+| B03 | Ventana | 03 | Parcial · Dos ventanas con selección, filtro y vista independientes |
 | B04 | Día | 03 | Parcial · Cuadrícula por horas y duración por arrastre |
 | B05 | Semana | 03 | Parcial · Horas, carril de día completo y solapamientos |
 | B06 | Mes | 03 | Parcial · Arrastrar una cita local |
@@ -15,10 +15,10 @@ Fuentes del inventario de Mac consultadas para el plan inicial: [BusyCal](https:
 | B10 | Tipos de cita | 03 | Parcial · Evento o tarea |
 | B11 | Tareas | 05 | Parcial · Panel de pendientes y vencidas |
 | B12 | Subtareas | 05 | Parcial · Panel de tareas → Subtarea |
-| B13 | Inspector | 03 | Parcial · Abrir elemento |
+| B13 | Inspector | 03 | Parcial · Seleccionar, acoplar y desacoplar |
 | B14 | Lenguaje natural | 05 | Parcial · Captura ES y EN |
 | B15 | Sugerencias | 05 | Parcial · Guardar plantilla |
-| B16 | Selector de fecha | 03 | Parcial · Minicalendario |
+| B16 | Selector de fecha | 03 | Parcial · Minicalendario y selector de fecha y hora con ⌘J |
 | B17 | Series | 02 | Parcial · Mover una aparición |
 | B18 | Etiquetas | 07 | Parcial · Informe agrupado |
 | B19 | Gráficos | 03 | Parcial · Editor → Presentación → Gráfico |

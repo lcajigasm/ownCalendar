@@ -207,3 +207,11 @@ En el mismo panel, escribe un filtro y una etiqueta para previsualizar las coinc
 ### Elegir un conjunto en un widget
 
 En una instalación con App Group aprovisionado, edita el widget y elige Conjunto guardado. Puedes restringirlo además mediante una lista de calendarios separada por comas. Los conjuntos con filtros de texto completo (fts) quedan en la aplicación. La instantánea comparte identificadores y nombres de conjunto, sin reglas ni coordenadas. Las citas confidenciales quedan fuera de los conjuntos del widget y aparecen como Ocupado en la agenda general. Próxima reunión busca citas con asistentes, conferencia o enlace. El botón de creación abre un borrador de tarea en Tareas y de cita en los demás widgets.
+
+### Ventanas y calendarios
+
+Abre una ventana con ⌘N. Cada ventana conserva su fecha, vista, búsqueda, selección, inspector y visibilidad de calendarios. Las ventanas comparten los datos de la agenda. Usa el menú contextual de la barra de herramientas para personalizar sus botones. ⌘J abre el selector de fecha y hora.
+
+En la barra lateral despliega una cuenta y activa o desactiva un calendario. El botón del ojo afecta a toda la cuenta. El menú contextual permite aislar un calendario o una cuenta y volver a mostrar todos. Las cuentas del Mac muestran calendarios con elementos en el intervalo leído. Las listas de tareas se distinguen mediante el icono de lista.
+
+Selecciona una cita para abrir los detalles flotantes. Pulsa Acoplar para mantener el inspector a la derecha y seguir seleccionando elementos. Desacoplar vuelve a la presentación flotante.

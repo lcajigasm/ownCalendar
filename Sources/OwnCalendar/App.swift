@@ -4,6 +4,13 @@ import PDFKit
 import SwiftUI
 
 let smoke = CommandLine.arguments.contains("--smoke-test")
+@MainActor enum WindowCheck {
+  static var running = false
+  static var firstWindow = false
+  static var secondWindow = false
+  static var editor = false
+  static var independent = false
+}
 @main struct OwnCalendar: App {
   @Environment(\.openWindow) var openWindow
   @AppStorage("hotkey") var shortcut = -1
@@ -20,6 +27,8 @@ let smoke = CommandLine.arguments.contains("--smoke-test")
           _ = HotKey.shared.install(shortcut)
           return
         }
+        guard !WindowCheck.running else { return }
+        WindowCheck.running = true
         var row = Item("Control")
         row.frequency = .weekly
         let sample = row
@@ -27,7 +36,24 @@ let smoke = CommandLine.arguments.contains("--smoke-test")
         state.undo()
         guard state.agenda.items.isEmpty else { exit(2) }
         state.redo()
-        try? await Task.sleep(for: .milliseconds(2400))
+        for _ in 0..<120 {
+          if WindowCheck.editor { break }
+          try? await Task.sleep(for: .milliseconds(100))
+        }
+        guard WindowCheck.editor else { exit(7) }
+        openWindow(id: "main")
+        for _ in 0..<80 {
+          if WindowCheck.independent { break }
+          try? await Task.sleep(for: .milliseconds(100))
+        }
+        let windows = NSApp.windows.filter {
+          $0.isVisible && $0.toolbar?.allowsUserCustomization == true
+        }
+        guard windows.count >= 2, WindowCheck.independent else {
+          print("Ventanas configurables", windows.count, WindowCheck.independent)
+          exit(8)
+        }
+        print("Dos ventanas independientes, inspector y barra configurable OK")
         guard NSApp.windows.contains(where: { $0.isVisible && $0.contentView != nil }),
           state.agenda.items == [sample]
         else { exit(3) }
