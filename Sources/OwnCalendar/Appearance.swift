@@ -17,7 +17,7 @@ struct AppearancePanel: View {
             ? "Trimestre natural" : "Trimestre de \(value.quarterWeeks) semanas",
           value: $value.quarterWeeks, in: 0...16)
         Picker("Primer día", selection: $value.firstWeekday) {
-          ForEach(1...7, id: \.self) { Text(Calendar.current.weekdaySymbols[$0 - 1]) }
+          ForEach(1...7, id: \.self) { Text(value.calendar.weekdaySymbols[$0 - 1]) }
         }
         Toggle("Empezar en la fecha seleccionada", isOn: $value.mobile)
         Toggle("Mostrar fines de semana", isOn: $value.weekends)
@@ -25,6 +25,11 @@ struct AppearancePanel: View {
         Picker("Región", selection: $value.region) {
           Text("Sistema").tag("")
           ForEach(["es_ES", "en_US", "en_GB", "fr_FR", "de_DE"], id: \.self) { Text($0) }
+        }
+        Picker("Formato de hora", selection: $value.clock) {
+          Text("Automático").tag(nil as Preferences.Clock?)
+          Text("12 h · AM/PM").tag(Optional(Preferences.Clock.twelve))
+          Text("24 h").tag(Optional(Preferences.Clock.twentyFour))
         }
       }
       Section("Aspecto") {

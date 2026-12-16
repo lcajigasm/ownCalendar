@@ -43,6 +43,9 @@ struct Draft: Identifiable {
 struct Workspace: View {
   @EnvironmentObject var state: AgendaState
   @Environment(\.colorScheme) var scheme
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @LocalState private var chronological =
+    smoke && CommandLine.arguments.contains("--audit-accessibility")
   @AppStorage("introduced") var introduced = false
   @LocalState private var support = false
   @LocalState private var reporting = false
@@ -95,6 +98,7 @@ struct Workspace: View {
   @LocalState private var reveal = false
   @LocalState private var selection: Item?
   var c: Calendar { settings.calendar }
+  var schedule: ScheduleFormat { ScheduleFormat(settings) }
   @LocalState private var appearance = false
   @SceneStorage("ownCalendar.toolbar") private var toolbarID = UUID().uuidString
   @LocalState private var columns = NavigationSplitViewVisibility.all
@@ -122,6 +126,12 @@ struct Workspace: View {
           ContentUnavailableView("Selecciona una cita o tarea", systemImage: "sidebar.right")
         }
       }.inspectorColumnWidth(min: 340, ideal: 360, max: 460)
+    }
+    .transaction { transaction in
+      if reduceMotion {
+        transaction.disablesAnimations = true
+        transaction.animation = nil
+      }
     }
     .toolbar(id: "ownCalendar.main." + toolbarID) { windowTools }
     .sheet(isPresented: $showingDate) {
@@ -513,7 +523,7 @@ struct Workspace: View {
           TimeGrid(
             first: range.lowerBound, days: period == .day ? 1 : settings.days, rows: rows,
             date: $date,
-            selection: $selection, draft: $draft)
+            selection: $selection, draft: $draft, chronological: $chronological)
         } else if period == .month
           || (period == .quarter && (settings.quarterWeeks > 0 || settings.mobile))
         {
@@ -910,10 +920,9 @@ struct Workspace: View {
           width: 110, alignment: .leading)
         Text(
           row.allDay
-            ? "Todo el día"
-            : row.start.formatted(date: .omitted, time: .shortened) + " – "
-              + row.end.formatted(date: .omitted, time: .shortened)
-        ).monospacedDigit().frame(width: 130)
+            ? schedule.allDay
+            : schedule.time(row.start) + " – " + schedule.time(row.end)
+        ).monospacedDigit().frame(width: 168)
         chip(row)
         Spacer()
         Text(row.group).foregroundStyle(.secondary)
@@ -935,8 +944,8 @@ struct Workspace: View {
         if row.local.sticky || row.local.daily { Image(systemName: "note.text") }
         if row.task { Image(systemName: row.done ? "checkmark.circle.fill" : "circle") }
         if !row.allDay && (period == .month || period == .week) {
-          Text(row.start, style: .time).monospacedDigit()
-          if settings.showEnd { Text(row.end, style: .time) }
+          Text(schedule.time(row.start)).monospacedDigit()
+          if settings.showEnd { Text(schedule.time(row.end)) }
         }
         Text(row.title).strikethrough(row.done).lineLimit(1)
       }.font(.system(size: Double(settings.size))).padding(4).frame(
@@ -946,7 +955,9 @@ struct Workspace: View {
           row.local.color.isEmpty ? state.agenda.colors?[row.group] ?? "" : row.local.color]
           ?? (row.task ? Color.orange : Color.accentColor)).opacity(0.18),
         in: RoundedRectangle(cornerRadius: 5))
-    }.buttonStyle(.plain).draggable(row.key)
+    }.buttonStyle(.plain).accessibilityLabel(schedule.title(row)).accessibilityValue(
+      schedule.interval(row)
+    ).accessibilityHint(schedule.help).draggable(row.key)
   }
   func grid(_ range: Range<Date>, _ rows: [Item]) -> some View {
     let offset = (c.component(.weekday, from: range.lowerBound) - c.firstWeekday + 7) % 7
@@ -1147,6 +1158,21 @@ struct Workspace: View {
           try await save(name)
         }
         period = .week
+        chronological = true
+        var formatting = Preferences()
+        formatting.region = "es_ES"
+        formatting.firstWeekday = 2
+        formatting.clock = .twentyFour
+        state.agenda.preferences = formatting
+        try await save("chronological")
+        formatting.region = "en_US"
+        formatting.firstWeekday = 1
+        formatting.clock = .twelve
+        formatting.size = 18
+        state.agenda.preferences = formatting
+        try await save("chronological-en")
+        chronological = false
+        state.agenda.preferences = nil
         draft = Draft(row: sample.items[7])
         try await save("editor", sheet: true)
         draft = nil

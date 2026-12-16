@@ -6,7 +6,7 @@
 
 Plan a week, turn a sentence into an event and find time for a meeting without creating an account. ownCalendar stores your local agenda in SQLite on your Mac. You can bring in calendars from macOS, subscribe to an ICS feed or run your own sync and booking services.
 
-**0.1 preview · Apple silicon · macOS 14+ deployment target.** The app interface is in Spanish. Use sample data while evaluating it. Keep a separate backup of your calendar before importing anything.
+**0.1 preview · Apple silicon · macOS 14+ deployment target.** The app interface is in Spanish. Choosing en_US or en_GB under **Archivo → Vista y aspecto** switches dates and the chronological list’s accessibility labels to English. Use sample data while evaluating it. Keep a separate backup of your calendar before importing anything.
 
 [English](https://lcajigasm.github.io/ownCalendar/en/) · [Español](https://lcajigasm.github.io/ownCalendar/es/) · [Français](https://lcajigasm.github.io/ownCalendar/fr/) · [Deutsch](https://lcajigasm.github.io/ownCalendar/de/) · [Italiano](https://lcajigasm.github.io/ownCalendar/it/)
 
@@ -50,6 +50,12 @@ These builds use an ad hoc signature and have no Developer ID signature or Apple
 | Run your own infrastructure | [Sync or share a local calendar](https://lcajigasm.github.io/ownCalendar/en/sync.html) or [configure automation](https://lcajigasm.github.io/ownCalendar/en/automation.html) |
 
 ![Month view with color-coded calendars and a December sample agenda](docs/images/month.png)
+
+### Read a busy week
+
+In **Vista y aspecto**, choose a first weekday, text size and 12-hour or 24-hour clock. Press **⇧⌘L** in the day or week view to list events in order. Move with the arrow keys and press Return or Space to open the inspector.
+
+![Chronological list in English with a 12-hour clock and sample events](docs/images/chronological-en.png)
 
 ### Menu bar calendar
 

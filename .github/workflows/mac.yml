@@ -68,7 +68,9 @@ jobs:
       - id: ui
         run: .build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test
       - id: accessibility
-        run: .build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test --dense-week --audit-accessibility
+        run: |
+          .build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test --dense-week --audit-accessibility
+          .build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test --dense-week --audit-accessibility --english-week
       - id: dictionary
         run: sdef .build/ownCalendar.app | grep 'open calendar link'
       - uses: actions/setup-node@v4
@@ -95,7 +97,7 @@ jobs:
           | Execution | Native sync, lost response recovery, sharing and booking over loopback HTTP | ${{ steps.clients.outcome }} |
           | Execution | Radicale and Xandikos on loopback | ${{ steps.dav.outcome }} |
           | Execution | AppKit window, views, editor, undo and redo | ${{ steps.ui.outcome }} |
-          | Execution | Accessibility actions in the chronological list | ${{ steps.accessibility.outcome }} |
+          | Execution | Chronological list, Spanish and English accessibility actions, 12/24 hours and Sunday/Monday | ${{ steps.accessibility.outcome }} |
           | Execution | AppleScript dictionary extraction | ${{ steps.dictionary.outcome }} |
           | Compilation | Raycast extension | ${{ steps.raycast.outcome }} |
 

@@ -40,11 +40,20 @@ let denseWeek = smoke && CommandLine.arguments.contains("--dense-week")
           if CommandLine.arguments.contains("--screenshots") { return }
         #endif
         if denseWeek {
-          let start = Calendar.current.dateInterval(of: .weekOfYear, for: Date())!.start
           var fixture = Agenda()
+          var style = Preferences()
+          if CommandLine.arguments.contains("--audit-accessibility") {
+            let english = CommandLine.arguments.contains("--english-week")
+            style.firstWeekday = english ? 1 : 2
+            style.region = english ? "en_US" : "es_ES"
+            style.size = english ? 24 : 13
+            style.clock = english ? .twelve : .twentyFour
+            fixture.preferences = style
+          }
+          let start = style.calendar.dateInterval(of: .weekOfYear, for: Date())!.start
           for index in 0..<100_000 {
-            let time = start.addingTimeInterval(
-              Double(index / 100) * 86400 + Double(index % 100) * 600)
+            let day = style.calendar.date(byAdding: .day, value: index / 100, to: start)!
+            let time = day.addingTimeInterval(Double(index % 100) * 600)
             var item = Item("Prueba " + String(index), at: time)
             item.group =
               index % 20 == 0

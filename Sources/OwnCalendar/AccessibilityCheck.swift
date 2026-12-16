@@ -33,6 +33,17 @@ func auditDenseWeek() -> Bool {
   guard let payload = table.tableView(table, pasteboardWriterForRow: table.selectedRow) as? String,
     payload == table.rows[1].key
   else { return false }
+  let english = CommandLine.arguments.contains("--english-week")
+  let expectedDay = english ? 1 : 2
+  let size: CGFloat = english ? 24 : 13
+  guard Calendar.current.component(.weekday, from: table.rows[0].start) == expectedDay,
+    table.accessibilityLabel()
+      == (english ? "Events in chronological order" : "Citas en orden cronológico"),
+    table.rowHeight >= size + 12
+  else {
+    print("Inicio de semana o tamaño incorrecto")
+    return false
+  }
   var labels = Set<String>()
   for index in 0..<table.numberOfRows {
     if !table.rows(in: table.visibleRect).contains(index) {
@@ -42,14 +53,30 @@ func auditDenseWeek() -> Bool {
     guard let button = table.view(atColumn: 0, row: index, makeIfNecessary: true) as? NSButton,
       let cell = button.cell, cell.accessibilityRole() == .button, cell.isAccessibilityElement(),
       let label = cell.accessibilityLabel(), label.contains("Prueba \(index) · "),
-      label.contains(" – "), cell.accessibilityHelp() == "Abrir el inspector"
+      label.contains(" – "), label.contains(english ? "Event · " : "Cita · "),
+      button.font?.pointSize == size,
+      cell.accessibilityHelp() == (english ? "Open the inspector" : "Abrir el inspector")
     else {
       print("Control sin información", index)
       return false
     }
+    if index == 0 {
+      guard label.lowercased().contains(english ? "sunday" : "lunes"),
+        label.contains(english ? "12:00 AM – 1:00 AM" : "00:00 – 01:00")
+      else {
+        print("Inicio incorrecto", label)
+        return false
+      }
+    }
+    if index == 72 && !label.contains(english ? "12:00 PM – 1:00 PM" : "12:00 – 13:00") {
+      print("Mediodía incorrecto", label)
+      return false
+    }
     labels.insert(label)
   }
-  print("Accesibilidad de Semana", labels.count, "citas con horario")
+  print(
+    "Accesibilidad de Semana", labels.count, "citas con horario",
+    english ? "EN · 12 h · domingo · 24 pt" : "ES · 24 h · lunes · 13 pt")
   guard labels.count == 700,
     let button = table.view(atColumn: 0, row: 699, makeIfNecessary: true) as? NSButton
   else { return false }

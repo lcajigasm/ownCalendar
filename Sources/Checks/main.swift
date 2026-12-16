@@ -1296,4 +1296,37 @@ do {
   try check(
     (try? PrivateProfile.read(profileURL, secret: key)) == nil, "Rechazar un perfil manipulado")
 }
+do {
+  var preferences = Preferences()
+  let old = try JSONEncoder().encode(preferences)
+  let decoded = try JSONDecoder().decode(Preferences.self, from: old)
+  try check(decoded.clock == nil, "Recuperar preferencias anteriores al selector horario")
+  let midnight = Date(timeIntervalSince1970: 0)
+  let utc = TimeZone(secondsFromGMT: 0)!
+  preferences.clock = .twelve
+  preferences.region = "en_US"
+  let english = ScheduleFormat(preferences)
+  try check(
+    english.time(midnight, zone: utc) == "12:00 AM"
+      && english.time(midnight.addingTimeInterval(43200), zone: utc) == "12:00 PM"
+      && english.time(midnight, zone: TimeZone(identifier: "America/Los_Angeles")!) == "4:00 PM",
+    "Formato de doce horas, mediodía y zona secundaria")
+  preferences.clock = .twentyFour
+  preferences.region = "es_ES"
+  let spanish = ScheduleFormat(preferences)
+  try check(
+    spanish.time(midnight, zone: utc) == "00:00"
+      && spanish.time(midnight.addingTimeInterval(86399), zone: utc) == "23:59",
+    "Formato de 24 horas y cambio de fecha")
+  var event = Item("Example", at: Calendar.current.startOfDay(for: midnight))
+  event.allDay = true
+  event.end = Calendar.current.date(byAdding: .day, value: 1, to: event.start)!
+  let single = spanish.interval(event)
+  event.end = Calendar.current.date(byAdding: .day, value: 1, to: event.end)!
+  try check(
+    !single.contains(" – ") && spanish.interval(event).contains(" – ")
+      && !spanish.interval(event).contains(spanish.day(event.end))
+      && english.interval(event).hasSuffix("All day"),
+    "La fecha final exclusiva no se anuncia en los eventos de día completo")
+}
 print(passed, "comprobaciones superadas")

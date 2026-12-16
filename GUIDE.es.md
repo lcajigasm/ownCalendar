@@ -282,6 +282,10 @@ En una instalación con App Group aprovisionado, edita el widget y elige Conjunt
 
 ![Ajustes de visualización](docs/images/appearance.png)
 
+En Archivo abre Vista y aspecto. Elige el primer día de la semana, la región y el formato de hora automático, de 12 horas o de 24 horas. En Día o Semana pulsa ⇧⌘L para abrir la lista cronológica. Las regiones en_US y en_GB muestran los encabezados, las fechas y las etiquetas de accesibilidad de la lista en inglés. Los títulos de las citas y los nombres de los calendarios se conservan.
+
+![Lista cronológica en inglés con reloj de 12 horas](docs/images/chronological-en.png)
+
 Abre una ventana con ⌘N. Cada ventana conserva su fecha, vista, búsqueda, selección, inspector y visibilidad de calendarios. Las ventanas comparten los datos de la agenda. Usa el menú contextual de la barra de herramientas para personalizar sus botones. ⌘J abre el selector de fecha y hora.
 
 En la barra lateral despliega una cuenta y activa o desactiva un calendario. El botón del ojo afecta a toda la cuenta. El menú contextual permite aislar un calendario o una cuenta y volver a mostrar todos. Las cuentas del Mac muestran calendarios con elementos en el intervalo leído. Las listas de tareas se distinguen mediante el icono de lista.

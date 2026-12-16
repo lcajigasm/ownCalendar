@@ -30,4 +30,7 @@ La prueba de accesibilidad usa la lista cronológica de AppKit de la misma seman
 
 ```sh
 .build/Xcode/Build/Products/Release/OwnCalendar.app/Contents/MacOS/OwnCalendar --smoke-test --dense-week --audit-accessibility
+.build/Xcode/Build/Products/Release/OwnCalendar.app/Contents/MacOS/OwnCalendar --smoke-test --dense-week --audit-accessibility --english-week
 ```
+
+Se inspeccionaron 700 controles por configuración. En español se eligieron lunes, 24 horas y 13 puntos. En inglés se eligieron domingo, 12 horas y 24 puntos. Se comprobaron la medianoche, el mediodía, la flecha abajo y la apertura del inspector en ambas configuraciones.

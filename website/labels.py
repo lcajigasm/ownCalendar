@@ -3,6 +3,7 @@ GROUPS = {'basics':['start','calendar','migration','sources','meetings'],
           'services':['sync','booking','automation','extensions'],
           'reference':['shortcuts','privacy','development','performance','coverage','plan']}
 TEXT = """
+shot_chronological-en|Lista cronológica en inglés con reloj de 12 horas|English chronological list using a 12-hour clock|Liste chronologique en anglais avec horloge sur 12 heures|Englische Terminliste mit 12-Stunden-Uhr|Elenco cronologico in inglese con orologio a 12 ore
 shot_outlook|Outlook con reuniones de Teams, tareas y salas de ejemplo|Outlook with sample Teams meetings, tasks and rooms|Outlook avec exemples de réunions Teams, tâches et salles|Outlook mit Beispielen für Teams-Besprechungen, Aufgaben und Räume|Outlook con esempi di riunioni Teams, attività e sale
 shot_google|Calendario de Google, enlace de Meet y subtareas de ejemplo|Google calendar, Meet link and sample subtasks|Agenda Google, lien Meet et exemples de sous-tâches|Google-Kalender, Meet-Link und Beispielunteraufgaben|Calendario Google, link Meet e sottoattività di esempio
 shot_todoist|Proyectos y tareas de Todoist con datos ficticios|Todoist projects and tasks with sample data|Projets et tâches Todoist avec des données fictives|Todoist-Projekte und -Aufgaben mit Beispieldaten|Progetti e attività Todoist con dati fittizi
@@ -32,7 +33,7 @@ shot_appearance|Ajustes de visualización|Display settings|Réglages d’afficha
 shot_report|Informe de tiempo por calendario|Time report by calendar|Temps par calendrier|Zeitbericht nach Kalender|Tempo per calendario
 gallery|Capturas de pantalla|Screenshots|Captures d’écran|Bildschirmfotos|Schermate
 actual_size|Tamaño original|Actual size|Taille réelle|Originalgröße|Dimensioni originali
-shot_enlarge|Ampliar captura|Enlarge screenshot in Spanish|Agrandir la capture en espagnol|Spanischen Screenshot vergrößern|Ingrandisci schermata in spagnolo
+shot_enlarge|Ampliar captura|Enlarge screenshot|Agrandir la capture|Bildschirmfoto vergrößern|Ingrandisci schermata
 docs|Documentación|Documentation|Documentation|Dokumentation|Documentazione
 home|Inicio|Home|Accueil|Startseite|Home
 search|Buscar en la documentación|Search documentation|Rechercher dans la documentation|Dokumentation durchsuchen|Cerca nella documentazione

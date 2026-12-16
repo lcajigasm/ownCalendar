@@ -4,6 +4,10 @@ import SwiftUI
 
 struct TimeGrid: View {
   @EnvironmentObject var state: AgendaState
+  @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiate
+  @Environment(\.colorSchemeContrast) private var contrast
+  var format: ScheduleFormat { ScheduleFormat(state.agenda.preferences ?? Preferences()) }
+  var axisWidth: CGFloat { (secondScale ? 2 : 1) * 64 }
   let first: Date
   let days: Int
   let rows: [Item]
@@ -16,8 +20,7 @@ struct TimeGrid: View {
   @AppStorage("workEnds") var workEnds = 18
   @AppStorage("otherZone") var otherZone = "UTC"
   @AppStorage("secondScale") var secondScale = false
-  @LocalState private var chronological =
-    smoke && CommandLine.arguments.contains("--audit-accessibility")
+  @Binding var chronological: Bool
   let c = Calendar.current
   var dates: [Date] {
     (0..<days).compactMap { c.date(byAdding: .day, value: $0, to: first) }.filter {
@@ -62,10 +65,10 @@ struct TimeGrid: View {
         ChronologicalGrid(
           rows: rows.filter { item in
             visible.contains { item.start < $0.upperBound && item.end > $0.lowerBound }
-          }.sorted { $0.start < $1.start }, selection: $selection)
+          }.sorted { $0.start < $1.start }, format: format, selection: $selection)
       } else {
         HStack(alignment: .top, spacing: 2) {
-          Text("Día").font(.caption).frame(width: secondScale ? 88 : 44)
+          Text("Día").font(.caption).frame(width: axisWidth)
           ForEach(dates, id: \.self) { day in
             VStack(spacing: 1) {
               Button {
@@ -73,11 +76,11 @@ struct TimeGrid: View {
               } label: {
                 Text(day, format: .dateTime.weekday().day()).bold()
               }.buttonStyle(.plain)
-                .accessibilityLabel(day.formatted(date: .complete, time: .omitted))
+                .accessibilityLabel(format.day(day))
               let events = rows.filter { $0.allDay && $0.start < tomorrow(day) && $0.end > day }
               ForEach(events.prefix(2), id: \.key) { item in
                 Button(item.title) { selection = item }.lineLimit(1).accessibilityLabel(
-                  item.title + " · " + item.group + " · Todo el día")
+                  format.title(item) + " · " + format.interval(item))
               }
               if events.count > 2 {
                 Menu("+\(events.count-2)") {
@@ -97,13 +100,15 @@ struct TimeGrid: View {
                   ForEach(0..<25, id: \.self) { h in
                     HStack(spacing: 2) {
                       if secondScale {
-                        Text(first.addingTimeInterval(Double(h) * 3600), style: .time).environment(
-                          \.timeZone, TimeZone(identifier: otherZone) ?? .current
+                        Text(
+                          format.time(
+                            first.addingTimeInterval(Double(h) * 3600),
+                            zone: TimeZone(identifier: otherZone) ?? .current)
                         ).foregroundStyle(.secondary)
                       }
-                      Text(first.addingTimeInterval(Double(h) * 3600), style: .time)
+                      Text(format.time(first.addingTimeInterval(Double(h) * 3600)))
                     }.font(.caption2).monospacedDigit().frame(
-                      width: secondScale ? 88 : 44, height: height, alignment: .top
+                      width: axisWidth, height: height, alignment: .top
                     ).id(h)
                   }
                 }
@@ -146,7 +151,9 @@ struct TimeGrid: View {
             .onTapGesture(count: 2) { location in
               draft = Draft(
                 row: Item(at: instant.addingTimeInterval(floor(location.y / height * 4) * 900)))
-            }.accessibilityLabel("Crear cita · " + instant.formatted()).accessibilityAction {
+            }.accessibilityLabel(
+              (format.english ? "Create event · " : "Crear cita · ") + format.timestamp(instant)
+            ).accessibilityAction {
               draft = Draft(row: Item(at: instant))
             }
           }
@@ -197,16 +204,23 @@ struct TimeGrid: View {
       selection = item
     } label: {
       VStack(alignment: .leading, spacing: 1) {
-        Text(item.title).bold().lineLimit(2)
-        if size > 36 { Text(item.start, style: .time).monospacedDigit() }
-      }.font(.caption).frame(width: width, height: size, alignment: .topLeading).background(
+        Text((differentiate && item.task ? "☐ " : "") + item.title).bold().lineLimit(2)
+        if size > 36 { Text(format.time(item.start)).monospacedDigit() }
+      }.font(.system(size: CGFloat(format.size))).frame(
+        width: width, height: size, alignment: .topLeading
+      ).background(
         (item.task ? Color.orange : Color.accentColor).opacity(0.25),
         in: RoundedRectangle(cornerRadius: 4)
-      ).clipped()
+      ).overlay {
+        if contrast == .increased || differentiate {
+          RoundedRectangle(cornerRadius: 4).strokeBorder(
+            Color.primary, style: StrokeStyle(lineWidth: 1, dash: item.task ? [3, 2] : []))
+        }
+      }.clipped()
     }.buttonStyle(.plain)
-      .accessibilityLabel((item.task ? "Tarea · " : "Cita · ") + item.title + " · " + item.group)
-      .accessibilityValue(item.start.formatted() + " – " + item.end.formatted())
-      .accessibilityHint("Abrir el inspector")
+      .accessibilityLabel(format.title(item))
+      .accessibilityValue(format.interval(item))
+      .accessibilityHint(format.help)
       .draggable(item.key)
       .overlay(alignment: .bottom) {
         if item.remote == nil {

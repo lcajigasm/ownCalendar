@@ -1,10 +1,12 @@
 import AppKit
+import CalendarUI
 import Domain
 import SwiftUI
 
 /// A keyboard-accessible projection of the same visible range, without overlapping hit targets.
 struct ChronologicalGrid: NSViewRepresentable {
   let rows: [Item]
+  let format: ScheduleFormat
   @Binding var selection: Item?
   func makeNSView(context: Context) -> NSScrollView {
     let scroll = NSScrollView()
@@ -13,14 +15,11 @@ struct ChronologicalGrid: NSViewRepresentable {
     scroll.documentView = table
     table.frame = scroll.bounds
     table.autoresizingMask = [.width]
-    table.setAccessibilityLabel("Citas en orden cronológico")
     let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("event"))
-    column.title = "Fecha, hora, título y calendario"
     column.resizingMask = .autoresizingMask
     table.addTableColumn(column)
     table.columnAutoresizingStyle = .lastColumnOnlyAutoresizingStyle
     table.usesAlternatingRowBackgroundColors = true
-    table.rowHeight = 32
     table.setDraggingSourceOperationMask([.copy, .move], forLocal: true)
     table.setDraggingSourceOperationMask([], forLocal: false)
     table.delegate = table
@@ -32,7 +31,13 @@ struct ChronologicalGrid: NSViewRepresentable {
   func updateNSView(_ scroll: NSScrollView, context: Context) {
     guard let table = scroll.documentView as? ScheduleTable else { return }
     table.open = { selection = $0 }
-    guard table.rows != rows else { return }
+    guard table.rows != rows || table.format != format else { return }
+    table.format = format
+    table.setAccessibilityLabel(
+      format.english ? "Events in chronological order" : "Citas en orden cronológico")
+    table.tableColumns.first?.title =
+      format.english ? "Date, time, title and calendar" : "Fecha, hora, título y calendario"
+    table.rowHeight = CGFloat(max(32, format.size + 16))
     let old =
       table.rows.indices.contains(table.selectedRow) ? table.rows[table.selectedRow].key : nil
     table.rows = rows
@@ -54,6 +59,7 @@ private final class AppointmentCell: NSButtonCell {
 
 final class ScheduleTable: NSTableView, NSTableViewDelegate, NSTableViewDataSource {
   var rows: [Item] = []
+  var format: ScheduleFormat?
   var open: ((Item) -> Void)?
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
@@ -73,19 +79,18 @@ final class ScheduleTable: NSTableView, NSTableViewDelegate, NSTableViewDataSour
     let id = NSUserInterfaceItemIdentifier("agenda.appointment")
     let button = (makeView(withIdentifier: id, owner: nil) as? NSButton) ?? NSButton()
     let item = rows[row]
-    let name = (item.task ? "Tarea · " : "Cita · ") + item.title + " · " + item.group
-    let time =
-      item.allDay
-      ? item.start.formatted(date: .long, time: .omitted) + " · Todo el día"
-      : item.start.formatted() + " – " + item.end.formatted()
+    guard let format else { return nil }
+    let name = format.title(item)
+    let time = format.interval(item)
     if !(button.cell is AppointmentCell) { button.cell = AppointmentCell(textCell: "") }
+    button.font = NSFont.systemFont(ofSize: CGFloat(format.size))
     button.identifier = id
     button.isBordered = false
     button.alignment = .left
     button.lineBreakMode = .byTruncatingTail
     button.title = time + "   " + name
     button.cell?.setAccessibilityLabel(button.title)
-    button.cell?.setAccessibilityHelp("Abrir el inspector")
+    button.cell?.setAccessibilityHelp(format.help)
     button.toolTip = button.title
     button.target = self
     button.action = #selector(openButton(_:))
