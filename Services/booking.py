@@ -1,6 +1,7 @@
 """Local booking, polling and RSVP pages. Run with Python 3.11+."""
 import argparse
 import hooks
+import resources
 import teams
 from policies import candidate_slots,day_bounds
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError, available_timezones
@@ -60,7 +61,7 @@ class Book:
     def __init__(self, path):
         self.path = path
         with self.transaction() as con:
-            con.executescript(SCHEMA+hooks.SCHEMA+teams.SCHEMA)
+            con.executescript(SCHEMA+hooks.SCHEMA+teams.SCHEMA+resources.SCHEMA)
 
     @contextmanager
     def transaction(self):
@@ -134,6 +135,8 @@ class Book:
             return True
         if settings.get("validUntil",float("inf")) <= time.time():
             return False
+        if resources.blocked(con,page["token"],slot):
+            return False
         limit = int(settings.get("daily",0))
         if limit:
             a,b = day_bounds(slot["start"],settings.get("zone","UTC"))
@@ -200,17 +203,27 @@ class Book:
             if not record or not record["active"] or record["state"]!="pending" or min(record["expires"],record["closes"])<=time.time():
                 raise Conflict("Solicitud no disponible")
             receipt=record["receipt"]
+            conflict = False
+            if action=="approved":
+                config = self.settings(con,record["page"])
+                slot = con.execute("SELECT s.* FROM slots s JOIN choices c ON s.id=c.slot WHERE c.receipt=?",
+                                   (receipt,)).fetchone()
+                if not slot or config.get("validUntil",float("inf"))<=time.time() or resources.blocked(con,record["page"],slot):
+                    action="rejected"
+                    conflict=True
+                    message="Horario ocupado o disponibilidad caducada. Elige otra fecha."
             con.execute("UPDATE reviews SET state=? WHERE code=?",(action,code))
+            con.execute("DELETE FROM mail WHERE receipt=? AND subject='Revisar reserva'",(receipt,))
             if action=="rejected":
                 con.execute("UPDATE answers SET seats=0 WHERE receipt=?",(receipt,))
-            else:
-                config=self.settings(con,record["page"])
-                if config.get("validUntil",float("inf"))<=time.time():
-                    raise Conflict("Actualiza la disponibilidad")
+                con.execute("DELETE FROM mail WHERE receipt=?",(receipt,))
             hooks.enqueue(con,record["page"],"booking."+action,receipt)
             if record["email"]:
                 con.execute("INSERT INTO mail VALUES(?,?,?,?,?,?)",
                     (key(),receipt,record["email"],"Reserva aceptada" if action=="approved" else "Reserva rechazada",message,time.time()))
+
+        if conflict:
+            raise Conflict("La franja ya no está disponible. Se ha liberado la solicitud.")
 
     def reply(self, token, name, seats, ids, request, receipt=None,email="",note=""):
         if len(note)>500 or len(email)>254 or (email and ("@" not in email or any(c in email for c in "\r\n"))):
@@ -221,6 +234,13 @@ class Book:
             self.expire(con)
             page = self.page(con, token)
             settings = self.settings(con,token)
+            identity = resources.digest(json.dumps([name,seats,sorted(set(ids)),receipt or "",email,note]))
+            prior = con.execute("SELECT fingerprint,receipt FROM requests WHERE page=? AND operation=?",
+                                (token,request)).fetchone()
+            if prior:
+                if prior["fingerprint"] != identity:
+                    raise Conflict("Petición repetida con cambios")
+                return prior["receipt"]
             invitation = receipt
             receipt = self.resolve(con,token,receipt,settings)
             existing = con.execute("SELECT * FROM answers WHERE page=? AND request=?",
@@ -279,6 +299,7 @@ class Book:
                 if seats and email:
                     con.execute("INSERT INTO mail VALUES(?,?,?,?,?,?)",(key(),receipt,email,"Recordatorio",
                         page["title"],max(time.time(),start-3600)))
+            con.execute("INSERT INTO requests VALUES(?,?,?,?)",(token,request,identity,receipt))
             hooks.enqueue(con,token,event,receipt,seats=seats,starts=[slots[i]["start"] for i in ids])
             return receipt
 
@@ -355,6 +376,8 @@ def handler(book):
                     settings = book.settings(con,token)
                     receipt = book.resolve(con,token,receipt,settings)
                     zone = ZoneInfo(parse_qs(urlsplit(self.path).query).get("zone",[settings.get("zone","UTC")])[0])
+                    freshness = con.execute("""SELECT count(*),min(updated),min(expires),max(revoked)
+                        FROM resources JOIN bindings ON id=resource WHERE page=?""",(token,)).fetchone()
                     slots = book.slots(con,token)
                     name, seats, ids = "", 1, set()
                     if receipt:
@@ -377,6 +400,11 @@ def handler(book):
                 body += "".join("<p>"+html.escape(str(settings.get(k,"")))+"</p>" for k in ("brand","description","host","location"))
                 if settings.get("updated"):
                     body += "<p>Actualizado "+datetime.fromtimestamp(settings["updated"],zone).isoformat()+"</p>"
+                if freshness[0]:
+                    if freshness[1]:
+                        body += "<p>Fuentes actualizadas desde "+datetime.fromtimestamp(freshness[1],zone).isoformat()+"</p>"
+                    if freshness[3] or not freshness[2] or freshness[2]<=time.time():
+                        body += "<p>Reservas suspendidas hasta renovar la disponibilidad.</p>"
                 if not slots:
                     return self.send(body+"<p>Sin horarios disponibles</p></form>")
                 body += f'<input type="hidden" name="request" value="{key()}">'
@@ -400,6 +428,8 @@ def handler(book):
                 self.send(html.escape(str(err)) if isinstance(err, Conflict) else "Zona incorrecta",404)
 
         def do_POST(self):
+            if self.path == "/api/resource":
+                return resources.handle(book,self)
             token, _, receipt = urlsplit(self.path).path[1:].partition("/")
             try:
                 size = int(self.headers.get("Content-Length","0"))
@@ -413,7 +443,10 @@ def handler(book):
                                   [int(v) for v in data["slot"]],data["request"][0],receipt,data.get("email",[""])[0],data.get("note",[""])[0])
                 self.send(f'<h1>Respuesta guardada</h1><a href="/{html.escape(token)}/{code}">Enlace privado para modificarla</a>')
             except Conflict as err:
-                self.send(str(err),409)
+                text = html.escape(str(err))
+                if token and token != "review" and token.isascii() and all(c.isalnum() or c in "_-" for c in token):
+                    text += '<p><a href="'+html.escape(urlsplit(self.path).path,quote=True)+'">Consultar alternativas</a></p>'
+                self.send(text,409)
             except (KeyError,ValueError,OverflowError):
                 self.send("Datos incorrectos",400)
     return Page

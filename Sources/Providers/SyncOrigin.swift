@@ -109,3 +109,31 @@ public actor SyncOrigin {
     return seq
   }
 }
+
+extension SyncOrigin {
+  public func publishBusy(_ rows: [Item], range: Range<Date>, padding: Int) async throws -> Int {
+    struct Source: Decodable { let revision: Int }
+    let current = try await post("api/resource", key: key, body: Data("{}".utf8))
+    let source = try JSONDecoder().decode(Source.self, from: current)
+    guard (0...1440).contains(padding) else { throw Failure("Margen no válido") }
+    let busy = rows.filter { !$0.task && $0.busy }.compactMap { row -> [Int]? in
+      let start = max(
+        range.lowerBound, row.start.addingTimeInterval(-60 * (Double(row.travel) + Double(padding)))
+      )
+      let end = min(range.upperBound, row.end.addingTimeInterval(60 * Double(padding)))
+      guard start < end else { return nil }
+      return [Int(floor(start.timeIntervalSince1970)), Int(ceil(end.timeIntervalSince1970))]
+    }
+    let payload: [String: Any] = [
+      "revision": source.revision, "ttl": 3600, "busy": busy,
+      "coverage": [
+        Int(range.lowerBound.timeIntervalSince1970), Int(range.upperBound.timeIntervalSince1970),
+      ],
+    ]
+    let response = try await post(
+      "api/resource", key: key, body: JSONSerialization.data(withJSONObject: payload))
+    let receipt = try JSONDecoder().decode(Source.self, from: response)
+    guard receipt.revision == source.revision + 1 else { throw Failure("Revisión inesperada") }
+    return receipt.revision
+  }
+}

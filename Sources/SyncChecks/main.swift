@@ -50,3 +50,17 @@ _ = try await post(source.prepare(row.id))
 try target.accept(await read(second, target.cursor), into: &agendaB)
 guard agendaB.items.isEmpty, target.cursor == 3 else { throw Failure("Eliminación incorrecta") }
 print("Dos clientes Swift y servidor HTTP · alta idempotente, actualización y borrado OK")
+
+guard let address = env["OWNCAL_BOOK_URL"].flatMap(URL.init(string:)),
+  let resourceKey = env["OWNCAL_ROOM"]
+else { throw Failure("Falta servidor de reservas") }
+let booking = try SyncOrigin(url: address, key: resourceKey)
+let start = Date(timeIntervalSince1970: 1_900_000_020)
+var occupied = Item("Privado", at: start)
+occupied.travel = 10
+var free = Item("Libre", at: start.addingTimeInterval(7200))
+free.busy = false
+let revision = try await booking.publishBusy(
+  [occupied, free], range: start.addingTimeInterval(-3600)..<start.addingTimeInterval(86400),
+  padding: 5)
+guard revision == 1 else { throw Failure("Error de publicación") }

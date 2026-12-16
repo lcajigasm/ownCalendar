@@ -1,4 +1,5 @@
 import Domain
+import Providers
 import SwiftUI
 
 struct FindTime: View {
@@ -20,6 +21,10 @@ struct FindTime: View {
   @LocalState var description = ""
   @LocalState var settings = false
   @LocalState var privatePage = false
+  @LocalState private var endpoint = ""
+  @LocalState private var secret = ""
+  @LocalState private var status = ""
+  @LocalState private var publishing = false
   @LocalState var capacity = 1
   @LocalState var kind = "booking"
   var body: some View {
@@ -65,6 +70,31 @@ struct FindTime: View {
                         if enabled { ignored.remove(group) } else { ignored.insert(group) }
                       }))
                 }
+              }
+              DisclosureGroup("Publicar ocupación en un recurso") {
+                Text(
+                  "Reemplaza la disponibilidad de esta fuente durante una hora. Solo se envían intervalos y márgenes de los siete días seleccionados. Las demás fechas quedarán bloqueadas."
+                )
+                TextField("Servidor de reservas", text: $endpoint)
+                SecureField("Clave del calendario o sala", text: $secret)
+                Button("Publicar intervalos ocupados") {
+                  publishing = true
+                  Task {
+                    defer { publishing = false }
+                    do {
+                      guard let url = URL(string: endpoint) else {
+                        throw Failure("Dirección no válida")
+                      }
+                      let client = try SyncOrigin(url: url, key: secret)
+                      let revision = try await client.publishBusy(
+                        candidates.filter { !ignored.contains($0.group) }, range: from..<to,
+                        padding: buffer)
+                      secret = ""
+                      status = "Revisión " + String(revision) + " · " + Date().formatted()
+                    } catch { status = error.localizedDescription }
+                  }
+                }.disabled(publishing || endpoint.isEmpty || secret.isEmpty)
+                Text(status)
               }
               TextField("Pregunta", text: $question)
               Toggle("Aprobar manualmente", isOn: $manual)

@@ -2,8 +2,25 @@
 from email.message import EmailMessage
 from pathlib import Path
 import argparse
+import os
+import tempfile
 import time
 from booking import Book
+
+
+def write_draft(path, data):
+    with tempfile.NamedTemporaryFile(dir=path.parent,delete=False) as staging:
+        try:
+            staging.write(data)
+            staging.flush()
+            os.fsync(staging.fileno())
+            try:
+                os.link(staging.name,path)
+            except FileExistsError:
+                if path.is_symlink() or not path.is_file() or path.read_bytes()!=data:
+                    raise
+        finally:
+            os.unlink(staging.name)
 
 
 def export(book,admin,folder):
@@ -31,8 +48,7 @@ def export(book,admin,folder):
                 msg["Reply-To"]=config["replyTo"]
             msg.set_content(row["body"])
             path=folder/(row["id"]+".eml")
-            with path.open("xb") as stream:
-                stream.write(msg.as_bytes())
+            write_draft(path,msg.as_bytes())
             con.execute("DELETE FROM mail WHERE id=?",(row["id"],))
             total+=1
     return total
