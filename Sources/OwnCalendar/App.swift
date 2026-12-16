@@ -6,6 +6,7 @@ import SwiftUI
 let smoke = CommandLine.arguments.contains("--smoke-test")
 let denseWeek = smoke && CommandLine.arguments.contains("--dense-week")
 @MainActor enum WindowCheck {
+  static weak var mini: NSWindow?
   static var running = false
   static var firstWindow = false
   static var secondWindow = false
@@ -22,6 +23,9 @@ let denseWeek = smoke && CommandLine.arguments.contains("--dense-week")
       Workspace().environmentObject(state).frame(minWidth: 900, minHeight: 600).task {
         NSApp.servicesProvider = SelectionService.shared
         guard smoke else {
+          if UserDefaults.standard.bool(forKey: WindowMode.key), !WindowMode.apply(true) {
+            UserDefaults.standard.set(false, forKey: WindowMode.key)
+          }
           let action = openWindow
           state.miniAction = {
             action(id: "mini")
@@ -103,6 +107,12 @@ let denseWeek = smoke && CommandLine.arguments.contains("--dense-week")
           exit(8)
         }
         print("Dos ventanas independientes, inspector y barra configurable OK")
+        if CommandLine.arguments.contains("--audit-windows") {
+          do { try await auditWindowModes(windows[0], open: openWindow) } catch {
+            print(error)
+            exit(26)
+          }
+        }
         guard NSApp.windows.contains(where: { $0.isVisible && $0.contentView != nil }),
           state.agenda.items == [sample]
         else { exit(3) }
@@ -155,7 +165,9 @@ let denseWeek = smoke && CommandLine.arguments.contains("--dense-week")
       }
     }
     Settings { MenuSettings() }
-    Window("Miniagenda", id: "mini") { Mini().environmentObject(state) }.windowResizability(
+    Window("Miniagenda", id: "mini") {
+      Mini().environmentObject(state).background(MiniWindowMode())
+    }.windowResizability(
       .contentSize)
     MenuBarExtra("ownCalendar", systemImage: "calendar") {
       Mini().environmentObject(state)
@@ -200,6 +212,7 @@ struct Mini: View {
           }
         }
         Divider()
+        DockToggle()
         HStack {
           Button("Abrir agenda") {
             open(id: "main")

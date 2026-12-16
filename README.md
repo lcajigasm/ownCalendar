@@ -48,6 +48,12 @@ These builds use an ad hoc signature and have no Developer ID signature or Apple
 
 ![Month view with color-coded calendars and a December sample agenda](docs/images/month.png)
 
+### Menu bar calendar
+
+Choose **Separar** to keep a floating agenda visible across Spaces. You can hide the Dock icon with **Ocultar icono del Dock** and bring it back from the same menu. Close the floating window before sharing your screen if it shows personal events.
+
+![Detached menu bar calendar showing quick entry, upcoming events and the Dock option](docs/images/mini.png)
+
 ### Video meetings
 
 Open a saved, nonrecurring local event and select **Videollamadas**. The [meeting guide](https://lcajigasm.github.io/ownCalendar/en/meetings.html#part-3) covers Zoom, Teams, Webex and Google Meet. This preview requires manually supplied OAuth tokens. Tests use simulated provider responses. Cancel a remote meeting before deleting its local event.
@@ -102,6 +108,8 @@ python3.12 -m venv .build/dav-env
 .build/dav-env/bin/python -m pip install -r scripts/dav-requirements.txt
 .build/dav-env/bin/python scripts/verify_dav.py
 ```
+
+On an interactive Mac, run `.build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test --audit-windows` to move test windows between connected displays, restore their geometry, switch in and out of full screen with the mini calendar open and test the app’s Dock icon.
 
 The [monthly review](https://github.com/lcajigasm/ownCalendar/actions/workflows/review.yml) checks the public manuals and six public calendars. To repeat the live feed check after building, run `"$(swift build --show-bin-path)/SyncChecks" --public-feeds`. It uses the app’s download and import code with the built-in catalog and no personal accounts.
 

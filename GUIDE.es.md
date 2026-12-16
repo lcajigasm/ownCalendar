@@ -270,6 +270,10 @@ En la barra lateral despliega una cuenta y activa o desactiva un calendario. El 
 
 Selecciona una cita para abrir los detalles flotantes. Pulsa Acoplar para mantener el inspector a la derecha y seguir seleccionando elementos. Desacoplar vuelve a la presentación flotante.
 
+![Miniagenda](docs/images/mini.png)
+
+Abre el calendario de la barra de menús y pulsa Separar para mantener la miniagenda visible al cambiar de espacio. Ciérrala antes de compartir pantalla si muestra información privada. Activa Ocultar icono del Dock desde la miniagenda o los ajustes. Para recuperar el icono, desactiva la misma opción en la barra de menús. Abrir agenda vuelve a la ventana principal. Salir cierra la aplicación.
+
 ## Sincronización directa con un servidor propio
 
 ![Conexión al servidor propio](docs/images/sync.png)

@@ -3,6 +3,7 @@ GROUPS = {'basics':['start','calendar','migration','sources','meetings'],
           'services':['sync','booking','automation','extensions'],
           'reference':['shortcuts','privacy','development','performance','coverage','plan']}
 TEXT = """
+shot_mini|Miniagenda separada y control del Dock|Detached mini calendar and Dock control|Mini-agenda détaché et réglage du Dock|Freischwebender Minikalender und Dock-Einstellung|Miniagenda separata e controllo del Dock
 shot_caldav|Descubrir calendarios CalDAV|Discover CalDAV calendars|Découvrir les calendriers CalDAV|CalDAV-Kalender suchen|Trova calendari CalDAV
 shot_video|Videollamadas|Video meetings|Visioconférences|Videokonferenzen|Videoconferenze
 shot_chronological|Semana en orden cronológico|Week in chronological order|Semaine par ordre chronologique|Woche in chronologischer Reihenfolge|Settimana in ordine cronologico

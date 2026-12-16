@@ -23,7 +23,12 @@ mkdir "$tmp/stage" "$tmp/mount"
 ditto "$app" "$tmp/stage/OwnCalendar.app"
 ln -s /Applications "$tmp/stage/Applications"
 hdiutil create -volname ownCalendar -srcfolder "$tmp/stage" -format UDZO "$tmp/$name.dmg"
-hdiutil verify "$tmp/$name.dmg"
+# macOS sometimes still holds the new image briefly after create returns.
+for delay in 1 2 4 0; do
+  if hdiutil verify "$tmp/$name.dmg"; then break; fi
+  if [[ "$delay" == 0 ]]; then exit 1; fi
+  sleep "$delay"
+done
 hdiutil attach -readonly -nobrowse -mountpoint "$tmp/mount" "$tmp/$name.dmg"
 mounted=true
 test "$(readlink "$tmp/mount/Applications")" = /Applications

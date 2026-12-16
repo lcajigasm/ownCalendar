@@ -59,6 +59,7 @@ struct Workspace: View {
   #if DEBUG && SWIFT_PACKAGE
     @LocalState private var videoDemo = false
     @LocalState private var davDemo = false
+    @Environment(\.openWindow) private var openDemoWindow
     @LocalState private var sharingDemo = false
   #endif
   @LocalState private var profilePanel = false
@@ -70,8 +71,9 @@ struct Workspace: View {
   @LocalState private var invitations = false
   @LocalState private var joint = false
   @LocalState private var date = Date()
-  @LocalState var period = Period.month
-  @LocalState var continuous = false
+  @SceneStorage("ownCalendar.date") private var savedDate: Double?
+  @SceneStorage("ownCalendar.period") var period = Period.month
+  @SceneStorage("ownCalendar.continuous") var continuous = false
   @AccessibilityFocusState private var headingFocused: Bool
   @LocalState private var query = ""
   @LocalState private var input = ""
@@ -93,7 +95,7 @@ struct Workspace: View {
   @LocalState private var appearance = false
   @SceneStorage("ownCalendar.toolbar") private var toolbarID = UUID().uuidString
   @LocalState private var columns = NavigationSplitViewVisibility.all
-  @LocalState private var pinned = false
+  @SceneStorage("ownCalendar.pinned") private var pinned = false
   @LocalState private var showingDate = false
   var sidebarCalendars: [SidebarCalendar] {
     SidebarCalendar.build(
@@ -213,7 +215,12 @@ struct Workspace: View {
         applyLocation(locator.location)
       }
     }
-    .onAppear { dock() }.onChange(of: settings.dock) { _, _ in dock() }.onReceive(
+    .onAppear {
+      dock()
+      if !smoke, let savedDate { date = Date(timeIntervalSinceReferenceDate: savedDate) }
+    }.onChange(of: date) { _, value in
+      if !smoke { savedDate = value.timeIntervalSinceReferenceDate }
+    }.onChange(of: settings.dock) { _, _ in dock() }.onReceive(
       NotificationCenter.default.publisher(for: .NSCalendarDayChanged)
     ) { _ in dock() }
   }
@@ -1105,7 +1112,9 @@ struct Workspace: View {
         state.agenda = sample
         func save(_ name: String, sheet: Bool = false) async throws {
           try await Task.sleep(for: .milliseconds(850))
-          guard let view = (sheet ? window.attachedSheet : window)?.contentView,
+          guard
+            let view = (name == "mini" ? WindowCheck.mini : sheet ? window.attachedSheet : window)?
+              .contentView,
             let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds)
           else {
             print(name)
@@ -1149,6 +1158,9 @@ struct Workspace: View {
           try await save(name, sheet: true)
           flag.wrappedValue = false
         }
+        try await Task.sleep(for: .milliseconds(600))
+        openDemoWindow(id: "mini")
+        try await save("mini")
         exit(0)
       } catch {
         print(error)

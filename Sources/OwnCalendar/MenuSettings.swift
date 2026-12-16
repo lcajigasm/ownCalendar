@@ -43,6 +43,7 @@ struct MenuSettings: View {
   @LocalState var login = SMAppService.mainApp.status == .enabled
   var body: some View {
     Form {
+      DockToggle()
       Picker("Abrir miniagenda", selection: $shortcut) {
         Text("Sin atajo global").tag(-1)
         Text("⌥⌘C").tag(kVK_ANSI_C)
