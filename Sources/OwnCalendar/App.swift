@@ -36,6 +36,15 @@ let denseWeek = smoke && CommandLine.arguments.contains("--dense-week")
         }
         guard !WindowCheck.running else { return }
         WindowCheck.running = true
+        if CommandLine.arguments.contains("--audit-widget-group") {
+          do {
+            try publishWidgetProbe()
+            exit(0)
+          } catch {
+            print(error)
+            exit(35)
+          }
+        }
         if RelaunchAudit.enabled {
           await RelaunchAudit.run(open: openWindow)
           return

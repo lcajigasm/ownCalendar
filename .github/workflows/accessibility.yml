@@ -23,7 +23,22 @@ jobs:
         if: always() && runner.environment == 'github-hosted' && !cancelled()
         run: |
           open /System/Library/CoreServices/VoiceOver.app
-          sleep 15
+          sleep 8
+          # Apple's welcome window requires Return on the first launch.
+          swift -e '
+            import AppKit
+            import ApplicationServices
+            if NSWorkspace.shared.frontmostApplication?.localizedName == "VoiceOver Quickstart" {
+              guard AXIsProcessTrusted() else {
+                print("VoiceOver Quickstart requires an interactive Return key on this runner.")
+                exit(33)
+              }
+              guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier else { exit(33) }
+              for down in [true, false] {
+                CGEvent(keyboardEventSource: nil, virtualKey: 36, keyDown: down)?.postToPid(pid)
+              }
+            }'
+          sleep 7
           swift -e 'import AppKit; print("VoiceOver active", NSWorkspace.shared.isVoiceOverEnabled, "frontmost", NSWorkspace.shared.frontmostApplication?.localizedName ?? "none")'
           .build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test --dense-week --audit-accessibility --require-voiceover --english-week
       - if: always()

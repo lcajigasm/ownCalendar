@@ -36,3 +36,42 @@ extension AgendaState {
     } catch { self.error = error.localizedDescription }
   }
 }
+
+// A disposable subdirectory avoids reading or replacing the user's live snapshot.
+func publishWidgetProbe() throws {
+  let files = FileManager.default
+  guard
+    let group = files.containerURL(
+      forSecurityApplicationGroupIdentifier: "group.dev.owncalendar.mac")
+  else { throw Failure("App Group no disponible en la aplicación") }
+  let nonce = UUID().uuidString
+  let folder = group.appending(path: "probe-" + nonce)
+  try files.createDirectory(at: folder, withIntermediateDirectories: false)
+  do {
+    var sample = Agenda()
+    try sample.saveSet(CalendarSet(name: nonce, groups: ["Demo"], view: "Semana"))
+    let now = Date()
+    var meeting = Item("Meeting", at: now.addingTimeInterval(3600))
+    meeting.group = "Demo"
+    meeting.conference = "https://example.invalid/SECRET"
+    sample.save(meeting)
+    var task = Item("Task", at: now.addingTimeInterval(7200))
+    task.group = "Demo"
+    task.task = true
+    sample.save(task)
+    var privateRow = Item("SECRET", at: now.addingTimeInterval(10800))
+    privateRow.group = "SECRET"
+    privateRow.confidential = true
+    sample.save(privateRow)
+    guard try WidgetSnapshot.publish(sample, in: folder, now: now)
+    else { throw Failure("No se publicó la prueba de widgets") }
+    let data = try Data(contentsOf: folder.appending(path: "summary.json"))
+    guard data.range(of: Data("SECRET".utf8)) == nil,
+      data.range(of: Data(privateRow.id.uuidString.utf8)) == nil
+    else { throw Failure("Instantánea de prueba no anonimizada") }
+    print("WIDGET_PROBE", nonce)
+  } catch {
+    try? files.removeItem(at: folder)
+    throw error
+  }
+}

@@ -93,6 +93,9 @@ if [[ -n "${MACOS_SIGN_IDENTITY:-}" ]]; then
   spctl --assess --type execute -vv "$tmp/OwnCalendar.app"
 fi
 "$tmp/OwnCalendar.app/Contents/MacOS/OwnCalendar" --smoke-test
+if [[ -n "${MACOS_SIGN_IDENTITY:-}" ]]; then
+  python3 scripts/verify_widget_group.py "$tmp/OwnCalendar.app" --team "$team"
+fi
 (cd "$tmp" && shasum -a 256 "$name.dmg" > "$name.dmg.sha256" && shasum -a 256 -c "$name.dmg.sha256")
 mv "$tmp/$name.dmg" "$tmp/$name.dmg.sha256" .build/dist/
 echo ".build/dist/$name.dmg"

@@ -38,7 +38,7 @@ jobs:
           rm "$RUNNER_TEMP/cert.p12"
           security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain" >/dev/null
           security list-keychains -d user -s "$keychain" login.keychain-db
-          security find-identity -v -p codesigning "$keychain" | grep -q "Developer ID Application"
+          security find-identity -v -p codesigning "$keychain" | grep "Developer ID Application" > /dev/null
           printf '%s\n' "$APPLE_API_KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"
           {
             echo "MACOS_SIGN_IDENTITY=Developer ID Application"
@@ -66,6 +66,8 @@ jobs:
             echo
             echo 'The app and both embedded extensions are signed with Developer ID, carry their provisioning profiles and the shared App Group, and passed sandbox, Hardened Runtime and Release entitlement checks. Apple notarized the app and the image, and both have the ticket stapled. Gatekeeper accepted a copy taken from the image, which then launched successfully.'
             echo
+            echo 'The signed host wrote a synthetic snapshot to a unique App Group subdirectory. A separate sandboxed reader using the widget provider and its profile verified the private event, filters and links. WidgetKit gallery interaction still requires a desktop check.'
+            echo
             echo 'Compare the downloaded image with this SHA-256 digest.'
             echo
             echo '```text'
@@ -90,7 +92,7 @@ jobs:
           set -euo pipefail
           dmg="ownCalendar-${TAG#v}-universal.dmg"
           if [[ ! -f "$dmg" ]]; then
-            echo "::error::$TAG does not match the app version: found $(ls *.dmg)"
+            echo "::error::$TAG does not match the app version: found $(ls ./*.dmg)"
             exit 1
           fi
           sha256sum -c "$dmg.sha256"

@@ -187,7 +187,7 @@ struct CalendarWidget: Widget {
     .configurationDisplayName(name).supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
   }
 }
-#if !SWIFT_PACKAGE
+#if !SWIFT_PACKAGE && !WIDGET_GROUP_CHECK
   @main struct CalendarWidgets: WidgetBundle {
     var body: some Widget {
       CalendarWidget(name: "Fecha", key: "date")
