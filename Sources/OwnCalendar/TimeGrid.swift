@@ -30,13 +30,13 @@ struct TimeGrid: View {
           height = max(36, height - 12)
         } label: {
           Image(systemName: "minus.magnifyingglass")
-        }.accessibilityLabel("Alejar")
+        }.accessibilityLabel("Alejar").keyboardShortcut("-", modifiers: .command)
         Button {
           hoursVisible = 0
           height = min(144, height + 12)
         } label: {
           Image(systemName: "plus.magnifyingglass")
-        }.accessibilityLabel("Acercar")
+        }.accessibilityLabel("Acercar").keyboardShortcut("+", modifiers: .command)
         Toggle("Otra zona", isOn: $secondScale)
         if secondScale {
           Picker("", selection: $otherZone) {
@@ -102,6 +102,12 @@ struct TimeGrid: View {
           .onChange(of: hoursVisible) { _, n in
             if n > 0 { height = max(12, viewport.size.height / Double(n)) }
           }
+          .simultaneousGesture(
+            MagnifyGesture().onEnded { value in
+              hoursVisible = 0
+              height = min(144, max(36, height * value.magnification))
+            }
+          )
           .onAppear { proxy.scrollTo(max(0, workStarts - 1), anchor: .top) }
         }
       }

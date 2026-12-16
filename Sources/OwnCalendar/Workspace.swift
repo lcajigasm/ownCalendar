@@ -63,6 +63,8 @@ struct Workspace: View {
   @LocalState private var joint = false
   @LocalState private var date = Date()
   @LocalState var period = Period.month
+  @LocalState var continuous = false
+  @AccessibilityFocusState private var headingFocused: Bool
   @LocalState private var query = ""
   @LocalState private var input = ""
   @StateObject private var locator = SetLocator()
@@ -94,10 +96,7 @@ struct Workspace: View {
   var groups: [String] { sidebarCalendars.map(\.id).sorted() }
   var body: some View {
     let range = interval(date)
-    let allRows = state.indexed(range, query: query).filter {
-      !muted.contains(SidebarCalendar.key($0)) && (reveal || !$0.hidden) && (!showTasks || $0.task)
-        && (query.hasPrefix("fts:") || $0.search(query))
-    }
+    let allRows = filtered(range)
     let rows = settings.visible(allRows)
     NavigationSplitView(columnVisibility: $columns) {
       sidebar.environment(\.colorScheme, settings.theme == "Mixto" ? .dark : scheme)
@@ -109,7 +108,7 @@ struct Workspace: View {
             step(-1)
           } label: {
             Image(systemName: "chevron.left")
-          }.keyboardShortcut(.leftArrow, modifiers: .command)
+          }.accessibilityLabel("Periodo anterior").keyboardShortcut(.leftArrow, modifiers: .command)
           if let previous = backDate {
             Button("Volver") {
               date = previous
@@ -122,14 +121,19 @@ struct Workspace: View {
             step(1)
           } label: {
             Image(systemName: "chevron.right")
-          }.keyboardShortcut(.rightArrow, modifiers: .command)
+          }.accessibilityLabel("Periodo siguiente").keyboardShortcut(
+            .rightArrow, modifiers: .command)
           Spacer()
           Picker("", selection: $period) {
             ForEach(Period.allCases, id: \.self) { Text($0.rawValue) }
-          }.pickerStyle(.segmented).fixedSize()
+          }.pickerStyle(.segmented).fixedSize().accessibilityLabel("Vista de calendario")
         }
         HStack {
           Text(date, format: .dateTime.month(.wide).year()).font(.largeTitle.bold())
+            .accessibilityLabel(
+              period.rawValue + " · " + date.formatted(date: .long, time: .omitted)
+            )
+            .accessibilityAddTraits(.isHeader).accessibilityFocused($headingFocused)
           Spacer()
           TextField("Buscar en este periodo", text: $query).frame(maxWidth: 230).textFieldStyle(
             .roundedBorder
@@ -298,12 +302,20 @@ struct Workspace: View {
                 }.tint(offset == 0 ? Color.accentColor : .secondary)
               }
             }
-            AgendaTable(rows: rows) { row in
-              backPeriod = period
-              backDate = date
-              date = row.start
-              period = .day
-              selection = row
+            Toggle("Desplazamiento continuo", isOn: $continuous).keyboardShortcut(
+              "l", modifiers: [.option, .command])
+            if continuous {
+              ContinuousAgenda(
+                date: $date, calendar: c, entries: { settings.visible(filtered($0)) },
+                select: { selection = $0 })
+            } else {
+              AgendaTable(rows: rows) { row in
+                backPeriod = period
+                backDate = date
+                date = row.start
+                period = .day
+                selection = row
+              }
             }
           } else {
             agendaList(rows)
@@ -320,6 +332,7 @@ struct Workspace: View {
       ExternalNavigation(
         period: $period, date: $date, draft: $draft, query: $query, selected: $selection)
     )
+    .onChange(of: period) { _, _ in headingFocused = true }
     .sheet(isPresented: $invitations) { InvitationsView() }
     .sheet(isPresented: $joint) { CommonTimeView(day: date) }.sheet(isPresented: $appearance) {
       AppearancePanel(value: settings)
@@ -405,6 +418,20 @@ struct Workspace: View {
         columns = .detailOnly
         pinned = true
         selection = state.agenda.items.first
+        let selectedKey = selection?.key
+        period = .week
+        try? await Task.sleep(for: .milliseconds(200))
+        period = .list
+        continuous = true
+        try? await Task.sleep(for: .milliseconds(250))
+        let expected = c.date(byAdding: .day, value: 7, to: date)!
+        date = expected
+        try? await Task.sleep(for: .milliseconds(300))
+        guard selection?.key == selectedKey,
+          c.isDate(date, equalTo: expected, toGranularity: .weekOfYear)
+        else { exit(11) }
+        print("Agenda continua y selección entre vistas OK")
+        continuous = false
         query = "Control"
         try? await Task.sleep(for: .milliseconds(500))
         WindowCheck.editor = true
@@ -795,8 +822,15 @@ struct Workspace: View {
     copy.excluded = []
     draft = Draft(row: copy)
   }
+  private func filtered(_ range: Range<Date>) -> [Item] {
+    state.indexed(range, query: query).filter {
+      !muted.contains(SidebarCalendar.key($0)) && (reveal || !$0.hidden) && (!showTasks || $0.task)
+        && (query.hasPrefix("fts:") || $0.search(query))
+    }
+  }
   func step(_ n: Int) {
-    if period == .week || (period == .month && settings.weeks > 0)
+    if (period == .list && continuous) || period == .week
+      || (period == .month && settings.weeks > 0)
       || (period == .quarter && settings.quarterWeeks > 0)
     {
       let range = interval(date)

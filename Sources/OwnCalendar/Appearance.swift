@@ -61,6 +61,7 @@ extension Workspace {
     let weekStart = c.dateInterval(of: .weekOfYear, for: day)?.start ?? day
     let start = settings.mobile ? c.startOfDay(for: day) : weekStart
     switch period {
+    case .list where continuous: return weekStart..<c.date(byAdding: .day, value: 7, to: weekStart)!
     case .week: return start..<c.date(byAdding: .day, value: settings.days, to: start)!
     case .month, .quarter:
       let weeks = period == .month ? settings.weeks : settings.quarterWeeks

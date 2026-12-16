@@ -10,7 +10,7 @@ Fuentes del inventario de Mac consultadas para el plan inicial: [BusyCal](https:
 | B05 | Semana | 03 | Parcial · Horas, carril de día completo y solapamientos |
 | B06 | Mes | 03 | Parcial · Arrastrar una cita local |
 | B07 | Año | 07 | Parcial · Seleccionar día según densidad |
-| B08 | Lista | 07 | Parcial · Agenda de un mes |
+| B08 | Lista | 07 | Parcial · Tabla mensual y agenda continua por semanas |
 | B09 | Panel de calendarios | 03 | Parcial · Ocultar y aislar por nombre |
 | B10 | Tipos de cita | 03 | Parcial · Evento o tarea |
 | B11 | Tareas | 05 | Parcial · Panel de pendientes y vencidas |

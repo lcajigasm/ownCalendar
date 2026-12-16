@@ -246,3 +246,7 @@ Las herramientas de lectura son `agenda_search`, `agenda_read` y `agenda_opening
 En el editor fija los minutos de desplazamiento o abre **Mapa, viaje y tiempo…** para calcular la duración en coche, andando o en transporte público según disponibilidad. La vista Agenda muestra el trayecto antes de la cita. Activa **Avisar cuándo salir** y ajusta el margen. Para recibir notificaciones del sistema activa también los avisos de la aplicación.
 
 Al habilitar la actualización en Mapas y guardar el lugar, la aplicación consulta la ruta desde la ubicación actual cada cinco minutos para las seis próximas citas autorizadas dentro de tres horas, mientras esté abierta. Apple recibe origen, destino y hora. La estimación depende de la cobertura y de los datos de tráfico de Mapas. Si falla la consulta se usa la duración guardada. Un cambio de coordenadas invalida el seguimiento anterior. Puedes desactivarlo en el editor. El permiso de actualización y el margen son locales y la estimación se mantiene en memoria.
+
+## Agenda continua y navegación
+
+En Agenda pulsa ⌥⌘L para alternar la tabla y la vista continua. Desliza verticalmente o usa ⌥⌘↑ y ⌥⌘↓ para recorrer semanas. La fecha superior, las estadísticas y la exportación del periodo siguen la semana de referencia. ⌘← y ⌘→ retroceden o avanzan un periodo, ⌘T vuelve a hoy y ⌘J abre la fecha y hora. En Día y Semana usa el gesto de ampliar o reducir del trackpad o los controles de zoom con ⌘+ y ⌘−.
