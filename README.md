@@ -250,3 +250,11 @@ Al habilitar la actualización en Mapas y guardar el lugar, la aplicación consu
 ## Agenda continua y navegación
 
 En Agenda pulsa ⌥⌘L para alternar la tabla y la vista continua. Desliza verticalmente o usa ⌥⌘↑ y ⌥⌘↓ para recorrer semanas. La fecha superior, las estadísticas y la exportación del periodo siguen la semana de referencia. ⌘← y ⌘→ retroceden o avanzan un periodo, ⌘T vuelve a hoy y ⌘J abre la fecha y hora. En Día y Semana usa el gesto de ampliar o reducir del trackpad o los controles de zoom con ⌘+ y ⌘−.
+
+## Calendarios de interés
+
+En Suscripciones elige **Calendarios de interés**, revisa el proveedor y pulsa **Suscribirme**. El catálogo incluye [España](https://calendars.icloud.com/holidays/es_es.ics), tres regiones de [GOV.UK](https://www.gov.uk/bank-holidays), [Fórmula 1](https://whenstherace.com/f1.ics) y [lunas llenas](https://github.com/PanderMusubi/lunar-phase-calendar/). Cada proveedor decide las fechas y el idioma. Comprueba en la lista el intervalo descargado y si aún hay fechas futuras. Puedes añadir otro enlace ICS de confianza. Las alarmas de las suscripciones se omiten.
+
+En Personas y grupos, pulsa **Leer Contactos**, busca un nombre y añade un cumpleaños o aniversario. Al incluir la edad se crea solo la próxima celebración. Sin edad se repite anualmente. El aviso opcional se programa para la tarde anterior. En Apariencia, **Combinar coincidencias visuales** da prioridad a la copia local si coinciden título, inicio, fin, tipo y lugar. Desactiva la opción para volver a ver ambas fuentes.
+
+Para comprobar una descarga del catálogo, guarda cada ICS con su nombre de archivo original en una carpeta y ejecuta `.build/debug/Checks --catalog ruta-a-la-carpeta` después de compilar. La prueba compara el recuento de eventos de cada archivo con las citas importadas y valida que todas queden en modo de lectura sin alarmas externas.

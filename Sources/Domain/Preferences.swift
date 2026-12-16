@@ -12,11 +12,20 @@ public struct Preferences: Codable, Equatable {
   }
   public init() {}
   public func visible(_ items: [Item]) -> [Item] {
-    var seen = Set<String>()
-    return items.filter { item in
-      guard declined || item.status?.lowercased() != "rechazado" else { return false }
-      return !combine || seen.insert(Self.matchKey(item)).inserted
+    let allowed = items.filter { declined || $0.status?.lowercased() != "rechazado" }
+    guard combine else { return allowed }
+    var positions: [String: Int] = [:]
+    var visible: [Item] = []
+    for item in allowed {
+      let key = Self.matchKey(item)
+      if let index = positions[key] {
+        if visible[index].remote != nil && item.remote == nil { visible[index] = item }
+      } else {
+        positions[key] = visible.count
+        visible.append(item)
+      }
     }
+    return visible
   }
   public static func matchKey(_ item: Item) -> String {
     [

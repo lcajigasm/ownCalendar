@@ -7,6 +7,14 @@ struct Feed: Codable, Identifiable {
   var id = UUID()
   var name: String
   var minutes: Int
+  var catalogID: String?
+  var coverage: String? {
+    guard catalogID != nil, let first = items.map(\.start).min(), let last = items.map(\.end).max()
+    else { return nil }
+    return (last < Date() ? "Sin fechas futuras · " : "")
+      + first.formatted(date: .abbreviated, time: .omitted) + " – "
+      + last.formatted(date: .abbreviated, time: .omitted)
+  }
   var etag: String?
   var modified: String?
   var last: Date?
@@ -95,7 +103,16 @@ private final class NoRedirect: NSObject, URLSessionTaskDelegate {
       else { throw Failure("Usa una URL https o webcal sin credenciales") }
       parts.scheme = "https"
       guard let url = parts.url else { throw Failure("URL inválida") }
-      let feed = Feed(name: name, minutes: minutes)
+      var feed = Feed(name: name, minutes: minutes)
+      if InterestCalendar.catalog.contains(where: { $0.address == url.absoluteString }) {
+        guard user.isEmpty, password.isEmpty else {
+          throw Failure("Los calendarios públicos no requieren credenciales")
+        }
+        guard !entries.contains(where: { $0.catalogID == url.absoluteString }) else {
+          throw Failure("Ya existe esta suscripción")
+        }
+        feed.catalogID = url.absoluteString
+      }
       try Secret(url: url, user: user, password: password).store(feed.id)
       do { try save(entries + [feed]) } catch {
         try? Secret.remove(feed.id)
@@ -189,6 +206,24 @@ struct FeedPanel: View {
       Text(
         "URL y credenciales en Llavero. Las alarmas externas se omiten. Quitar una suscripción solo elimina la copia local."
       ).foregroundStyle(.secondary)
+      HStack {
+        Menu("Calendarios de interés") {
+          ForEach(InterestCalendar.catalog) { option in
+            Button(option.category + " · " + option.name) {
+              name = option.name
+              address = option.address
+              user = ""
+              password = ""
+              minutes = 1440
+            }.disabled(feeds.entries.contains { $0.catalogID == option.id })
+          }
+        }.frame(width: 210)
+        if let option = InterestCalendar.catalog.first(where: { $0.address == address }) {
+          Text(URL(string: option.address)?.host ?? "").font(.caption)
+        }
+      }
+      Text("En Apariencia puedes combinar coincidencias visuales sin borrar los originales.").font(
+        .caption)
       TextField("Nombre", text: $name)
       SecureField("https:// o webcal://", text: $address)
       HStack {
@@ -208,6 +243,7 @@ struct FeedPanel: View {
         HStack {
           VStack(alignment: .leading) {
             Text(feed.name)
+            if let coverage = feed.coverage { Text(coverage).font(.caption) }
             Text(feed.issue ?? feed.last?.formatted() ?? "Consultando…").font(.caption)
           }
           Spacer()
@@ -222,6 +258,6 @@ struct FeedPanel: View {
         }
       }
       Button("Cerrar") { dismiss() }.keyboardShortcut(.cancelAction)
-    }.padding(24).frame(width: 700, height: 530)
+    }.padding(24).frame(width: 700, height: 620)
   }
 }

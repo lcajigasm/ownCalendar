@@ -32,3 +32,31 @@ public enum Subscription {
     }
   }
 }
+
+public struct InterestCalendar: Identifiable {
+  public let category: String
+  public let name: String
+  public let address: String
+  public var id: String { address }
+  public static let catalog = [
+    InterestCalendar(
+      category: "Festivos", name: "España",
+      address: "https://calendars.icloud.com/holidays/es_es.ics"),
+    InterestCalendar(
+      category: "Festivos", name: "Inglaterra y Gales",
+      address: "https://www.gov.uk/bank-holidays/england-and-wales.ics"),
+    InterestCalendar(
+      category: "Festivos", name: "Escocia",
+      address: "https://www.gov.uk/bank-holidays/scotland.ics"),
+    InterestCalendar(
+      category: "Festivos", name: "Irlanda del Norte",
+      address: "https://www.gov.uk/bank-holidays/northern-ireland.ics"),
+    InterestCalendar(
+      category: "Deportes", name: "Fórmula 1", address: "https://whenstherace.com/f1.ics"),
+    InterestCalendar(
+      category: "Astronomía", name: "Luna llena",
+      address:
+        "https://raw.githubusercontent.com/PanderMusubi/lunar-phase-calendar/master/GB/en/full-moon.ics"
+    ),
+  ]
+}

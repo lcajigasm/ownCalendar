@@ -22,8 +22,8 @@ Fuentes del inventario de Mac consultadas para el plan inicial: [BusyCal](https:
 | B17 | Series | 02 | Parcial · Mover una aparición |
 | B18 | Etiquetas | 07 | Parcial · Informe agrupado |
 | B19 | Gráficos | 03 | Parcial · Editor → Presentación → Gráfico |
-| B20 | Cumpleaños | 10 | Pendiente |
-| B21 | Festivos | 10 | Pendiente |
+| B20 | Cumpleaños | 10 | Parcial · Personas y grupos → Leer Contactos → añadir fecha con aviso y edad opcionales |
+| B21 | Festivos | 10 | Parcial · Suscripciones → Calendarios de interés → región. Panel con cobertura de fechas |
 | B22 | Suscripciones | 08 | Parcial · Abrir Suscripciones ICS |
 | B23 | Meteorología | 10 | Parcial · Editor → Mapa, viaje y tiempo → Consultar previsión |
 | B24 | Viajes | 10 | Parcial · Mapa → Calcular viaje, actualización opcional, margen y bloque en Agenda. Pendiente comprobar tráfico real |

@@ -7,6 +7,27 @@ import SQLite3
 import Storage
 import Sync
 
+if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--catalog" {
+  let directory = URL(fileURLWithPath: CommandLine.arguments[2])
+  var failed = false
+  for source in InterestCalendar.catalog {
+    do {
+      let url = URL(string: source.address)!
+      let data = try Data(contentsOf: directory.appending(path: url.lastPathComponent))
+      let entries = try Subscription.materialize(data, id: UUID(), name: source.name)
+      let count =
+        String(decoding: data, as: UTF8.self).components(separatedBy: "BEGIN:VEVENT").count - 1
+      guard !entries.isEmpty, entries.count == count,
+        entries.allSatisfy({ $0.alert == -1 && $0.alarms == nil && $0.remote != nil })
+      else { throw Failure("Se esperaban \(count) registros y se leyeron \(entries.count)") }
+      print(source.name, entries.count)
+    } catch {
+      failed = true
+      print(source.name, error.localizedDescription)
+    }
+  }
+  exit(failed ? 1 : 0)
+}
 var passed = 0
 func check(_ value: Bool, _ name: String) throws {
   guard value else { throw Failure(name) }
@@ -456,6 +477,15 @@ copyOfAppointment.id = UUID()
 copyOfAppointment.group = "Otra"
 try check(
   prefs.visible([dentist, copyOfAppointment]).count == 1, "Combinar visualmente entre calendarios")
+var remoteCopy = copyOfAppointment
+remoteCopy.identify(RemoteKey("ICS", "external", "festivos", "1"), original: nil)
+try check(
+  prefs.visible([remoteCopy, dentist]) == [dentist],
+  "Dar prioridad a la copia local al combinar fuentes")
+try check(
+  Set(InterestCalendar.catalog.map(\.id)).count == InterestCalendar.catalog.count
+    && InterestCalendar.catalog.allSatisfy { URL(string: $0.address)?.scheme == "https" },
+  "Catálogo sin duplicados y con HTTPS")
 prefs.combine = false
 try check(prefs.visible([dentist, copyOfAppointment]).count == 2, "Recuperar originales")
 planner.preferences = prefs
