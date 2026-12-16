@@ -59,7 +59,7 @@
 	<key>NSContactsUsageDescription</key>
 	<string>Buscar asistentes y añadir aniversarios que elijas en el Mac.</string>
 	<key>NSLocationUsageDescription</key>
-	<string>Calcular rutas desde tu ubicación al solicitarlo.</string>
+	<string>Calcular rutas o activar conjuntos de calendarios por ubicación cuando lo elijas.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
 	<string>Mostrar tus tareas pendientes con fecha.</string>
 </dict>

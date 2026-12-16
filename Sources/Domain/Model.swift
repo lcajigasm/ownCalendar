@@ -113,6 +113,8 @@ public struct Agenda: Codable, Equatable {
   public var eventGroup: String?
   public var taskGroup: String?
   public var checkpoints: [String: SharedRevision]?
+  public var calendarSets: [CalendarSet]?
+  public var tagRules: [TagRule]?
   public var preferences: Preferences?
   public var policy: AlarmPlan?
   public var mirrors: [Mirror]?

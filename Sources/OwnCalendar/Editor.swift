@@ -239,7 +239,7 @@ struct Editor: View {
         }.keyboardShortcut(.cancelAction)
         Button("Guardar") {
           var next = state.agenda
-          var item = row
+          var item = next.tagged(row)
           if !item.task {
             item.undated = nil
             item.afterCompletion = nil

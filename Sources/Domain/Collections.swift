@@ -43,6 +43,13 @@ extension Agenda: CalendarAdapter {
     colors?[target] = color
     for i in items.indices where items[i].group == name { items[i].group = target }
     for i in templates.indices where templates[i].group == name { templates[i].group = target }
+    calendarSets = calendarSets?.map { value in
+      var set = value
+      if set.groups.remove(name) != nil { set.groups.insert(target) }
+      if set.eventGroup == name { set.eventGroup = target }
+      if set.taskGroup == name { set.taskGroup = target }
+      return set
+    }
     if eventGroup == name { eventGroup = target }
     if taskGroup == name { taskGroup = target }
     mirrors = mirrors?.map { rule in
@@ -62,6 +69,13 @@ extension Agenda: CalendarAdapter {
     }
   }
   public mutating func deleteGroup(_ group: String) {
+    calendarSets = calendarSets?.compactMap { value in
+      var set = value
+      set.groups.remove(group)
+      if set.eventGroup == group { set.eventGroup = nil }
+      if set.taskGroup == group { set.taskGroup = nil }
+      return set.groups.isEmpty ? nil : set
+    }
     items.removeAll { $0.group == group }
     templates.removeAll { $0.group == group }
     colors?[group] = nil

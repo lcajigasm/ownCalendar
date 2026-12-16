@@ -735,4 +735,47 @@ try check(
 try check(
   ContactLinks.busyContacts("a+b/x@example.org")?.absoluteString
     == "busycontacts://show/a%2Bb%2Fx%40example%2Eorg", "Codificar dirección BusyContacts")
+var setsAgenda = Agenda()
+var setMeeting = dentist
+setMeeting.group = "Trabajo"
+setMeeting.conference = "https://example.invalid/privateRoom"
+setsAgenda.save(setMeeting)
+let savedSet = CalendarSet(
+  name: "Oficina", groups: ["Trabajo"], view: "Semana", eventGroup: "Trabajo", shortcut: 1)
+try setsAgenda.saveSet(savedSet)
+let duplicateKey = CalendarSet(name: "Otro", groups: ["Trabajo"], view: "Mes", shortcut: 1)
+try check((try? setsAgenda.saveSet(duplicateKey)) == nil, "Atajos de conjuntos exclusivos")
+let setData = try setsAgenda.widgetData(now: now)
+let setSnapshot = try JSONDecoder().decode(WidgetSnapshot.self, from: setData)
+try check(
+  setSnapshot.items.first?.sets == [savedSet.id] && setSnapshot.items.first?.meeting == true
+    && !String(decoding: setData, as: UTF8.self).contains("privateRoom"),
+  "Selección de conjunto y privacidad de reunión")
+try setsAgenda.rename("Trabajo", to: "Proyectos", color: "Azul")
+try check(
+  setsAgenda.calendarSets?.first?.eventGroup == "Proyectos"
+    && setsAgenda.calendarSets?.first?.groups == ["Proyectos"], "Renombrar calendario en conjuntos")
+try check(
+  try Backup.decode(Backup.encode(setsAgenda)).calendarSets == setsAgenda.calendarSets,
+  "Conservar conjuntos en copias")
+setsAgenda.deleteGroup("Proyectos")
+try check(setsAgenda.calendarSets?.isEmpty == true, "Eliminar conjunto vacío")
+var priorityAgenda = Agenda()
+for level in 1...2 {
+  var preset = CalendarSet(name: "Zona " + String(level), groups: ["Personal"], view: "Día")
+  preset.location = SetLocation(latitude: 40, longitude: 3, radius: 500, priority: level)
+  try priorityAgenda.saveSet(preset)
+}
+try check(
+  priorityAgenda.automaticSet(latitude: 40, longitude: 3, accuracy: 10)?.name == "Zona 2",
+  "Prioridad de lugares superpuestos")
+try check(
+  priorityAgenda.automaticSet(latitude: 40, longitude: 3, accuracy: 800) == nil,
+  "Evitar activación con baja precisión")
+priorityAgenda.tagRules = [try TagRule(query: "lugar:Madrid", tag: "Ciudad")]
+let taggedDentist = priorityAgenda.tagged(dentist)
+try check(
+  taggedDentist.tags.contains("Ciudad") && !dentist.tags.contains("Ciudad")
+    && priorityAgenda.tagged(taggedDentist) == taggedDentist,
+  "Simulación sin cambios y etiquetas idempotentes")
 print(passed, "comprobaciones superadas")

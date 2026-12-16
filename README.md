@@ -195,3 +195,15 @@ El paquete local publica seis bibliotecas independientes y el producto agregado 
 Las ventanas, el estado de la sesión y los puentes con macOS están en Sources/OwnCalendar. Las extensiones de widgets y de compartir tienen destinos Xcode propios. Los servicios Python se ejecutan por separado desde Services.
 
 Ejecuta `scripts/build.sh --clean` y `scripts/xcode.sh --clean` para crear directorios de compilación nuevos. La segunda comprobación lee los identificadores y los permisos de sandbox de los tres productos firmados en cada configuración. La firma local no acredita el acceso al App Group en un equipo aprovisionado.
+
+### Conjuntos y etiquetas
+
+En la barra lateral, configura los calendarios visibles, la vista, el filtro y la opción Solo tareas. Pulsa Guardar vista actual. Puedes definir destinos distintos para nuevas citas y tareas y asignar un atajo de ⌥⌘1 a ⌥⌘9. Los atajos se reservan por conjunto. Una captura que incluye un calendario explícito conserva ese destino.
+
+Para asociar un conjunto con un lugar, activa la ubicación en la ventana, concede permiso y abre Ubicación y etiquetas. Elige radio y prioridad, y pulsa Usar lugar actual. Solo se activa una zona si el margen de precisión cabe dentro del radio. En caso de solapamiento se usa la prioridad más alta y, si coinciden, el identificador de conjunto para resolver el empate. Activar o abandonar un conjunto manualmente suspende los cambios automáticos hasta pulsar Reanudar ubicación. La activación se deshabilita al cerrar la ventana.
+
+En el mismo panel, escribe un filtro y una etiqueta para previsualizar las coincidencias locales. Guardar la regla aplica la etiqueta al guardar desde el editor. Aplicarla también a las coincidencias actuales es opcional. Eliminar una regla conserva las etiquetas ya aplicadas. Se excluyen elementos con identidad remota.
+
+### Elegir un conjunto en un widget
+
+En una instalación con App Group aprovisionado, edita el widget y elige Conjunto guardado. Puedes restringirlo además mediante una lista de calendarios separada por comas. Los conjuntos con filtros de texto completo (fts) quedan en la aplicación. La instantánea comparte identificadores y nombres de conjunto, sin reglas ni coordenadas. Las citas confidenciales quedan fuera de los conjuntos del widget y aparecen como Ocupado en la agenda general. Próxima reunión busca citas con asistentes, conferencia o enlace. El botón de creación abre un borrador de tarea en Tareas y de cita en los demás widgets.

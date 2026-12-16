@@ -29,3 +29,5 @@ El servidor HTTP omite el registro de solicitudes. La cola de entregas registra 
 - [SQLite](https://www.sqlite.org/copyright.html) se utiliza desde el sistema y la biblioteca estándar de Python. Su código principal es de dominio público.
 - El servicio requiere una instalación independiente de [Python](https://docs.python.org/3/license.html). No se redistribuye el intérprete.
 - La previsión procede de [Open-Meteo](https://open-meteo.com/). Antes de publicar revisa los términos aplicables al uso previsto y la atribución de cada fuente.
+
+La activación de conjuntos por ubicación se habilita expresamente en cada ventana. El Mac compara la ubicación y su precisión con las zonas elegidas. Guarda los centros y radios de las zonas en la agenda y en las copias, sin historial de trayectos. Usa Quitar en Ubicación y etiquetas para retirar una asociación. La instantánea de widgets comparte los nombres de los conjuntos disponibles, las horas, los títulos visibles y los identificadores necesarios para abrir elementos. No contiene posiciones, correos, direcciones de videollamadas ni el texto de las reglas. Evita datos sensibles en el nombre de un conjunto.

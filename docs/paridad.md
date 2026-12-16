@@ -35,7 +35,7 @@ Fuentes del inventario de Mac consultadas para el plan inicial: [BusyCal](https:
 | B30 | Ajustes | 07 | Parcial · Ajustes de miniagenda y de vista |
 | B31 | Formato regional | 07 | Parcial · Formato del sistema |
 | B32 | Zonas | 02 | Parcial · Salida y llegada |
-| B33 | Widgets | 12 | Pendiente |
+| B33 | Widgets | 12 | Parcial · Cinco variantes compiladas, pendiente App Group real |
 | B34 | Impresión | 11 | Parcial · Lista e informe |
 | B35 | Buscar | 07 | Parcial · Términos en periodo visible |
 | B36 | Reemplazar | 07 | Parcial · Archivo → Reemplazar en resultados |
@@ -47,7 +47,7 @@ Fuentes del inventario de Mac consultadas para el plan inicial: [BusyCal](https:
 | B42 | Disponibilidad | 09 | Parcial · Huecos locales |
 | B43 | Copias | 11 | Parcial · Restaurar JSON |
 | B44 | Unificación visual | 07 | Parcial · Vista y aspecto → Combinar coincidencias |
-| B45 | Etiquetado automático | 07 | Pendiente |
+| B45 | Etiquetado automático | 07 | Parcial · Simular filtro y aplicar al guardar |
 | B46 | Compartición | 09 | Pendiente |
 | B47 | Intercambio | 11 | Parcial · ICS y CSV |
 | B48 | Restablecimiento | 11 | Pendiente |
@@ -81,7 +81,7 @@ Fuentes del inventario de Mac consultadas para el plan inicial: [BusyCal](https:
 | F17 | Clave de cuenta | 13 | Pendiente |
 | F18 | Atajo global | 06 | Parcial · Ajustes → Abrir miniagenda |
 | F19 | Vistas | 03 | Parcial · Incluye trimestre |
-| F20 | Conjuntos | 07 | Pendiente |
+| F20 | Conjuntos | 07 | Parcial · Guardar vista, destinos y atajo, activar por ubicación |
 | F21 | Alta | 05 | Parcial · Texto y formulario |
 | F22 | Reenvío de mensajes | 14 | Pendiente |
 | F23 | Edición | 03 | Parcial · Solo local |

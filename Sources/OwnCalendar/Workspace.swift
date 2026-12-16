@@ -1,5 +1,6 @@
 import Automation
 import CalendarUI
+import CoreLocation
 import Domain
 import SwiftUI
 
@@ -62,6 +63,13 @@ struct Workspace: View {
   @LocalState var period = Period.month
   @LocalState private var query = ""
   @LocalState private var input = ""
+  @StateObject private var locator = SetLocator()
+  @LocalState private var automatic = false
+  @LocalState private var automationPanel = false
+  @LocalState private var manualOverride = false
+  @LocalState private var savingSet = false
+  @LocalState private var activeSetID: UUID?
+  var activeSet: CalendarSet? { state.agenda.calendarSets?.first { $0.id == activeSetID } }
   @LocalState private var muted: Set<String> = []
   @LocalState private var draft: Draft?
   @LocalState private var showTasks = false
@@ -452,11 +460,88 @@ struct Workspace: View {
       Text(state.error ?? "")
     }
   }
+  func activate(_ value: CalendarSet) {
+    activeSetID = value.id
+    period = Period(rawValue: value.view) ?? .month
+    muted = Set(groups).subtracting(value.groups)
+    query = value.filter
+    showTasks = value.tasksOnly
+    reveal = false
+  }
+  func applyLocation(_ location: CLLocation?) {
+    guard automatic, !manualOverride else { return }
+    if let location,
+      let set = state.agenda.automaticSet(
+        latitude: location.coordinate.latitude, longitude: location.coordinate.longitude,
+        accuracy: location.horizontalAccuracy)
+    {
+      if set.id != activeSetID { activate(set) }
+    } else if activeSetID != nil {
+      activeSetID = nil
+      muted = []
+      query = ""
+      showTasks = false
+    }
+  }
   var sidebar: some View {
     List {
       DatePicker("Ir a fecha", selection: $date, displayedComponents: .date).datePickerStyle(
         .graphical
       ).labelsHidden()
+      Section("Conjuntos") {
+        Toggle("Activar por ubicación", isOn: $automatic).onChange(of: automatic) { _, enabled in
+          manualOverride = false
+          locator.enable(enabled)
+        }
+        if automatic && manualOverride {
+          Button("Reanudar ubicación") {
+            manualOverride = false
+            applyLocation(locator.location)
+          }
+        }
+        if !locator.issue.isEmpty { Text(locator.issue) }
+        Button("Ubicación y etiquetas…") { automationPanel = true }.sheet(
+          isPresented: $automationPanel
+        ) {
+          SetAutomation(locator: locator)
+        }
+
+        Button("Guardar vista actual…") { savingSet = true }.sheet(isPresented: $savingSet) {
+          SaveCalendarSet(
+            groups: Set(groups).subtracting(muted), view: period.rawValue, filter: query,
+            tasksOnly: showTasks)
+        }
+        ForEach(state.agenda.calendarSets ?? []) { value in
+          Button {
+            manualOverride = true
+            activate(value)
+          } label: {
+            Label(
+              value.name, systemImage: value.id == activeSetID ? "checkmark.circle.fill" : "circle")
+          }
+          .keyboardShortcut(
+            value.shortcut.flatMap {
+              (1...9).contains($0)
+                ? KeyboardShortcut(
+                  KeyEquivalent(Character(String($0))), modifiers: [.option, .command]) : nil
+            }
+          )
+          .contextMenu {
+            Button("Eliminar conjunto", role: .destructive) {
+              state.edit { $0.calendarSets?.removeAll { $0.id == value.id } }
+            }
+          }
+        }
+        if activeSet != nil {
+          Button("Salir del conjunto") {
+            manualOverride = true
+            activeSetID = nil
+            muted = []
+            query = ""
+            showTasks = false
+          }
+        }
+      }
       Section("Calendarios") {
         Button("Gestionar calendarios…") { collections = true }.sheet(isPresented: $collections) {
           CollectionPanel()
@@ -542,6 +627,12 @@ struct Workspace: View {
         if !state.alerts { Button("Activar avisos") { state.enableAlerts() } }
       }
     }.listStyle(.sidebar)
+      .onChange(of: groups) { _, updated in
+        if let activeSet { muted = Set(updated).subtracting(activeSet.groups) }
+      }
+      .onReceive(locator.$location) { applyLocation($0) }
+      .onChange(of: state.agenda.calendarSets) { _, _ in applyLocation(locator.location) }
+
   }
   var newDate: Date { c.date(bySettingHour: 10, minute: 0, second: 0, of: date) ?? date }
   func add() {
@@ -549,7 +640,9 @@ struct Workspace: View {
     if showTasks { row.task = true }
     if !input.contains("#") {
       row.group =
-        row.task ? state.agenda.taskGroup ?? "Entrada" : state.agenda.eventGroup ?? "Personal"
+        row.task
+        ? activeSet?.taskGroup ?? state.agenda.taskGroup ?? "Entrada"
+        : activeSet?.eventGroup ?? state.agenda.eventGroup ?? "Personal"
     }
     draft = Draft(row: row, source: input)
     input = ""

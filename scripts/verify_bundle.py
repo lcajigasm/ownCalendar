@@ -18,6 +18,13 @@ def verify(bundle, expected_id):
     permissions = plistlib.loads(data)
     if permissions.get("com.apple.security.app-sandbox") is not True:
         raise ValueError(f"Falta sandbox en {expected_id}")
+    if expected_id == "dev.owncalendar.mac":
+        if not info.get("NSLocationUsageDescription") or not permissions.get("com.apple.security.personal-information.location"):
+            raise ValueError("Configuración de ubicación incompleta")
+    if expected_id.endswith(".Widgets"):
+        metadata = bundle/"Contents"/"Resources"/"Metadata.appintents"
+        if not metadata.is_dir() or not any(metadata.iterdir()):
+            raise ValueError("Faltan metadatos de configuración de widgets")
     print(f"{expected_id} · firma y sandbox verificados")
 
 

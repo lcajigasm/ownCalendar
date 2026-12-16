@@ -2,11 +2,41 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-struct Options: WidgetConfigurationIntent {
-  static var title: LocalizedStringResource = "Calendarios"
-  @Parameter(title: "Conjunto (calendarios separados por comas)", default: "") var groups: String
+struct Snapshot: Decodable {
+  let options: [SavedSet]
+  let items: [Summary]
+  static func load() -> Snapshot? {
+    guard
+      let folder = FileManager.default.containerURL(
+        forSecurityApplicationGroupIdentifier: "group.dev.owncalendar.mac"),
+      let data = try? Data(contentsOf: folder.appending(path: "summary.json"))
+    else { return nil }
+    return try? JSONDecoder().decode(Self.self, from: data)
+  }
 }
-struct Summary: Decodable, Identifiable {
+struct SavedSet: AppEntity, Decodable {
+  static var typeDisplayRepresentation: TypeDisplayRepresentation = "Conjunto"
+  static var defaultQuery = SetQuery()
+  let id: UUID
+  let name: String
+  var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
+}
+struct SetQuery: EntityQuery {
+  func entities(for identifiers: [UUID]) async throws -> [SavedSet] {
+    (Snapshot.load()?.options ?? []).filter { identifiers.contains($0.id) }
+  }
+  func suggestedEntities() async throws -> [SavedSet] { Snapshot.load()?.options ?? [] }
+}
+struct Options: WidgetConfigurationIntent {
+  @Parameter(title: "Conjunto guardado") var selected: SavedSet?
+  static var title: LocalizedStringResource = "Calendarios"
+  @Parameter(title: "Filtro adicional de calendarios separados por comas", default: "") var groups:
+    String
+}
+struct Summary: Decodable {
+  let meeting: Bool
+  let sets: [UUID]
+  var occurrence: String { id + "/" + String(start.timeIntervalSince1970) }
   let id: String, title: String, group: String, start: Date, end: Date, task: Bool
 }
 struct Entry: TimelineEntry {
@@ -30,15 +60,13 @@ struct Provider: AppIntentTimelineProvider {
     let groups = configuration.groups.split(separator: ",").map {
       $0.trimmingCharacters(in: .whitespaces)
     }
-    guard
-      let folder = FileManager.default.containerURL(
-        forSecurityApplicationGroupIdentifier: "group.dev.owncalendar.mac"),
-      let data = try? Data(contentsOf: folder.appending(path: "summary.json")),
-      let rows = try? JSONDecoder().decode([Summary].self, from: data)
-    else { return Entry(date: now, items: []) }
-    return Entry(
-      date: now,
-      items: rows.filter { $0.end > now && (groups.isEmpty || groups.contains($0.group)) })
+    guard let snapshot = Snapshot.load() else { return Entry(date: now, items: []) }
+    let selected = configuration.selected?.id
+    let visible = snapshot.items.filter { item in
+      item.end > now && (groups.isEmpty || groups.contains(item.group))
+        && (selected.map { item.sets.contains($0) } ?? true)
+    }
+    return Entry(date: now, items: visible)
   }
 }
 struct Face: View {
@@ -51,8 +79,13 @@ struct Face: View {
       HStack {
         Text(entry.date, format: .dateTime.weekday().day().month()).font(.headline)
         Spacer()
-        Link(destination: URL(string: "owncalendar://new?text=Cita")!) {
-          Image(systemName: "plus.circle")
+        Link(
+          destination: URL(
+            string: kind == "Tareas"
+              ? "owncalendar://new?text=Tarea%3A%20Nueva%20tarea" : "owncalendar://new?text=Cita")!
+        ) {
+          Image(systemName: "plus.circle").accessibilityLabel(
+            kind == "Tareas" ? "Nueva tarea" : "Nueva cita")
         }
       }
       if kind == "Fecha" {
@@ -84,10 +117,13 @@ struct Face: View {
         }
       } else {
         let visible = entry.items.filter {
-          kind == "Agenda" || (kind == "Tareas" ? $0.task : !$0.task)
+          kind == "Agenda" || (kind == "Tareas" ? $0.task : $0.meeting)
         }
         if visible.isEmpty { Text("Sin próximos elementos").font(.caption) }
-        ForEach(visible.prefix(kind == "Próxima reunión" ? 1 : family == .systemLarge ? 10 : 3)) {
+        ForEach(
+          visible.prefix(kind == "Próxima reunión" ? 1 : family == .systemLarge ? 10 : 3),
+          id: \.occurrence
+        ) {
           item in
           Link(destination: URL(string: "owncalendar://item?id=" + item.id)!) {
             HStack {
