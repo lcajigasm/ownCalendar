@@ -3,6 +3,30 @@ import Foundation
 import Providers
 import Sync
 
+if CommandLine.arguments.dropFirst().first == "--public-feeds" {
+  var failed = InterestCalendar.catalog.isEmpty
+  for source in InterestCalendar.catalog {
+    let request = Subscription.request(
+      url: URL(string: source.address)!, user: "", password: "", etag: nil, modified: nil)
+    for attempt in 1...3 {
+      do {
+        guard let result = try await Subscription.download(request, id: UUID(), name: source.name),
+          !result.items.isEmpty,
+          result.items.count == String(decoding: result.contents, as: UTF8.self).components(
+            separatedBy: "BEGIN:VEVENT"
+          ).count - 1,
+          result.items.allSatisfy({ $0.alert == -1 && $0.alarms == nil && $0.remote != nil })
+        else { throw Failure("Contenido incompleto") }
+        print(source.name, result.items.count)
+        break
+      } catch {
+        print(source.name, attempt, error.localizedDescription)
+        if attempt == 3 { failed = true } else { try await Task.sleep(for: .seconds(attempt * 2)) }
+      }
+    }
+  }
+  exit(failed ? 1 : 0)
+}
 if CommandLine.arguments.dropFirst().first == "--dav-check" {
   do {
     try await verifyCalDAV(CommandLine.arguments)

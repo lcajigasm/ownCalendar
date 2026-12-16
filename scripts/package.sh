@@ -22,8 +22,8 @@ trap cleanup EXIT
 mkdir "$tmp/stage" "$tmp/mount"
 ditto "$app" "$tmp/stage/OwnCalendar.app"
 ln -s /Applications "$tmp/stage/Applications"
-hdiutil create -quiet -volname ownCalendar -srcfolder "$tmp/stage" -format UDZO "$tmp/$name.dmg"
-hdiutil verify -quiet "$tmp/$name.dmg"
+hdiutil create -volname ownCalendar -srcfolder "$tmp/stage" -format UDZO "$tmp/$name.dmg"
+hdiutil verify "$tmp/$name.dmg"
 hdiutil attach -readonly -nobrowse -mountpoint "$tmp/mount" "$tmp/$name.dmg"
 mounted=true
 test "$(readlink "$tmp/mount/Applications")" = /Applications

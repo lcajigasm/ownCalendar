@@ -417,6 +417,17 @@ do {
     "Reintento tras revertir el esquema incompleto")
   let update = scratch.appending(path: "update.sqlite")
   try migrated.backup(to: update)
+  try check(
+    try Store.validateRestore(update) == planner, "Restaurar una copia WAL sin archivos auxiliares")
+  let liveURL = scratch.appending(path: "live.sqlite")
+  let live = try Store(liveURL)
+  try live.commit(planner)
+  var secondRevision = planner
+  secondRevision.save(Item("Cambio en WAL"))
+  try live.commit(secondRevision)
+  try check(
+    try Store.validateRestore(liveURL) == secondRevision,
+    "Incluir cambios confirmados en el WAL activo")
   let pendingBefore = try migrated.pending()
   try execute(update, "DROP TABLE replicas")
   let upgraded = try Store(update)

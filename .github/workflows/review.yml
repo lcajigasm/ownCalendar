@@ -4,7 +4,7 @@ on:
     - cron: '45 8 1 * *'
   workflow_dispatch:
   pull_request:
-    paths: ['docs/paridad.md', 'docs/manuals.json', 'scripts/check_parity.py', '.github/workflows/review.yml']
+    paths: ['docs/paridad.md', 'docs/manuals.json', 'scripts/check_parity.py', 'scripts/Upgrade/**', 'scripts/verify_upgrade.py', '.github/workflows/review.yml']
 permissions:
   contents: read
 jobs:
@@ -24,6 +24,11 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - run: scripts/build.sh
+      - run: python3 scripts/verify_upgrade.py
       - run: python3 -m unittest discover -s Services -p 'test_snapshot.py' -v
       - run: python3 -m unittest discover -s Services -p 'test_accounts.py' -v
+      - if: github.event_name != 'pull_request'
+        run: '"$(swift build --show-bin-path)/SyncChecks" --public-feeds'

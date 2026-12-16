@@ -7,11 +7,22 @@ public final class Store {
   private let lock = NSRecursiveLock()
   public let readOnly: Bool
   public var didChange: ((Set<UUID>) -> Void)?
-  public init(_ url: URL, readOnly: Bool = false) throws {
+  public convenience init(_ url: URL, readOnly: Bool = false) throws {
+    try self.init(url, readOnly: readOnly, frozen: false)
+  }
+  // Only for a private, complete snapshot. Immutable mode ignores the WAL.
+  private init(_ url: URL, readOnly: Bool, frozen: Bool) throws {
     self.readOnly = readOnly
     let exists = FileManager.default.fileExists(atPath: url.path)
     let flags = readOnly ? SQLITE_OPEN_READONLY : SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE
-    guard sqlite3_open_v2(url.path, &db, flags | SQLITE_OPEN_FULLMUTEX, nil) == SQLITE_OK else {
+    let name =
+      frozen
+      ? url.appending(queryItems: [URLQueryItem(name: "immutable", value: "1")]).absoluteString
+      : url.path
+    guard
+      sqlite3_open_v2(
+        name, &db, flags | SQLITE_OPEN_FULLMUTEX | (frozen ? SQLITE_OPEN_URI : 0), nil) == SQLITE_OK
+    else {
       throw Failure("No se pudo abrir la agenda")
     }
     sqlite3_busy_timeout(db, 3000)
@@ -105,13 +116,29 @@ public final class Store {
     }
   }
   public static func validateRestore(_ url: URL) throws -> Agenda {
-    let source = try Store(url, readOnly: true)
     let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
     defer { try? FileManager.default.removeItem(at: directory) }
     let temporary = directory.appending(path: "restore.sqlite")
-    try source.backup(to: temporary)
-    let copy = try Store(temporary, readOnly: true)
+    if let source = try? Store(url, readOnly: true) {
+      // The backup API includes committed changes still in the live WAL.
+      try source.backup(to: temporary)
+    } else {
+      // A detached WAL-mode backup can lack the auxiliary files required by
+      // macOS SQLite. Never fall back to the main file for a live journal.
+      func detached() -> Bool {
+        !["-wal", "-shm", "-journal"].contains {
+          FileManager.default.fileExists(atPath: url.path + $0)
+        }
+      }
+      guard detached(), try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true
+      else {
+        throw Failure("No se pudo verificar el diario de la copia")
+      }
+      try FileManager.default.copyItem(at: url, to: temporary)
+      guard detached() else { throw Failure("La copia está en uso") }
+    }
+    let copy = try Store(temporary, readOnly: true, frozen: true)
     guard let version = try copy.scalar("PRAGMA user_version"), ["0", "1"].contains(version),
       let payload = try copy.scalar("SELECT payload FROM revisions ORDER BY id DESC LIMIT 1"),
       let bytes = Data(base64Encoded: payload)

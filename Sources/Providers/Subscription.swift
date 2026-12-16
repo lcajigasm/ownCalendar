@@ -19,6 +19,34 @@ public enum Subscription {
     }
     return request
   }
+  public static func download(_ request: URLRequest, id: UUID, name: String) async throws -> (
+    items: [Item], etag: String?, modified: String?, contents: Data
+  )? {
+    guard request.url?.scheme == "https" else { throw Failure("Usa HTTPS") }
+    let config = URLSessionConfiguration.ephemeral
+    config.urlCache = nil
+    config.urlCredentialStorage = nil
+    config.httpShouldSetCookies = false
+    let session = URLSession(configuration: config, delegate: RejectRedirect(), delegateQueue: nil)
+    defer { session.invalidateAndCancel() }
+    let (bytes, response) = try await session.bytes(for: request)
+    guard let http = response as? HTTPURLResponse, [200, 304].contains(http.statusCode) else {
+      throw Failure("El servidor no ha aceptado la consulta")
+    }
+    if http.statusCode == 304 { return nil }
+    var data = Data()
+    for try await byte in bytes {
+      guard data.count < 10_000_000 else { throw Failure("Calendario demasiado grande") }
+      data.append(byte)
+    }
+    let items = try materialize(data, id: id, name: name)
+    return (
+      items, http.value(forHTTPHeaderField: "ETag"),
+      http.value(forHTTPHeaderField: "Last-Modified"),
+      data
+    )
+  }
+
   public static func materialize(_ data: Data, id: UUID, name: String, origin: String = "ICS")
     throws -> [Item]
   {

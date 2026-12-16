@@ -70,13 +70,6 @@ struct Secret: Codable {
     }
   }
 }
-private final class NoRedirect: NSObject, URLSessionTaskDelegate {
-  func urlSession(
-    _ session: URLSession, task: URLSessionTask,
-    willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
-    completionHandler: @escaping (URLRequest?) -> Void
-  ) { completionHandler(nil) }
-}
 @MainActor final class Feeds: ObservableObject {
   @Published var entries: [Feed] = []
   @Published var error: String?
@@ -160,25 +153,10 @@ private final class NoRedirect: NSObject, URLSessionTaskDelegate {
           url: secret.url, user: secret.user, password: secret.password,
           etag: rebuild ? nil : feed.etag,
           modified: rebuild ? nil : feed.modified)
-        let session = URLSession(
-          configuration: .ephemeral, delegate: NoRedirect(), delegateQueue: nil)
-        defer { session.invalidateAndCancel() }
-        let (bytes, response) = try await session.bytes(for: request)
-        guard let http = response as? HTTPURLResponse, [200, 304].contains(http.statusCode) else {
-          throw Failure("El servidor no ha aceptado la consulta")
-        }
-        if http.statusCode == 200 {
-          var data = Data()
-          for try await byte in bytes {
-            guard data.count < 10_000_000 else { throw Failure("Calendario demasiado grande") }
-            data.append(byte)
-          }
-          let contents = data
-          updated.items = try await Task.detached {
-            try Subscription.materialize(contents, id: feed.id, name: feed.name)
-          }.value
-          updated.etag = http.value(forHTTPHeaderField: "ETag")
-          updated.modified = http.value(forHTTPHeaderField: "Last-Modified")
+        if let result = try await Subscription.download(request, id: feed.id, name: feed.name) {
+          updated.items = result.items
+          updated.etag = result.etag
+          updated.modified = result.modified
         }
       }
       updated.issue = nil

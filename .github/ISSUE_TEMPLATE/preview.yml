@@ -1,0 +1,63 @@
+name: Preview feedback
+description: Report a reproducible problem or a beta walkthrough using sample data.
+title: "[Preview] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Reproduce the problem with fictional events. Remove names,
+        calendar addresses, invite links, account identifiers and tokens. Never upload
+        your calendar database, backup, complete crash report or a private screenshot.
+        [Read the testing guide](https://lcajigasm.github.io/ownCalendar/en/development.html#part-5).
+  - type: input
+    id: version
+    attributes:
+      label: Commit, macOS version and processor
+      placeholder: "e.g. abc1234, macOS 14.7, Apple silicon"
+    validations:
+      required: true
+  - type: dropdown
+    id: background
+    attributes:
+      label: Calendar used for comparison
+      options:
+        - BusyCal
+        - Fantastical
+        - Both
+        - Other or none
+  - type: dropdown
+    id: area
+    attributes:
+      label: Workflow
+      options:
+        - Installation, upgrade or recovery
+        - Plan a week
+        - Change an invitation
+        - Complete an overdue task
+        - Book an appointment
+        - Synchronize a calendar
+        - Accessibility or keyboard navigation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps using sample data
+      description: Include the time zone, language, network state and whether a previous build worked.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and observed results
+      description: Note crashes, missing or duplicated entries, delays, number of steps and any workaround.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Public report
+      options:
+        - label: I removed personal data, private links and credentials.
+          required: true

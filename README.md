@@ -103,6 +103,10 @@ python3.12 -m venv .build/dav-env
 .build/dav-env/bin/python scripts/verify_dav.py
 ```
 
+The [monthly review](https://github.com/lcajigasm/ownCalendar/actions/workflows/review.yml) checks the public manuals and six public calendars. To repeat the live feed check after building, run `"$(swift build --show-bin-path)/SyncChecks" --public-feeds`. It uses the app’s download and import code with the built-in catalog and no personal accounts.
+
+For the [upgrade and rollback drill](https://lcajigasm.github.io/ownCalendar/en/development.html#part-5), run `python3 scripts/verify_upgrade.py` from a full Git checkout. It builds the data modules at `14de6ce` and from your working tree. A temporary database holds the test agenda, draft, attachment and pending sync operation. The test applies a file size limit to one child process to exercise a failed write.
+
 See the [performance measurements](https://lcajigasm.github.io/ownCalendar/en/performance.html), [feature coverage](https://lcajigasm.github.io/ownCalendar/en/coverage.html) and [implementation checklist](TODO.md) for what has been tested and what remains open. The deployment target still needs validation on a physical Mac running macOS 14.
 
-The [Spanish guide](GUIDE.es.md) and [reference documents](docs/) feed the multilingual website. Follow the [documentation build instructions](website/CONTRIBUTING.txt) to check links, translations and screenshots. Choose **Archivo → Diagnóstico y soporte** to preview a local text report. You can opt into aggregate counts before saving. When [reporting an issue](https://github.com/lcajigasm/ownCalendar/issues), include your macOS version, build commit and steps using sample events. Remove personal data and account keys from attachments.
+The [Spanish guide](GUIDE.es.md) and [reference documents](docs/) feed the multilingual website. Follow the [documentation build instructions](website/CONTRIBUTING.txt) to check links, translations and screenshots. Choose **Archivo → Diagnóstico y soporte** to preview a local text report. You can opt into aggregate counts before saving. When [reporting an issue](https://github.com/lcajigasm/ownCalendar/issues/new?template=preview.yml), include your macOS version, build commit and steps using sample events. Remove personal data and account keys from attachments.

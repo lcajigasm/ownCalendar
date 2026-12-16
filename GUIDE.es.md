@@ -356,3 +356,19 @@ Crea la sala y guarda el enlace en la cita. Si cambia el horario, guarda la cita
 En Suscripciones elige CalDAV. Introduce la dirección HTTPS del servidor o de la colección, el usuario y la contraseña. Pulsa Descubrir calendarios, elige una colección y revisa el nombre y la frecuencia antes de pulsar Suscribirme. Si el servidor redirige, usa la dirección final del mismo servidor. La aplicación rechaza las redirecciones y las referencias a otros servidores.
 
 La suscripción es de solo lectura. Cada actualización compara la colección completa y reutiliza las citas y tareas cuyo ETag coincide. Si falla la descarga de un elemento, se conserva la última copia válida. Reconstruir caché vuelve a descargar la colección. Se ha probado con Radicale y Xandikos locales. Quedan pendientes iCloud y Fruux.
+
+## Beta y retirada de versiones
+
+Antes de distribuir una versión, registra en la incidencia de lanzamiento la persona responsable, el commit candidato y la última versión estable. Empieza por una instalación limpia con datos ficticios. Después invita a un grupo reducido de usuarios de BusyCal y Fantastical. Amplía la distribución solo tras revisar los resultados.
+
+![Diagnóstico](docs/images/support.png)
+
+Planifica una semana, cambia una invitación de prueba, completa una tarea vencida y reserva una cita. Repite sin conexión y al reconectar. Anota pasos, errores, cierres inesperados, demora hasta que otro cliente vea el cambio y reservas duplicadas o perdidas. Revisa el diagnóstico antes de compartirlo. El formulario es público.
+
+[Informar de una incidencia de la beta](https://github.com/lcajigasm/ownCalendar/issues/new?template=preview.yml)
+
+Ante pérdida de datos, exposición de información o reservas incorrectas, la persona responsable debe detener la distribución, retirar el artefacto afectado y avisar a quienes lo instalaron. Pausa la sincronización y conserva tanto la base afectada como la copia previa. Prueba la versión anterior con una copia aislada de los datos previos. Revisa las operaciones pendientes y los cambios posteriores antes de reconectar. Reproduce el fallo en una prueba automática antes de reanudar la beta.
+
+```sh
+python3 scripts/verify_upgrade.py
+```
