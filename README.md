@@ -1,5 +1,7 @@
 # ownCalendar 0.1 para Mac
 
+[Documentación web](https://lcajigasm.github.io/ownCalendar/) · [English](https://lcajigasm.github.io/ownCalendar/en/) · [Français](https://lcajigasm.github.io/ownCalendar/fr/) · [Deutsch](https://lcajigasm.github.io/ownCalendar/de/) · [Italiano](https://lcajigasm.github.io/ownCalendar/it/)
+
 Prototipo local en SwiftUI con SQLite. Requiere macOS 14 o superior como objetivo de compilación. Probado en un Mac arm64 con macOS 27.3. No está listo para sustituir una agenda de producción.
 
 ## Ejecutar

@@ -1,0 +1,140 @@
+"""Generate self-contained GitHub Pages documentation in all supported languages."""
+from copy import deepcopy
+from html import escape
+from pathlib import Path
+import json
+import shutil
+from content import ROOT, FILES, pages, strings
+from labels import GROUPS, LANGS, labels
+from icons import icon
+
+HERE = Path(__file__).parent
+OUT = ROOT / '.build' / 'site'
+REPO = 'https://github.com/lcajigasm/ownCalendar'
+ROUTES = ['home'] + [name for section in GROUPS.values() for name in section]
+LINKS = {'README.md':'start.html', 'ownCalendar.xcodeproj':REPO+'/tree/main/ownCalendar.xcodeproj',
+         '../README.md#entrada-de-correos-reenviados':'automation.html#part-4',
+         'README.md#Migración-desde-Calendario-BusyCal-o-Fantastical':'migration.html#part-1',
+         'TODO.md':'plan.html', **{'docs/'+file+'.md':name+'.html' for name,file in FILES.items()}}
+def href(route):
+    return 'index.html' if route == 'home' else route+'.html'
+
+def translate(soup,lang,dictionary):
+    for anchor in soup.select('a[href]'):
+        address = anchor['href']
+        if not address.startswith('https://'):
+            anchor['href'] = LINKS[address]
+    for node in list(strings(soup)):
+        source = str(node)
+        key = source.strip()
+        translation_key = key
+        if key.startswith(('☑','☐')) and key not in dictionary:
+            translation_key = ('☐' if key.startswith('☑') else '☑') + key[1:]
+        rendered = dictionary[translation_key] if lang != 'es' else key
+        if key.startswith(('☑','☐')):
+            rendered = key[0]+' '+rendered.lstrip('☐☑ ').strip()
+        if not rendered.strip():
+            raise ValueError(f'{lang} empty translation for {key}')
+        node.replace_with(source.replace(key,rendered))
+    for entry in soup.select('li'):
+        if entry.get_text().startswith(('☑','☐')):
+            entry['class']='task done' if entry.get_text().startswith('☑') else 'task'
+    for i,heading in enumerate(soup.select('h2'),1):
+        heading['id']=f'part-{i}'
+    return soup
+
+def nav(name,t):
+    def link(key):
+        current = ' aria-current="page"' if key == name else ''
+        return f'<a href="{href(key)}"{current}>{icon(key)}<span>{t[key]}</span></a>'
+    return link('home')+''.join(f'<h3>{t[g]}</h3>'+''.join(map(link,items)) for g,items in GROUPS.items())
+
+def welcome(t):
+    cards = ''.join(f"""<a class="card {key}" href="{href(key)}">
+        <span class="icon">{icon(key)}</span><div><h3>{t[key]} {icon('arrow')}</h3>
+        <p>{t[key+'Desc']}</p></div></a>""" for key in ['start','calendar','migration','sync','shortcuts','privacy'])
+    return f"""<section class="hero"><div>
+      <span class="version"><i></i>macOS · v0.1</span>
+      <h1>{t['welcome']}<br>ownCalendar</h1>
+      <p>{t['intro']}</p><a class="primary" href="start.html">{t['begin']}{icon('arrow')}</a></div>
+      <img src="../assets/cover.svg" alt="" width="430" height="330"></section>
+      <h2 class="explore">{t['explore']}</h2><section class="cards">{cards}</section>"""
+
+def chapter(name,t,soup,search):
+    position=ROUTES.index(name)
+    section=next(k for k in GROUPS if name in GROUPS[k])
+    toc=''
+    for heading in soup.select('h2'):
+        title=heading.get_text(strip=True)
+        body=[]
+        for sibling in heading.next_siblings:
+            if sibling.name=='h2':
+                break
+            if sibling.name:
+                body.append(sibling.get_text(' ',strip=True))
+        target='#'+heading['id']
+        search.append([href(name)+target,t[name],title,' '.join(body)])
+        toc+=f'<a href="{target}">{escape(title)}</a>'
+    links=''
+    for direction,n in [('prev',position-1),('next',position+1)]:
+        if n<len(ROUTES):
+            k=ROUTES[n]
+            links+=f'<a href="{href(k)}"><small>{t[direction]}</small>{t[k]}</a>'
+    aside=f'<aside><b>{t["onpage"]}</b>{toc}</aside>' if len(soup.select("h2"))>1 else ''
+    return f"""<div class="reading"><article>
+        <div class="crumb"><a href="index.html">{t['home']}</a> / {t[section]}</div>
+        <h1>{t[name]}</h1>{soup}
+        <nav class="pager">{links}</nav></article>{aside}</div>"""
+
+def frame(lang,name,t,body):
+    options=''.join(f'<option value="{code}" lang="{code}"{" selected" if code==lang else ""}>{value}</option>'
+                    for code,value in LANGS.items())
+    alternate=''.join(f'<link rel="alternate" hreflang="{code}" href="../{code}/{href(name)}">' for code in LANGS)
+    return f"""<!doctype html><html lang="{lang}"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{t[name]} · ownCalendar — {t['docs']}</title>
+<meta name="description" content="{t[name]} · {t['intro']}">{alternate}
+<link rel="icon" href="../assets/logo.svg"><link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/site.js" defer></script></head>
+<body data-copy="{t['copy']}" data-copied="{t['copied']}">
+<a href="#main" class="skip">{t['skip']}</a>
+<header><div class="bar">
+<button class="mini" id="menu" aria-label="{t['menu']}" aria-controls="sidebar" aria-expanded="false">{icon('menu')}</button>
+<a class="brand" href="index.html"><img src="../assets/logo.svg" width="32" height="32" alt="">ownCalendar</a>
+<span class="brandtag">{t['docs']}</span>
+<button id="search" aria-label="{t['search']}">{icon('search')}<span>{t['search']}</span><kbd>⌘ K</kbd></button>
+<div class="tools"><label>{icon('locale')}<select id="lang" aria-label="{t['language']}">{options}</select>{icon('down')}</label>
+<button class="mini" id="theme" aria-label="{t['theme']}">{icon('theme')}</button>
+<a class="mini" href="{REPO}" aria-label="{t['source']}">{icon('github')}</a></div>
+</div></header>
+<div class="layout"><nav id="sidebar" aria-label="{t['docs']}">{nav(name,t)}</nav>
+<main id="main">{body}
+<footer><span>ownCalendar 0.1 · {t['note']}</span><a href="../es/{href(name)}" lang="{lang}">{t['translated']}</a>
+<a href="{REPO}">GitHub {icon('out')}</a></footer>
+</main></div>
+<dialog id="finder" aria-label="{t['search']}"><form method="dialog">{icon('search')}
+<input type="search" id="query" aria-label="{t['search']}" placeholder="{t['search']}" autocomplete="off">
+<button class="mini" aria-label="{t['close']}">{icon('close')}</button></form>
+<div id="results" data-empty="{t['empty']}"></div></dialog>
+</body></html>"""
+
+def build():
+    source=pages()
+    assert set(ROUTES[1:])==set(source)
+    shutil.copytree(HERE/'assets',OUT/'assets',dirs_exist_ok=True)
+    (OUT/'.nojekyll').touch()
+    (OUT/'index.html').write_text('<!doctype html><html lang="es"><meta charset="utf-8"><title>ownCalendar</title><meta http-equiv="refresh" content="0;url=es/index.html"><a href="es/index.html">ownCalendar</a></html>')
+    for lang in LANGS:
+        t=labels(lang)
+        dest=OUT/lang
+        dest.mkdir(exist_ok=True)
+        d={} if lang=='es' else json.loads((HERE/'i18n'/f'{lang}.json').read_text())
+        search=[]
+        for name in ROUTES:
+            body=welcome(t) if name=='home' else chapter(name,t,translate(deepcopy(source[name]),lang,d),search)
+            (dest/href(name)).write_text(frame(lang,name,t,body))
+        (dest/'search.json').write_text(json.dumps(search,ensure_ascii=False))
+        print(lang,len(ROUTES),'pages',len(search),'sections')
+
+if __name__=='__main__':
+    build()
