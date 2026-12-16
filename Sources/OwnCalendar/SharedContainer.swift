@@ -6,17 +6,22 @@ import WidgetKit
 
 extension AgendaState {
   func refreshSharedContainer() {
-    guard !smoke, !recovering,
+    guard !smoke,
       let folder = FileManager.default.containerURL(
         forSecurityApplicationGroupIdentifier: "group.dev.owncalendar.mac")
     else { return }
     do {
-      let data = try agenda.widgetData(now: Date())
-      let file = folder.appending(path: "summary.json")
-      if (try? Data(contentsOf: file)) != data {
-        try data.write(to: file, options: .atomic)
+      let available = !recovering && store != nil
+      do {
+        if try WidgetSnapshot.publish(available ? agenda : nil, in: folder, now: Date()) {
+          WidgetCenter.shared.reloadAllTimelines()
+        }
+      } catch {
+        if available { _ = try? WidgetSnapshot.publish(nil, in: folder, now: Date()) }
         WidgetCenter.shared.reloadAllTimelines()
+        throw error
       }
+      guard available else { return }
       for url in try FileManager.default.contentsOfDirectory(
         at: folder, includingPropertiesForKeys: nil) where url.pathExtension == "capture"
       {

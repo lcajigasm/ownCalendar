@@ -31,6 +31,11 @@
       appointment.confidential = true
       appointment.guests = ["SECRET"]
       agenda.save(appointment)
+      var privateTask = appointment
+      privateTask.id = UUID()
+      privateTask.uid = UUID().uuidString
+      privateTask.task = true
+      agenda.save(privateTask)
       for key in [\Item.hidden, \Item.done] {
         var excluded = Item("SECRET", at: now.addingTimeInterval(14400))
         excluded[keyPath: key] = true
@@ -38,8 +43,13 @@
       }
       guard Snapshot.load(from: folder) == nil else { throw Failure("Instantánea inesperada") }
       let data = try agenda.widgetData(now: now)
-      try data.write(to: file, options: .atomic)
-      guard !String(decoding: data, as: UTF8.self).contains("SECRET"),
+      guard try WidgetSnapshot.publish(agenda, in: folder, now: now),
+        try !WidgetSnapshot.publish(agenda, in: folder, now: now),
+        try Data(contentsOf: file) == data
+      else { throw Failure("Publicación de widget inconsistente") }
+      let text = String(decoding: data, as: UTF8.self)
+      guard !text.contains("SECRET"), !text.contains(appointment.id.uuidString),
+        !text.contains(privateTask.id.uuidString),
         let snapshot = Snapshot.load(from: folder), snapshot.options.map(\.id) == [team.id]
       else { throw Failure("Contenido privado o conjunto incorrecto") }
       func entry(_ id: UUID? = nil, _ groups: String = "", at date: Date? = nil) -> Entry {
@@ -56,8 +66,22 @@
       guard try Navigation(WidgetLinks.new("Tareas")) == .draft("Tarea: Nueva tarea"),
         try Navigation(WidgetLinks.new("Agenda")) == .draft("Cita"),
         try Navigation(WidgetLinks.item(all.items[0])) == .item(review.id),
+        all.items[2].id == nil,
+        try Navigation(WidgetLinks.item(all.items[2]))
+          == .day(Calendar.current.startOfDay(for: appointment.start)),
         try Navigation(WidgetLinks.day(now)) == .day(Calendar.current.startOfDay(for: now))
       else { throw Failure("Rutas de widgets incorrectas") }
+      guard try WidgetSnapshot.publish(nil, in: folder, now: now),
+        Snapshot.load(from: folder) == nil,
+        try !WidgetSnapshot.publish(nil, in: folder, now: now)
+      else { throw Failure("El widget conservó datos durante la recuperación") }
+      for rejected in [
+        text.replacingOccurrences(of: "Ocupado", with: "SECRET"),
+        text.replacingOccurrences(of: "\"version\":2", with: "\"version\":1"),
+      ] {
+        try Data(rejected.utf8).write(to: file, options: .atomic)
+        guard Snapshot.load(from: folder) == nil else { throw Failure("Instantánea insegura") }
+      }
       let tampered = String(decoding: data, as: UTF8.self).replacingOccurrences(
         of: review.id.uuidString, with: "not a uuid")
       try Data(tampered.utf8).write(to: file, options: .atomic)

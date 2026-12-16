@@ -280,6 +280,8 @@ swift run WidgetChecks --preview
 
 En una instalación con App Group aprovisionado, edita el widget y elige Conjunto guardado. Puedes restringirlo además mediante una lista de calendarios separada por comas. Los conjuntos con filtros de texto completo (fts) quedan en la aplicación. La instantánea comparte identificadores y nombres de conjunto, sin reglas ni coordenadas. Las citas confidenciales quedan fuera de los conjuntos del widget y aparecen como Ocupado en la agenda general. Próxima reunión busca citas con asistentes, conferencia o enlace. El botón de creación abre un borrador de tarea en Tareas y de cita en los demás widgets.
 
+Las franjas confidenciales no incluyen el identificador de la cita, el calendario ni el tipo de elemento. Las que coinciden en inicio y fin aparecen una sola vez. Pulsar Ocupado abre el día. Al entrar en recuperación la app retira la instantánea compartida. Después de actualizar, abre la app para que genere una instantánea compatible.
+
 ### Ventanas y calendarios
 
 ![Ajustes de visualización](docs/images/appearance.png)

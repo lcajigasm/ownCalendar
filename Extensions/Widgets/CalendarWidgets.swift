@@ -3,6 +3,7 @@ import SwiftUI
 import WidgetKit
 
 struct Snapshot: Decodable {
+  let version: Int
   let options: [SavedSet]
   let items: [Summary]
   static func load() -> Snapshot? {
@@ -16,8 +17,8 @@ struct Snapshot: Decodable {
     guard let data = try? Data(contentsOf: folder.appending(path: "summary.json"))
     else { return nil }
     guard let snapshot = try? JSONDecoder().decode(Self.self, from: data),
-      snapshot.items.count <= 200,
-      snapshot.items.allSatisfy({ UUID(uuidString: $0.id) != nil && $0.start < $0.end })
+      snapshot.version == 2, snapshot.items.count <= 200,
+      snapshot.items.allSatisfy({ $0.valid })
     else { return nil }
     return snapshot
   }
@@ -44,8 +45,16 @@ struct Options: WidgetConfigurationIntent {
 struct Summary: Decodable {
   let meeting: Bool
   let sets: [UUID]
-  var occurrence: String { id + "/" + String(start.timeIntervalSince1970) }
-  let id: String, title: String, group: String, start: Date, end: Date, task: Bool
+  var occurrence: String {
+    (id ?? "busy") + "/" + String(start.timeIntervalSince1970) + "/"
+      + String(end.timeIntervalSince1970)
+  }
+  var valid: Bool {
+    guard start < end else { return false }
+    if let id { return UUID(uuidString: id) != nil }
+    return title == "Ocupado" && group.isEmpty && sets.isEmpty && !meeting && !task
+  }
+  let id: String?, title: String, group: String, start: Date, end: Date, task: Bool
 }
 struct Entry: TimelineEntry {
   let date: Date
@@ -97,7 +106,8 @@ enum WidgetLinks {
     return URL(string: "owncalendar://day?date=" + iso)!
   }
   static func item(_ row: Summary) -> URL {
-    URL(string: "owncalendar://item?id=" + row.id)!
+    guard let id = row.id else { return day(row.start) }
+    return URL(string: "owncalendar://item?id=" + id)!
   }
 }
 struct Face: View {
