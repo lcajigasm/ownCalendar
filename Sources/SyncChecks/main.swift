@@ -36,6 +36,12 @@ if CommandLine.arguments.dropFirst().first == "--dav-check" {
     exit(1)
   }
 }
+if CommandLine.arguments.dropFirst().first == "--provider-contracts" {
+  try verifySystemRecords()
+  try await verifyVideoMeetings()
+  try await verifyTodoist()
+  exit(0)
+}
 let env = ProcessInfo.processInfo.environment
 guard let port = env["OWNCAL_TEST_PORT"].flatMap(Int.init), let key = env["OWNCAL_TEST_KEY"],
   let url = URL(string: "http://127.0.0.1:" + String(port))
@@ -132,7 +138,3 @@ let revision = try await booking.publishBusy(
   [occupied, free], range: start.addingTimeInterval(-3600)..<start.addingTimeInterval(86400),
   padding: 5)
 guard revision == 1 else { throw Failure("Error de publicación") }
-
-try await verifyVideoMeetings()
-
-try await verifyTodoist()

@@ -9,6 +9,16 @@ import Sync
 import UniformTypeIdentifiers
 import UserNotifications
 
+extension EKCalendarItem {
+  fileprivate var systemRecord: SystemRecord? {
+    guard let calendar, let source = calendar.source else { return nil }
+    return SystemRecord(
+      source: source.sourceIdentifier, collection: calendar.calendarIdentifier,
+      record: calendarItemIdentifier, group: source.title + " · " + calendar.title,
+      title: title, externalID: calendarItemExternalIdentifier, modified: lastModifiedDate)
+  }
+}
+
 @MainActor final class AgendaState: ObservableObject {
   static let shared = AgendaState()
   @Published var agenda = Agenda()
@@ -370,23 +380,13 @@ import UserNotifications
         withStart: now.addingTimeInterval(-365 * 86400), end: now.addingTimeInterval(365 * 86400),
         calendars: nil)
       for event in events.events(matching: predicate) {
-        var row = Item(event.title ?? "", at: event.startDate)
-        row.uid = event.calendarItemExternalIdentifier ?? event.calendarItemIdentifier
-        row.original = event.occurrenceDate
-        row.identify(
-          RemoteKey(
-            "EventKit", event.calendar.source.sourceIdentifier, event.calendar.calendarIdentifier,
-            event.calendarItemIdentifier, revision: event.lastModifiedDate?.description),
-          original: event.occurrenceDate)
-        row.guests = event.attendees?.compactMap { $0.name }
-        row.end = event.endDate
-        row.allDay = event.isAllDay
-        row.group = event.calendar.source.title + " · " + event.calendar.title
-        row.notes = event.notes ?? ""
-        row.link = event.url?.absoluteString ?? ""
-        row.place = event.location ?? ""
-        row.remote = event.calendarItemIdentifier
-        row.busy = event.availability != .free
+        guard
+          let row = event.systemRecord?.event(
+            start: event.startDate, end: event.endDate,
+            occurrence: event.occurrenceDate, guests: event.attendees?.compactMap { $0.name },
+            allDay: event.isAllDay, notes: event.notes, url: event.url, location: event.location,
+            free: event.availability == .free)
+        else { continue }
         result.append(row)
       }
     }
@@ -398,28 +398,13 @@ import UserNotifications
           withDueDateStarting: nil, ending: nil, calendars: nil)
       ) { [weak self] reminders in
         let tasks = (reminders ?? []).compactMap { reminder -> Item? in
-          guard let components = reminder.dueDateComponents,
-            let date = Calendar.current.date(from: components)
-          else { return nil }
-          var row = Item(reminder.title ?? "", at: date)
-          row.group = reminder.calendar.source.title + " · " + reminder.calendar.title
-          row.task = true
-          row.uid = reminder.calendarItemExternalIdentifier ?? reminder.calendarItemIdentifier
-          row.identify(
-            RemoteKey(
-              "Reminders", reminder.calendar.source.sourceIdentifier,
-              reminder.calendar.calendarIdentifier, reminder.calendarItemIdentifier,
-              revision: reminder.lastModifiedDate?.description), original: nil)
-          return row
+          reminder.systemRecord?.reminder(due: reminder.dueDateComponents)
         }
         Task { @MainActor in
           guard let self, self.generation == version,
             EKEventStore.authorizationStatus(for: .reminder) == .fullAccess
           else { return }
-          for task in tasks {
-
-            self.external.append(task)
-          }
+          self.external.append(contentsOf: tasks)
         }
       }
     }

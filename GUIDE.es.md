@@ -81,6 +81,14 @@ xcrun swift-format lint -r --strict Sources
 
 La prueba de ventana necesita sesión gráfica y usa una base temporal. Las pruebas web usan una base efímera y un puerto local aleatorio. El análisis de secretos busca patrones conocidos y no sustituye una auditoría. Consulta GitHub Actions para comprobar los resultados remotos.
 
+En GitHub Actions abre el resumen de la ejecución de macOS. Separa la compilación, los contratos simulados y las pruebas ejecutadas con bases temporales. Una prueba omitida queda sin verificar. Para repetir los contratos de Calendario, Recordatorios, videollamadas y Todoist sin credenciales ejecuta los comandos siguientes.
+
+```sh
+scripts/build.sh
+"$(swift build --show-bin-path)/SyncChecks" --provider-contracts
+python3 -m scripts.verify_sync
+```
+
 Consultar [el plan](TODO.md) y [la matriz de cobertura](docs/paridad.md) para el trabajo pendiente.
 
 ## Migración desde Calendario, BusyCal o Fantastical

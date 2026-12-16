@@ -27,8 +27,28 @@ jobs:
         with:
           fetch-depth: 0
       - run: scripts/build.sh
-      - run: python3 scripts/verify_upgrade.py
-      - run: python3 -m unittest discover -s Services -p 'test_snapshot.py' -v
-      - run: python3 -m unittest discover -s Services -p 'test_accounts.py' -v
-      - if: github.event_name != 'pull_request'
+      - id: upgrade
+        run: python3 scripts/verify_upgrade.py
+      - id: snapshot
+        run: python3 -m unittest discover -s Services -p 'test_snapshot.py' -v
+      - id: accounts
+        run: python3 -m unittest discover -s Services -p 'test_accounts.py' -v
+      - id: feeds
+        if: github.event_name != 'pull_request'
         run: '"$(swift build --show-bin-path)/SyncChecks" --public-feeds'
+      - name: Record verification scope
+        if: always()
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'REPORT'
+          ### Verification on ${{ runner.os }} / ${{ runner.arch }}
+          Commit `${{ github.sha }}`
+
+          | Evidence | Scope | Outcome |
+          | --- | --- | --- |
+          | Execution | Historical SQLite store, queued changes and failed write | ${{ steps.upgrade.outcome }} |
+          | Execution | Recovery from service snapshots | ${{ steps.snapshot.outcome }} |
+          | Execution | Account lifecycle | ${{ steps.accounts.outcome }} |
+          | Live network | Public ICS feeds without credentials | ${{ steps.feeds.outcome }} |
+
+          Recovery uses temporary stores. Live personal accounts, cross-device sync and distribution signing require separate checks.
+          REPORT

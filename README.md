@@ -102,8 +102,11 @@ The script verifies the app and both extensions, creates a DMG, mounts it, copie
 
 ## Verify a change
 
+Open a [macOS run](https://github.com/lcajigasm/ownCalendar/actions/workflows/mac.yml) and read **Summary** for the commit, runner, architecture and outcome of each check. Compilation, simulated contracts and local execution have separate rows. A skipped check provides no evidence. The provider tests below use synthetic Calendar and Reminders records and simulated responses from Zoom, Teams, Webex, Google Meet and Todoist. They require no account tokens.
+
 ```sh
-scripts/build.sh --clean
+scripts/build.sh
+"$(swift build --show-bin-path)/SyncChecks" --provider-contracts
 .build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test
 python3 -m unittest discover -s Services -v
 python3 -m scripts.verify_sync

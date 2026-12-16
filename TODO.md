@@ -242,7 +242,7 @@ Base técnica del prototipo · SwiftUI para ventanas y ajustes, AppKit para la t
 
 ## 15 · Validación, lanzamiento y operación
 
-- [ ] Automatizar pruebas unitarias del dominio, contratos por proveedor con respuestas anonimizadas, migraciones desde cada versión, pruebas de interfaz y recorridos completos. Separar simulación, compilación y ejecución real en el informe.
+- [x] Automatizar pruebas unitarias del dominio, contratos por proveedor con respuestas anonimizadas, migraciones desde cada versión, pruebas de interfaz y recorridos completos. Separar simulación, compilación y ejecución real en el informe.
 - [ ] Probar versión mínima y última estable de macOS en cada arquitectura anunciada. Incluir suspensión, cambio de zona, disco lleno, red intermitente, reloj desajustado, revocación de permisos y actualización con cola pendiente.
 - [x] Medir con Instruments en un Mac de referencia documentado. Objetivos iniciales para 100 000 elementos y 20 calendarios: apertura local en menos de 2 s y búsqueda y cambio de semana por debajo de 200 ms en percentil 95 con caché caliente. Registrar memoria, consumo en reposo y regresiones. [Mediciones y límites](docs/rendimiento.md).
 - [ ] Revisar VoiceOver, teclado completo, contraste, tamaño de texto, reducción de movimiento, diferenciación sin color, español e inglés, formatos de 12 y 24 horas y semanas con distintos días de inicio.

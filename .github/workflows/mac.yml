@@ -16,35 +16,85 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install playwright
-      - run: python -m scripts.verify_booking_web
+      - id: browser
+        run: python -m scripts.verify_booking_web
+      - name: Record verification scope
+        if: always()
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'REPORT'
+          ### Verification on ${{ runner.os }} / ${{ runner.arch }}
+          Commit `${{ github.sha }}`
+
+          | Evidence | Scope | Outcome |
+          | --- | --- | --- |
+          | Execution | Chromium booking forms and keyboard navigation | ${{ steps.browser.outcome }} |
+
+          Synthetic records and temporary stores only. Live personal accounts, cross-device sync and distribution signing require separate checks.
+          REPORT
   verify:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - run: python3 scripts/check_secrets.py
-      - run: scripts/build.sh
-      - name: Check time zone independence
+      - id: compile
+        run: swift build
+      - id: contracts
+        run: '"$(swift build --show-bin-path)/SyncChecks" --provider-contracts'
+      - id: domain
+        run: scripts/build.sh
+      - id: zones
+        name: Check time zone independence
         run: |
           binary="$(swift build --show-bin-path)/Checks"
           TZ=UTC "$binary"
           TZ=Europe/Madrid "$binary"
           TZ=America/Los_Angeles "$binary"
       - run: xcrun swift-format lint -r --strict Sources
-      - run: python3 -m unittest discover -s Services -v
-      - run: python3 -m scripts.verify_sync
+      - id: services
+        run: python3 -m unittest discover -s Services -v
+      - id: clients
+        run: python3 -m scripts.verify_sync
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - name: Read events and tasks from two local CalDAV servers
+      - id: dav
+        name: Read events and tasks from two local CalDAV servers
         run: |
           python -m venv .build/dav-env
           .build/dav-env/bin/python -m pip install -r scripts/dav-requirements.txt
           .build/dav-env/bin/python scripts/verify_dav.py
-      - run: .build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test
-      - run: .build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test --dense-week --audit-accessibility
-      - run: sdef .build/ownCalendar.app | grep 'open calendar link'
+      - id: ui
+        run: .build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test
+      - id: accessibility
+        run: .build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test --dense-week --audit-accessibility
+      - id: dictionary
+        run: sdef .build/ownCalendar.app | grep 'open calendar link'
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm ci --ignore-scripts && npm run build
+      - id: raycast
+        run: npm ci --ignore-scripts && npm run build
         working-directory: Automation/Raycast
+      - name: Record verification scope
+        if: always()
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'REPORT'
+          ### Verification on ${{ runner.os }} / ${{ runner.arch }}
+          Commit `${{ github.sha }}`
+
+          | Evidence | Scope | Outcome |
+          | --- | --- | --- |
+          | Compilation | SwiftPM targets | ${{ steps.compile.outcome }} |
+          | Simulation | Calendar and Reminders mapping, Zoom, Teams, Webex, Meet and Todoist fixtures | ${{ steps.contracts.outcome }} |
+          | Execution | Domain, SQLite schema 0 → 1, rollback and widget snapshots with fixture data | ${{ steps.domain.outcome }} |
+          | Execution | UTC, Madrid and Los Angeles | ${{ steps.zones.outcome }} |
+          | Execution | Service tests including simulated clocks and failures | ${{ steps.services.outcome }} |
+          | Execution | Native sync, sharing and booking clients over loopback HTTP | ${{ steps.clients.outcome }} |
+          | Execution | Radicale and Xandikos on loopback | ${{ steps.dav.outcome }} |
+          | Execution | AppKit window, views, editor, undo and redo | ${{ steps.ui.outcome }} |
+          | Execution | Accessibility actions in the chronological list | ${{ steps.accessibility.outcome }} |
+          | Execution | AppleScript dictionary extraction | ${{ steps.dictionary.outcome }} |
+          | Compilation | Raycast extension | ${{ steps.raycast.outcome }} |
+
+          Synthetic records and temporary stores only. Live personal accounts, cross-device sync and distribution signing require separate checks.
+          REPORT
