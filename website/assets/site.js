@@ -94,6 +94,7 @@ dialog.addEventListener('click',e => {
   if (e.target === dialog || e.target.closest('a')) dialog.close();
 });
 document.addEventListener('keydown',e => {
+  if ($('#test-dialog')?.open) return;
   if ((e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !dialog.open)) {
     e.preventDefault();
     search();

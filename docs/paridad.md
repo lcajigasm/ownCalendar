@@ -153,3 +153,71 @@ Cada fila describe la conexión indicada en ownCalendar 0.1. El guion indica que
 | Red local · descubrimiento | — | — | — | — | Nombre y puerto |
 
 Las pruebas de ICS y CalDAV usan dos identificadores de cuenta por origen, una serie con excepción, un asistente, una tarea, un adjunto y un campo desconocido. Los servidores locales Radicale y Xandikos verifican la actualización por ETag. El servidor propio se prueba con tres sesiones de dos cuentas. Faltan pruebas con cuentas externas y otros dispositivos.
+
+## Pruebas comparativas con cuentas de ensayo
+
+Usa dos cuentas ficticias, un calendario vacío y dos dispositivos. Ejecuta cada fila por separado en cada producto, primero con red y después sin red. Cuenta las acciones desde la vista inicial hasta la confirmación. Registra errores y cambios tras reconectar. No introduzcas datos personales, enlaces privados ni claves. Las condiciones esperadas son criterios de prueba. Aún no se han medido los resultados en ambas aplicaciones.
+
+![Registro de prueba](images/test-log.png)
+
+## Planificar la semana
+
+| Prueba | Producto y enlace | Versión y plan | Entorno | Pasos | Comprobar | Resultado e incidencia | Estado |
+|---|---|---|---|---|---|---|---|
+| `W1-B` | [BusyCal](https://www.busymac.com/docs/busycal/70588-week-view#customizedays) | 2026.4.8 · Plan por verificar | Mac | Abrir Semana y elegir cinco días | Número de columnas y día inicial | — | Sin ejecutar |
+| `W1-F` | [Fantastical](https://flexibits.com/fantastical/help/calendar-views) | Por verificar | Mac | Abrir Semana y elegir cinco días | Número de columnas y día inicial | — | Sin ejecutar |
+| `W2-B` | [BusyCal](https://www.busymac.com/docs/busycal/70588-week-view#all-day-section) | 2026.4.8 · Plan por verificar | Mac | Crear una cita de día completo el martes | Solo ocupa el martes | — | Sin ejecutar |
+| `W2-F` | [Fantastical](https://flexibits.com/fantastical/help/adding-events-and-tasks) | Por verificar | Mac | Crear una cita de día completo el martes | Solo ocupa el martes | — | Sin ejecutar |
+| `W3-B` | [BusyCal](https://www.busymac.com/docs/busycal/70588-week-view#creating-overlapping-events) | 2026.4.8 · Plan por verificar | Mac | Añadir citas de 9 a 10 y de 9:30 a 11 | Ambas citas se pueden seleccionar | — | Sin ejecutar |
+| `W3-F` | [Fantastical](https://flexibits.com/fantastical/help/adding-events-and-tasks) | Por verificar | Mac | Añadir citas de 9 a 10 y de 9:30 a 11 | Ambas citas se pueden seleccionar | — | Sin ejecutar |
+| `W4-B` | [BusyCal](https://www.busymac.com/docs/busycal/70588-week-view#changing-event-times) | 2026.4.8 · Plan por verificar | Mac | Arrastrar la segunda cita al jueves | Dura 90 minutos y no se duplica | — | Sin ejecutar |
+| `W4-F` | [Fantastical](https://flexibits.com/fantastical/help/editing-events-and-tasks) | Por verificar | Mac | Arrastrar la segunda cita al jueves | Dura 90 minutos y no se duplica | — | Sin ejecutar |
+| `W5-B` | [BusyCal](https://www.busymac.com/docs/busycal/70588-week-view#multiple-time-zones) | 2026.4.8 · Plan por verificar | Mac | Mostrar Madrid y Nueva York en marzo | Diferencia horaria antes y después del cambio de hora | — | Sin ejecutar |
+| `W5-F` | [Fantastical](https://flexibits.com/fantastical/help/settings) | Por verificar | Mac | Mostrar Madrid y Nueva York en marzo | Diferencia horaria antes y después del cambio de hora | — | Sin ejecutar |
+| `W6-B` | [BusyCal](https://www.busymac.com/docs/busycal/70623-syncing-busycal-with-an-ios-device) | 2026.4.8 · Plan por verificar | Sincronización | Editar el jueves y consultar el segundo dispositivo | Una sola versión tras reconectar | — | Sin ejecutar |
+| `W6-F` | [Fantastical](https://flexibits.com/fantastical/help/getting-started) | Por verificar | Sincronización | Editar el jueves y consultar el segundo dispositivo | Una sola versión tras reconectar | — | Sin ejecutar |
+
+## Cambiar una invitación
+
+| Prueba | Producto y enlace | Versión y plan | Entorno | Pasos | Comprobar | Resultado e incidencia | Estado |
+|---|---|---|---|---|---|---|---|
+| `I1-B` | [BusyCal](https://www.busymac.com/docs/busycal/70615-meetings-and-invitations#sending-meeting-invitations) | 2026.4.8 · Plan por verificar | Mac | Invitar a la segunda cuenta a una serie semanal | Una invitación con la serie correcta | — | Sin ejecutar |
+| `I1-F` | [Fantastical](https://flexibits.com/fantastical/help/invitations) | Por verificar | Mac | Invitar a la segunda cuenta a una serie semanal | Una invitación con la serie correcta | — | Sin ejecutar |
+| `I2-B` | [BusyCal](https://www.busymac.com/docs/busycal/70615-meetings-and-invitations#receiving-meeting-invitations) | 2026.4.8 · Plan por verificar | Mac | Aceptar desde la segunda cuenta | El organizador ve la respuesta | — | Sin ejecutar |
+| `I2-F` | [Fantastical](https://flexibits.com/fantastical/help/invitations) | Por verificar | Mac | Aceptar desde la segunda cuenta | El organizador ve la respuesta | — | Sin ejecutar |
+| `I3-B` | [BusyCal](https://www.busymac.com/docs/busycal/70596-repeating-events) | 2026.4.8 · Plan por verificar | Mac | Mover solo la segunda reunión una hora | Las demás fechas se conservan | — | Sin ejecutar |
+| `I3-F` | [Fantastical](https://flexibits.com/fantastical/help/editing-events-and-tasks) | Por verificar | Mac | Mover solo la segunda reunión una hora | Las demás fechas se conservan | — | Sin ejecutar |
+| `I4-B` | [BusyCal](https://www.busymac.com/docs/busycal/70615-meetings-and-invitations#propose-meeting-times) | 2026.4.8 · Plan por verificar | Mac | Proponer otra hora desde la cuenta invitada | El organizador puede revisar la propuesta | — | Sin ejecutar |
+| `I4-F` | [Fantastical](https://flexibits.com/fantastical/help/invitations) | Por verificar | Mac | Proponer otra hora desde la cuenta invitada | El organizador puede revisar la propuesta | — | Sin ejecutar |
+| `I5-B` | [BusyCal](https://www.busymac.com/docs/busycal/70615-meetings-and-invitations#cancelling-meetings) | 2026.4.8 · Plan por verificar | Sincronización | Cancelar la segunda reunión y volver a sincronizar | Se retira solo esa fecha en las dos cuentas | — | Sin ejecutar |
+| `I5-F` | [Fantastical](https://flexibits.com/fantastical/help/invitations) | Por verificar | Sincronización | Cancelar la segunda reunión y volver a sincronizar | Se retira solo esa fecha en las dos cuentas | — | Sin ejecutar |
+
+## Completar una tarea vencida
+
+| Prueba | Producto y enlace | Versión y plan | Entorno | Pasos | Comprobar | Resultado e incidencia | Estado |
+|---|---|---|---|---|---|---|---|
+| `T1-B` | [BusyCal](https://www.busymac.com/docs/busycal/70594-tasks#creating-to-dos) | 2026.4.8 · Plan por verificar | Mac | Crear una tarea con vencimiento ayer | La lista indica el retraso | — | Sin ejecutar |
+| `T1-F` | [Fantastical](https://flexibits.com/fantastical/help/adding-events-and-tasks) | Por verificar | Mac | Crear una tarea con vencimiento ayer | La lista indica el retraso | — | Sin ejecutar |
+| `T2-B` | [BusyCal](https://www.busymac.com/docs/busycal/70594-tasks#show-to-dos-in-the-calendar) | 2026.4.8 · Plan por verificar | Mac | Mostrar la tarea en Semana y volver a la lista | Se conserva el vencimiento original | — | Sin ejecutar |
+| `T2-F` | [Fantastical](https://flexibits.com/fantastical/help/calendar-views) | Por verificar | Mac | Mostrar la tarea en Semana y volver a la lista | Se conserva el vencimiento original | — | Sin ejecutar |
+| `T3-B` | [BusyCal](https://www.busymac.com/docs/busycal/sub-tasks) | 2026.4.8 · Plan por verificar | Mac | Añadir una subtarea y completar la principal | Estado de la subtarea y aviso previo | — | Sin ejecutar |
+| `T3-F` | [Fantastical](https://flexibits.com/fantastical/help/editing-events-and-tasks) | Por verificar | Mac | Añadir una subtarea y completar la principal | Estado de la subtarea y aviso previo | — | Sin ejecutar |
+| `T4-B` | [BusyCal](https://www.busymac.com/docs/busycal/70594-tasks#repeating-to-dos) | 2026.4.8 · Plan por verificar | Mac | Repetir cada viernes y completar una vez | Una sola próxima fecha | — | Sin ejecutar |
+| `T4-F` | [Fantastical](https://flexibits.com/fantastical/help/adding-events-and-tasks) | Por verificar | Mac | Repetir cada viernes y completar una vez | Una sola próxima fecha | — | Sin ejecutar |
+| `T5-B` | [BusyCal](https://www.busymac.com/docs/busycal/114450-using-busycal-with-reminders) | 2026.4.8 · Plan por verificar | Sincronización | Reabrir la tarea desde el segundo dispositivo | Un solo elemento pendiente en los dos equipos | — | Sin ejecutar |
+| `T5-F` | [Fantastical](https://flexibits.com/fantastical/help/getting-started) | Por verificar | Sincronización | Reabrir la tarea desde el segundo dispositivo | Un solo elemento pendiente en los dos equipos | — | Sin ejecutar |
+
+## Reservar una cita
+
+| Prueba | Producto y enlace | Versión y plan | Entorno | Pasos | Comprobar | Resultado e incidencia | Estado |
+|---|---|---|---|---|---|---|---|
+| `R1-B` | [BusyCal](https://www.busymac.com/docs/bookings/bookings-and-requests/) | 2026.4.8 · Plan por verificar | Web | Publicar dos huecos con aprobación manual | Solo se muestran los dos huecos | — | Sin ejecutar |
+| `R1-F` | [Fantastical](https://flexibits.com/fantastical/help/openings) | Por verificar | Web | Publicar dos huecos con aprobación manual | Solo se muestran los dos huecos | — | Sin ejecutar |
+| `R2-B` | [BusyCal](https://www.busymac.com/docs/bookings/bookings-and-requests/) | 2026.4.8 · Plan por verificar | Web | Abrir el enlace en otra zona horaria | La hora local representa el mismo instante | — | Sin ejecutar |
+| `R2-F` | [Fantastical](https://flexibits.com/fantastical/help/openings) | Por verificar | Web | Abrir el enlace en otra zona horaria | La hora local representa el mismo instante | — | Sin ejecutar |
+| `R3-B` | [BusyCal](https://www.busymac.com/docs/bookings/bookings-and-requests/) | 2026.4.8 · Plan por verificar | Web | Solicitar el mismo hueco desde dos sesiones | Nunca se confirman dos reservas simultáneas | — | Sin ejecutar |
+| `R3-F` | [Fantastical](https://flexibits.com/fantastical/help/openings) | Por verificar | Web | Solicitar el mismo hueco desde dos sesiones | Nunca se confirman dos reservas simultáneas | — | Sin ejecutar |
+| `R4-B` | [BusyCal](https://www.busymac.com/docs/bookings/bookings-and-requests/) | 2026.4.8 · Plan por verificar | Mac | Aprobar una solicitud y revisar el calendario | Una cita y una confirmación | — | Sin ejecutar |
+| `R4-F` | [Fantastical](https://flexibits.com/fantastical/help/openings) | Por verificar | Mac | Aprobar una solicitud y revisar el calendario | Una cita y una confirmación | — | Sin ejecutar |
+| `R5-B` | [BusyCal](https://www.busymac.com/docs/bookings/bookings-and-requests/) | 2026.4.8 · Plan por verificar | Web | Retirar la página y volver a abrir el enlace | No se admiten más solicitudes | — | Sin ejecutar |
+| `R5-F` | [Fantastical](https://flexibits.com/fantastical/help/openings) | Por verificar | Web | Retirar la página y volver a abrir el enlace | No se admiten más solicitudes | — | Sin ejecutar |

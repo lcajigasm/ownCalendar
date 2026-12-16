@@ -140,4 +140,8 @@ For the [upgrade and rollback drill](https://lcajigasm.github.io/ownCalendar/en/
 
 See the [performance measurements](https://lcajigasm.github.io/ownCalendar/en/performance.html), [feature coverage](https://lcajigasm.github.io/ownCalendar/en/coverage.html) and [implementation checklist](TODO.md) for what has been tested and what remains open. The deployment target still needs validation on a physical Mac running macOS 14.
 
+### Compare calendar workflows
+
+The [comparison worksheet](https://lcajigasm.github.io/ownCalendar/en/coverage.html) includes 42 checks for weekly planning, invitation changes, overdue tasks and bookings. Select **Record test** to log the app version, account plan, actions, errors and outcome. Online and offline runs are independent. Export the JSON before closing the tab. Import it to resume in any of the five languages. The worksheet runs locally and sends no test results to GitHub.
+
 The [Spanish guide](GUIDE.es.md) and [reference documents](docs/) feed the multilingual website. Follow the [documentation build instructions](website/CONTRIBUTING.txt) to check links, translations and screenshots. Choose **Archivo → Diagnóstico y soporte** to preview a local text report. You can opt into aggregate counts before saving. When [reporting an issue](https://github.com/lcajigasm/ownCalendar/issues/new?template=preview.yml), include your macOS version, build commit and steps using sample events. Remove personal data and account keys from attachments.

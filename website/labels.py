@@ -3,6 +3,28 @@ GROUPS = {'basics':['start','calendar','migration','sources','meetings'],
           'services':['sync','booking','automation','extensions'],
           'reference':['shortcuts','privacy','development','performance','coverage','plan']}
 TEXT = """
+shot_test-log|Registro local de una prueba de planificación semanal|Local test log for weekly planning|Journal local de planification hebdomadaire|Lokales Testprotokoll zur Wochenplanung|Registro locale della pianificazione settimanale
+record|Registrar prueba|Record test|Noter le test|Test erfassen|Registra prova
+worksheet|Registro de pruebas|Test log|Journal de tests|Testprotokoll|Registro delle prove
+localLog|Los resultados solo permanecen en esta pestaña. Exporta el registro antes de salir o cambiar de idioma.|Results stay in this tab only. Export the log before leaving or changing languages.|Les résultats restent dans cet onglet. Exportez le journal avant de quitter la page ou de changer de langue.|Ergebnisse bleiben nur in diesem Tab. Exportiere das Protokoll vor dem Verlassen oder Sprachwechsel.|I risultati restano solo in questa scheda. Esporta il registro prima di uscire o cambiare lingua.
+exportLog|Exportar JSON|Export JSON|Exporter le JSON|JSON exportieren|Esporta JSON
+importLog|Importar JSON|Import JSON|Importer le JSON|JSON importieren|Importa JSON
+invalidLog|Archivo no válido o con resultados en conflicto. Se conserva el registro actual.|Invalid file or conflicting results. The current log is unchanged.|Fichier invalide ou résultats incompatibles. Le journal actuel est conservé.|Ungültige Datei oder widersprüchliche Ergebnisse. Das aktuelle Protokoll bleibt erhalten.|File non valido o risultati in conflitto. Il registro attuale resta invariato.
+connection|Conexión|Connection|Connexion|Verbindung|Connessione
+onlineRun|Con red|Online|En ligne|Online|Online
+offlineRun|Sin red|Offline|Hors ligne|Offline|Offline
+testVersion|Versión probada|Version tested|Version testée|Getestete Version|Versione provata
+testPlan|Plan de la cuenta|Account plan|Abonnement|Kontotarif|Piano dell’account
+stepCount|Acciones|Actions|Actions|Aktionen|Azioni
+errorCount|Errores|Errors|Erreurs|Fehler|Errori
+observed|Resultado observado|Observed outcome|Résultat observé|Beobachtetes Ergebnis|Risultato osservato
+issueRef|Incidencia o diferencia|Issue or difference|Incident ou écart|Problem oder Abweichung|Problema o differenza
+runState|Estado|Status|État|Status|Stato
+passRun|Coincide|Matches|Conforme|Entspricht der Erwartung|Conforme
+failRun|Difiere|Differs|Différent|Weicht ab|Diverso
+blockedRun|Bloqueada|Blocked|Bloqué|Blockiert|Bloccata
+saveRun|Guardar en la pestaña|Save in tab|Enregistrer dans l’onglet|Im Tab speichern|Salva nella scheda
+completedRuns|Registros|Records|Entrées|Einträge|Registrazioni
 shot_chronological-en|Lista cronológica en inglés con reloj de 12 horas|English chronological list using a 12-hour clock|Liste chronologique en anglais avec horloge sur 12 heures|Englische Terminliste mit 12-Stunden-Uhr|Elenco cronologico in inglese con orologio a 12 ore
 shot_outlook|Outlook con reuniones de Teams, tareas y salas de ejemplo|Outlook with sample Teams meetings, tasks and rooms|Outlook avec exemples de réunions Teams, tâches et salles|Outlook mit Beispielen für Teams-Besprechungen, Aufgaben und Räume|Outlook con esempi di riunioni Teams, attività e sale
 shot_google|Calendario de Google, enlace de Meet y subtareas de ejemplo|Google calendar, Meet link and sample subtasks|Agenda Google, lien Meet et exemples de sous-tâches|Google-Kalender, Meet-Link und Beispielunteraufgaben|Calendario Google, link Meet e sottoattività di esempio

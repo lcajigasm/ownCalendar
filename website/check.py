@@ -42,7 +42,19 @@ for lang in LANGS:
         for heading in page.select('article h2'):
             assert any(row[0]==path.name+'#'+heading['id'] for row in search),path
         if name=='coverage':
-            chapters, access, fields = page.select('article table')
+            chapters, access, fields, *walkthroughs = page.select('article table')
+            assert len(walkthroughs)==4 and page.select_one('#test-dialog'),path
+            cases={}
+            for table in walkthroughs:
+                for row in table.select('tbody tr'):
+                    cells=row.select('td')
+                    assert len(cells)==8 and cells[1].a and cells[6].text.strip()=='—',path
+                    case=cells[0].code.text
+                    assert case not in cases,path
+                    cases[case]=cells[1].a.text
+            assert len(cases)==42,path
+            for case,product in cases.items():
+                assert cases[case[:-1]+'F']=='Fantastical' and cases[case[:-1]+'B']=='BusyCal',case
             assert len(chapters.select('tbody tr')) == 105, path
             def providers(table):
                 rows=table.select('tbody tr')

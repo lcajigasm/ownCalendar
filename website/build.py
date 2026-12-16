@@ -68,10 +68,46 @@ def welcome(t):
       <img src="../assets/cover.svg" alt="" width="430" height="330"></section>
       <h2 class="explore">{t['explore']}</h2><section class="cards">{cards}</section>{screenshot("week",t)}"""
 
+def worksheet(t):
+    return f"""
+    <section id="worksheet" hidden>
+      <h3>{t['worksheet']}</h3>
+      <p>{t['localLog']}</p>
+      <div class="record-bar">
+        <output id="run-count" data-label="{t['completedRuns']}"></output>
+        <button id="export-runs" disabled>{t['exportLog']}</button>
+        <button id="import-runs">{t['importLog']}</button>
+        <input hidden type="file" id="run-file" accept=".json">
+      </div>
+      <p id="run-error" role="alert" hidden>{t['invalidLog']}</p>
+      <dialog id="test-dialog" aria-labelledby="test-heading" data-record="{t['record']}">
+        <form id="test-form" autocomplete="off">
+          <h3 id="test-heading"></h3>
+          <div class="test-wide" id="test-instructions"></div>
+          <label>{t['connection']}<select name="network"><option value="online">{t['onlineRun']}</option><option value="offline">{t['offlineRun']}</option></select></label>
+          <label>{t['runState']}<select name="status" required><option value="">—</option><option value="pass">{t['passRun']}</option><option value="fail">{t['failRun']}</option><option value="blocked">{t['blockedRun']}</option></select></label>
+          <label>{t['testVersion']}<input name="version" required maxlength="80" pattern=".*\\S.*"></label>
+          <label>{t['testPlan']}<input name="plan" required maxlength="80" pattern=".*\\S.*"></label>
+          <label>{t['stepCount']}<input name="steps" type="number" min="0" max="99999" required></label>
+          <label>{t['errorCount']}<input name="errors" type="number" min="0" max="99999" required></label>
+          <label class="test-wide">{t['observed']}<textarea name="outcome" required maxlength="1000"></textarea></label>
+          <label class="test-wide">{t['issueRef']}<input name="issue" maxlength="200"></label>
+          <button type="button" id="cancel-test">{t['close']}</button>
+          <button type="submit">{t['saveRun']}</button>
+        </form>
+      </dialog>
+    </section>
+    <script defer src="../assets/worksheet.js"></script>"""
+
 def chapter(name,t,soup,search):
     for image in soup.select('p > img'):
         key = Path(image['src']).stem
         image.parent.replace_with(BeautifulSoup(screenshot(key,t),'html.parser').figure)
+    if name=='coverage':
+        chapters, _, _, *groups = soup.select('table')
+        for table in [chapters, *groups]:
+            table['class']='recordable'
+        chapters.parent.insert_before(BeautifulSoup(worksheet(t),'html.parser'))
     position=ROUTES.index(name)
     section=next(k for k in GROUPS if name in GROUPS[k])
     toc=''
