@@ -56,9 +56,11 @@ Cada casilla se convierte en una incidencia. Registrar responsable, dependencias
 
 ## 00 · Fijar alcance y preparar el proyecto
 
+Base técnica del prototipo · SwiftUI para ventanas y ajustes, AppKit para la tabla cronológica, teclado y origen de arrastre. El destino de compilación es macOS 14.0. El ejecutable Release incluye arm64 y x86_64. Se verificó la ejecución en arm64 con macOS 27.3. La semana densa registró 512,9 MiB de pico y 0,039 % de un núcleo en reposo al repetir la medición. Quedan abiertas las pruebas físicas con Intel y macOS 14 y la revisión con VoiceOver.
+
 - [ ] Crear docs/paridad.md con una fila por capítulo de ambos índices y subfunción observable. Anotar producto, versión, plan, enlace, pasos, resultado, incidencia y estado. Distinguir app de Mac, web, extensión y sincronización con otros dispositivos. Repetir la revisión antes de publicar.
 - [ ] Con cuentas de prueba, reproducir en ambas apps la planificación semanal, una invitación modificada, una tarea vencida y una reserva. Medir pasos, errores y funcionamiento sin red. Diseñar flujos e iconos propios.
-- [ ] Validar como punto de partida macOS 14+, Swift, SwiftUI para ventanas y ajustes, AppKit para cuadrículas, teclado y arrastre. Probar rendimiento y accesibilidad con una semana densa antes de fijar la versión mínima y las arquitecturas.
+- [x] Validar como punto de partida macOS 14+, Swift, SwiftUI para ventanas y ajustes, AppKit para cuadrículas, teclado y arrastre. Probar rendimiento y accesibilidad con una semana densa antes de fijar la versión mínima y las arquitecturas.
 - [x] Crear proyecto Xcode, esquema compartido, configuraciones Debug/Release, identificadores, sandbox y paquetes Domain, Storage, Sync, Providers, CalendarUI y Automation. Separar app, widgets y futuros servicios web.
 - [x] Configurar CI en macOS con compilación limpia, pruebas unitarias y de interfaz, formato y detección de secretos. Inyectar reloj, zona, idioma, red y almacén. Generar datos sintéticos reproducibles.
 

@@ -27,7 +27,7 @@ These builds use an ad hoc signature and have no Developer ID signature or Apple
 1. Choose **Empezar sin conectar cuentas** to start with a local calendar.
 2. Type `Dentista el próximo martes de 9 a 10 en Madrid` and press Return. Check the date, time and location in the editor before saving.
 3. Add `Tarea: Llamar a Ana cada dos viernes #Casa !30m`. Open **Panel de tareas** to complete or reopen it.
-4. Switch to **Semana**, drag an event to a different day and press **⌘Z** to undo. Use **⌘T** to return to today or **⌘J** to jump to a date.
+4. Switch to **Semana**, drag an event to a different day and press **⌘Z** to undo. Press **⇧⌘L** for a chronological list of the current day or week. Use **⌘T** to return to today or **⌘J** to jump to a date.
 5. Open **Huecos** to see available times. Hidden calendars still count toward availability.
 
 | Review an event before saving | Find a meeting time |

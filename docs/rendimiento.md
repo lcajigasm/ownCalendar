@@ -23,3 +23,11 @@ Los tres ensayos cumplen 2000 ms para apertura y 200 ms para los dos percentiles
 ![Semana con citas de ejemplo](images/week.png)
 
 Después de `scripts/xcode.sh`, ejecuta `.build/Xcode/Build/Products/Release/OwnCalendar.app/Contents/MacOS/OwnCalendar --smoke-test --dense-week`. Se abre la ventana de Semana sobre una agenda temporal de 100 000 citas distribuidas en 20 calendarios, con 700 citas semanales. Se dejan cuatro segundos para estabilizar la vista y se mide el tiempo de CPU del proceso durante diez segundos. La ventana Release registró un pico de 542,0 MiB y un 0,035 % de un núcleo en reposo. Esta prueba omite cuentas reales y sondeo de red. La traza independiente de Time Profiler de la última ejecución produjo 3931 muestras exportadas.
+
+![Semana en orden cronológico](images/chronological.png)
+
+La prueba de accesibilidad usa la lista cronológica de AppKit de la misma semana. Comprueba el desplazamiento con la flecha abajo y el rol de botón, título, calendario y horario de 700 citas. Activa la última cita mediante la acción de accesibilidad y verifica que aparece su inspector. Esta comprobación interna no evalúa la locución de VoiceOver ni el árbol completo de la cuadrícula gráfica.
+
+```sh
+.build/Xcode/Build/Products/Release/OwnCalendar.app/Contents/MacOS/OwnCalendar --smoke-test --dense-week --audit-accessibility
+```

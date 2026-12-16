@@ -10,6 +10,7 @@ let denseWeek = smoke && CommandLine.arguments.contains("--dense-week")
   static var firstWindow = false
   static var secondWindow = false
   static var editor = false
+  static var inspected = false
   static var independent = false
 }
 @main struct OwnCalendar: App {
@@ -50,6 +51,15 @@ let denseWeek = smoke && CommandLine.arguments.contains("--dense-week")
           try? await Task.sleep(for: .seconds(4))
           guard NSApp.windows.contains(where: { $0.isVisible }), WindowCheck.firstWindow else {
             exit(12)
+          }
+          if CommandLine.arguments.contains("--audit-accessibility") {
+            guard auditDenseWeek() else { exit(16) }
+            for _ in 0..<50 where !WindowCheck.inspected {
+              try? await Task.sleep(for: .milliseconds(100))
+            }
+            guard WindowCheck.inspected else { exit(17) }
+            print("Inspector abierto desde accesibilidad")
+            exit(0)
           }
           var before = rusage()
           var after = rusage()

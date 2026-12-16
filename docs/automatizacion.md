@@ -7,6 +7,7 @@
 | Combinación | Acción |
 |---|---|
 | ⌘← y ⌘→ | Periodo anterior y siguiente |
+| ⇧⌘L | Día y semana en orden cronológico. Usa las flechas y pulsa Intro o Espacio para abrir la cita. |
 | ⌘T | Hoy |
 | ⌘J | Elegir fecha y hora |
 | ⌘N | Abrir otra ventana de agenda |

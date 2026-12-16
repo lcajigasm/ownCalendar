@@ -16,6 +16,8 @@ struct TimeGrid: View {
   @AppStorage("workEnds") var workEnds = 18
   @AppStorage("otherZone") var otherZone = "UTC"
   @AppStorage("secondScale") var secondScale = false
+  @LocalState private var chronological =
+    smoke && CommandLine.arguments.contains("--audit-accessibility")
   let c = Calendar.current
   var dates: [Date] {
     (0..<days).compactMap { c.date(byAdding: .day, value: $0, to: first) }.filter {
@@ -37,12 +39,14 @@ struct TimeGrid: View {
         } label: {
           Image(systemName: "plus.magnifyingglass")
         }.accessibilityLabel("Acercar").keyboardShortcut("+", modifiers: .command)
+        Toggle("Orden cronológico", isOn: $chronological).toggleStyle(.button).keyboardShortcut(
+          "l", modifiers: [.command, .shift])
         Toggle("Otra zona", isOn: $secondScale)
         if secondScale {
-          Picker("", selection: $otherZone) {
+          Picker("Segunda zona horaria", selection: $otherZone) {
             ForEach(["UTC"] + TimeZone.knownTimeZoneIdentifiers.filter { $0 != "UTC" }, id: \.self)
             { Text($0) }
-          }.frame(width: 170)
+          }.labelsHidden().frame(width: 170)
         }
         Spacer()
         Menu("Jornada") {
@@ -53,62 +57,72 @@ struct TimeGrid: View {
           Stepper("Fin \(workEnds)", value: $workEnds, in: (workStarts + 1)...24)
         }
       }
-      HStack(alignment: .top, spacing: 2) {
-        Text("Día").font(.caption).frame(width: secondScale ? 88 : 44)
-        ForEach(dates, id: \.self) { day in
-          VStack(spacing: 1) {
-            Button {
-              date = day
-            } label: {
-              Text(day, format: .dateTime.weekday().day()).bold()
-            }.buttonStyle(.plain)
-            let events = rows.filter { $0.allDay && $0.start < tomorrow(day) && $0.end > day }
-            ForEach(events.prefix(2), id: \.key) { item in
-              Button(item.title) { selection = item }.lineLimit(1)
-            }
-            if events.count > 2 {
-              Menu("+\(events.count-2)") {
-                ForEach(events.dropFirst(2), id: \.key) { item in
-                  Button(item.title) { selection = item }
+      if chronological {
+        let visible = dates.map { $0..<tomorrow($0) }
+        ChronologicalGrid(
+          rows: rows.filter { item in
+            visible.contains { item.start < $0.upperBound && item.end > $0.lowerBound }
+          }.sorted { $0.start < $1.start }, selection: $selection)
+      } else {
+        HStack(alignment: .top, spacing: 2) {
+          Text("Día").font(.caption).frame(width: secondScale ? 88 : 44)
+          ForEach(dates, id: \.self) { day in
+            VStack(spacing: 1) {
+              Button {
+                date = day
+              } label: {
+                Text(day, format: .dateTime.weekday().day()).bold()
+              }.buttonStyle(.plain)
+                .accessibilityLabel(day.formatted(date: .complete, time: .omitted))
+              let events = rows.filter { $0.allDay && $0.start < tomorrow(day) && $0.end > day }
+              ForEach(events.prefix(2), id: \.key) { item in
+                Button(item.title) { selection = item }.lineLimit(1).accessibilityLabel(
+                  item.title + " · " + item.group + " · Todo el día")
+              }
+              if events.count > 2 {
+                Menu("+\(events.count-2)") {
+                  ForEach(events.dropFirst(2), id: \.key) { item in
+                    Button(item.title) { selection = item }
+                  }
                 }
               }
-            }
-          }.frame(maxWidth: .infinity)
+            }.frame(maxWidth: .infinity)
+          }
         }
-      }
-      GeometryReader { viewport in
-        ScrollViewReader { proxy in
-          ScrollView {
-            HStack(alignment: .top, spacing: 2) {
-              VStack(spacing: 0) {
-                ForEach(0..<25, id: \.self) { h in
-                  HStack(spacing: 2) {
-                    if secondScale {
-                      Text(first.addingTimeInterval(Double(h) * 3600), style: .time).environment(
-                        \.timeZone, TimeZone(identifier: otherZone) ?? .current
-                      ).foregroundStyle(.secondary)
-                    }
-                    Text(first.addingTimeInterval(Double(h) * 3600), style: .time)
-                  }.font(.caption2).monospacedDigit().frame(
-                    width: secondScale ? 88 : 44, height: height, alignment: .top
-                  ).id(h)
+        GeometryReader { viewport in
+          ScrollViewReader { proxy in
+            ScrollView {
+              HStack(alignment: .top, spacing: 2) {
+                VStack(spacing: 0) {
+                  ForEach(0..<25, id: \.self) { h in
+                    HStack(spacing: 2) {
+                      if secondScale {
+                        Text(first.addingTimeInterval(Double(h) * 3600), style: .time).environment(
+                          \.timeZone, TimeZone(identifier: otherZone) ?? .current
+                        ).foregroundStyle(.secondary)
+                      }
+                      Text(first.addingTimeInterval(Double(h) * 3600), style: .time)
+                    }.font(.caption2).monospacedDigit().frame(
+                      width: secondScale ? 88 : 44, height: height, alignment: .top
+                    ).id(h)
+                  }
                 }
+                ForEach(dates, id: \.self) { day in column(day) }
               }
-              ForEach(dates, id: \.self) { day in column(day) }
+            }.onChange(of: viewport.size.height, initial: true) { _, size in
+              if hoursVisible > 0 { height = max(12, size / Double(hoursVisible)) }
             }
-          }.onChange(of: viewport.size.height, initial: true) { _, size in
-            if hoursVisible > 0 { height = max(12, size / Double(hoursVisible)) }
-          }
-          .onChange(of: hoursVisible) { _, n in
-            if n > 0 { height = max(12, viewport.size.height / Double(n)) }
-          }
-          .simultaneousGesture(
-            MagnifyGesture().onEnded { value in
-              hoursVisible = 0
-              height = min(144, max(36, height * value.magnification))
+            .onChange(of: hoursVisible) { _, n in
+              if n > 0 { height = max(12, viewport.size.height / Double(n)) }
             }
-          )
-          .onAppear { proxy.scrollTo(max(0, workStarts - 1), anchor: .top) }
+            .simultaneousGesture(
+              MagnifyGesture().onEnded { value in
+                hoursVisible = 0
+                height = min(144, max(36, height * value.magnification))
+              }
+            )
+            .onAppear { proxy.scrollTo(max(0, workStarts - 1), anchor: .top) }
+          }
         }
       }
     }
@@ -132,7 +146,7 @@ struct TimeGrid: View {
             .onTapGesture(count: 2) { location in
               draft = Draft(
                 row: Item(at: instant.addingTimeInterval(floor(location.y / height * 4) * 900)))
-            }.accessibilityLabel(instant.formatted()).accessibilityAction {
+            }.accessibilityLabel("Crear cita · " + instant.formatted()).accessibilityAction {
               draft = Draft(row: Item(at: instant))
             }
           }
@@ -190,13 +204,15 @@ struct TimeGrid: View {
         in: RoundedRectangle(cornerRadius: 4)
       ).clipped()
     }.buttonStyle(.plain)
-      .accessibilityLabel(item.title + " · " + item.group)
+      .accessibilityLabel((item.task ? "Tarea · " : "Cita · ") + item.title + " · " + item.group)
       .accessibilityValue(item.start.formatted() + " – " + item.end.formatted())
       .accessibilityHint("Abrir el inspector")
       .draggable(item.key)
       .overlay(alignment: .bottom) {
         if item.remote == nil {
-          Capsule().fill(.secondary).frame(width: min(width, 28), height: 4).padding(.vertical, 2)
+          Capsule().accessibilityHidden(true).foregroundStyle(.secondary).frame(
+            width: min(width, 28), height: 4
+          ).padding(.vertical, 2)
             .gesture(
               DragGesture().onEnded { value in
                 var resized = item

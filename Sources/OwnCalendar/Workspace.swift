@@ -566,7 +566,9 @@ struct Workspace: View {
           pinned = false
         }
       }
-      Text(row.title).font(.title2.bold())
+      Text(row.title).font(.title2.bold()).onAppear {
+        if denseWeek && row.title == "Prueba 699" { WindowCheck.inspected = true }
+      }
       if settings.combine {
         ForEach(
           allRows.filter {
