@@ -29,9 +29,14 @@ def check_gallery(page):
     assert not viewer.is_visible() and first.evaluate('a => a === document.activeElement')
 
 def check_worksheet(page):
-    assert page.locator('.log-test').count()==147
+    assert page.locator('.log-test').count()==163
     case=page.locator('tr').filter(has=page.locator('code',has_text='W1-B')).locator('button')
     dialog=page.locator('#test-dialog')
+    widget=page.locator('tr').filter(has=page.locator('code',has_text='G8-F'))
+    widget.locator('button').click(timeout=4000)
+    assert 'Fantastical · G8-F' in dialog.locator('#test-heading').inner_text()
+    assert widget.locator('td').nth(5).inner_text() in dialog.locator('#test-instructions').inner_text()
+    page.keyboard.press('Escape')
     for mode in ('online','offline'):
         case.click(timeout=4000)
         assert dialog.locator('[name=network]').input_value()==mode
@@ -49,7 +54,7 @@ def check_worksheet(page):
     assert all(r['steps']==5 and r['errors']==0 and r['product']=='BusyCal' and r['id']=='W1-B' for r in data['records'])
     page.reload()
     page.locator('#run-file').set_input_files(path)
-    page.wait_for_function("document.querySelector('#run-count').textContent.includes('2 / 294')",timeout=3000)
+    page.wait_for_function("document.querySelector('#run-count').textContent.includes('2 / 326')",timeout=3000)
     data['records'][1]['steps']=7
     page.locator('#run-file').set_input_files(dict(name='conflict.json',mimeType='application/json',buffer=json.dumps(data).encode()))
     page.wait_for_selector('#run-error',timeout=3000)

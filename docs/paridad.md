@@ -221,3 +221,24 @@ Usa dos cuentas ficticias, un calendario vacío y dos dispositivos. Ejecuta cada
 | `R4-F` | [Fantastical](https://flexibits.com/fantastical/help/openings) | Por verificar | Mac | Aprobar una solicitud y revisar el calendario | Una cita y una confirmación | — | Sin ejecutar |
 | `R5-B` | [BusyCal](https://www.busymac.com/docs/bookings/bookings-and-requests/) | 2026.4.8 · Plan por verificar | Web | Retirar la página y volver a abrir el enlace | No se admiten más solicitudes | — | Sin ejecutar |
 | `R5-F` | [Fantastical](https://flexibits.com/fantastical/help/openings) | Por verificar | Web | Retirar la página y volver a abrir el enlace | No se admiten más solicitudes | — | Sin ejecutar |
+
+## Widgets de macOS
+
+| Prueba | Producto y enlace | Versión y plan | Entorno | Pasos | Comprobar | Resultado e incidencia | Estado |
+|---|---|---|---|---|---|---|---|
+| `G1-B` | [BusyCal](https://www.busymac.com/docs/busycal/145200-widgets#widget-sizes) | 2026.4.8 · Plan por verificar | Extensión | Añadir el widget de menor tamaño | Legibilidad del día y la hora | — | Sin ejecutar |
+| `G1-F` | [Fantastical](https://flexibits.com/fantastical/help/widgets-and-extensions#widgets-and-extensions) | Por verificar | Extensión | Añadir el widget de menor tamaño | Legibilidad del día y la hora | — | Sin ejecutar |
+| `G2-B` | [BusyCal](https://www.busymac.com/docs/busycal/145200-widgets#common-widget-options) | 2026.4.8 · Plan por verificar | Extensión | Elegir un conjunto con un solo calendario | Solo se muestran citas del conjunto | — | Sin ejecutar |
+| `G2-F` | [Fantastical](https://flexibits.com/fantastical/help/widgets-and-extensions#widgets-and-extensions) | Por verificar | Extensión | Elegir un conjunto con un solo calendario | Solo se muestran citas del conjunto | — | Sin ejecutar |
+| `G3-B` | [BusyCal](https://www.busymac.com/docs/busycal/145200-widgets#upcoming-widgets) | 2026.4.8 · Plan por verificar | Extensión | Crear una reunión y retrasarla una hora | Hora nueva y tiempo hasta la actualización | — | Sin ejecutar |
+| `G3-F` | [Fantastical](https://flexibits.com/fantastical/help/widgets-and-extensions#widgets-and-extensions) | Por verificar | Extensión | Crear una reunión y retrasarla una hora | Hora nueva y tiempo hasta la actualización | — | Sin ejecutar |
+| `G4-B` | [BusyCal](https://www.busymac.com/docs/busycal/145200-widgets#calendar-grid-widgets) | 2026.4.8 · Plan por verificar | Extensión | Seleccionar el último día de febrero de 2028 | Se abre el 29 de febrero | — | Sin ejecutar |
+| `G4-F` | [Fantastical](https://flexibits.com/fantastical/help/widgets-and-extensions#widgets-and-extensions) | Por verificar | Extensión | Seleccionar el último día de febrero de 2028 | Se abre el 29 de febrero | — | Sin ejecutar |
+| `G5-B` | [BusyCal](https://www.busymac.com/docs/busycal/145200-widgets#task-widgets) | 2026.4.8 · Plan por verificar | Extensión | Completar una tarea en la aplicación | La tarea sale de la lista de pendientes | — | Sin ejecutar |
+| `G5-F` | [Fantastical](https://flexibits.com/fantastical/help/widgets-and-extensions#widgets-and-extensions) | Por verificar | Extensión | Completar una tarea en la aplicación | La tarea sale de la lista de pendientes | — | Sin ejecutar |
+| `G6-B` | [BusyCal](https://www.busymac.com/docs/busycal/145200-widgets#common-widget-options) | 2026.4.8 · Plan por verificar | Extensión | Marcar una cita con título ficticio como privada | Visibilidad del título y destino al pulsar | — | Sin ejecutar |
+| `G6-F` | [Fantastical](https://flexibits.com/fantastical/help/widgets-and-extensions#widgets-and-extensions) | Por verificar | Extensión | Marcar una cita con título ficticio como privada | Visibilidad del título y destino al pulsar | — | Sin ejecutar |
+| `G7-B` | [BusyCal](https://www.busymac.com/docs/busycal/145200-widgets#4-interactive-widgets) | 2026.4.8 · Plan por verificar | Extensión | Crear una tarea desde el widget y cancelar | No se guarda ninguna tarea | — | Sin ejecutar |
+| `G7-F` | [Fantastical](https://flexibits.com/fantastical/help/widgets-and-extensions#widgets-and-extensions) | Por verificar | Extensión | Crear una tarea desde el widget y cancelar | No se guarda ninguna tarea | — | Sin ejecutar |
+| `G8-B` | [BusyCal](https://www.busymac.com/docs/busycal/145200-widgets#3-launch-busycal) | 2026.4.8 · Plan por verificar | Extensión | Cerrar la aplicación y volver a abrirla | Se conserva el filtro del widget | — | Sin ejecutar |
+| `G8-F` | [Fantastical](https://flexibits.com/fantastical/help/widgets-and-extensions#widgets-and-extensions) | Por verificar | Extensión | Cerrar la aplicación y volver a abrirla | Se conserva el filtro del widget | — | Sin ejecutar |

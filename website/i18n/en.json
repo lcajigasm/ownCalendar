@@ -954,5 +954,22 @@
   "☐ Elegir fuentes de disponibilidad con acceso remoto autorizado. Para calendarios exclusivamente locales mostrar última actualización y suspender reservas automáticas si los datos caducan. Probar con el Mac apagado. Verificados por HTTP el cierre del publicador, la caducidad en tiempo real y la reanudación. Faltan una cuenta real de Google y la prueba física.": "☐ Choose authorized remote availability sources. For local calendars, show the last update and suspend automatic bookings when data expires. Test with the Mac off. HTTP checks covered publisher shutdown, real-time expiry and recovery. A live Google account and physical shutdown test remain pending.",
   "Google Calendar FreeBusy": "Google Calendar FreeBusy",
   "La revisión mensual comprueba los 105 artículos de los manuales y las seis suscripciones públicas, y ensaya la recuperación de la agenda y del servicio. Una regresión reproduce el fallo real al abrir copias SQLite en modo WAL sin archivos auxiliares. El ensayo entre el código de almacenamiento de 14de6ce y la versión actual incluye una escritura interrumpida por límite de archivo y la vuelta a la copia anterior. Falta la beta con usuarios y el seguimiento en producción. La prueba en un volumen temporal de 64 MiB reprodujo un disco lleno. Tras liberar espacio se conservaron la revisión, el borrador y el identificador de la operación pendiente.": "Monthly checks compare 105 manual articles and six public feeds and rehearse local and service recovery. A regression test reproduces an observed failure opening standalone WAL-mode SQLite backups. The upgrade drill builds the storage code from 14de6ce and the current version, interrupts a write using a file size limit and rolls back to the previous backup. User beta testing and production monitoring are pending. A 64 MiB temporary volume reproduced a full disk. The revision, draft and pending operation ID survived after space was freed.",
-  "Las franjas confidenciales no incluyen el identificador de la cita, el calendario ni el tipo de elemento. Las que coinciden en inicio y fin aparecen una sola vez. Pulsar Ocupado abre el día. Al entrar en recuperación la app retira la instantánea compartida. Después de actualizar, abre la app para que genere una instantánea compatible.": "Confidential time blocks omit the event ID, calendar and item type. Blocks with identical start and end times appear once. Selecting Ocupado opens the day. The app removes the shared snapshot when it enters recovery. After updating, open the app to generate a compatible snapshot."
+  "Las franjas confidenciales no incluyen el identificador de la cita, el calendario ni el tipo de elemento. Las que coinciden en inicio y fin aparecen una sola vez. Pulsar Ocupado abre el día. Al entrar en recuperación la app retira la instantánea compartida. Después de actualizar, abre la app para que genere una instantánea compatible.": "Confidential time blocks omit the event ID, calendar and item type. Blocks with identical start and end times appear once. Selecting Ocupado opens the day. The app removes the shared snapshot when it enters recovery. After updating, open the app to generate a compatible snapshot.",
+  "Widgets de macOS": "macOS widgets",
+  "Añadir el widget de menor tamaño": "Add the smallest widget",
+  "Legibilidad del día y la hora": "Legibility of day and time",
+  "Elegir un conjunto con un solo calendario": "Choose a set with one calendar",
+  "Solo se muestran citas del conjunto": "Only events from the set appear",
+  "Crear una reunión y retrasarla una hora": "Create a meeting and delay it by one hour",
+  "Hora nueva y tiempo hasta la actualización": "New time and refresh delay",
+  "Seleccionar el último día de febrero de 2028": "Select the last day of February 2028",
+  "Se abre el 29 de febrero": "February 29 opens",
+  "Completar una tarea en la aplicación": "Complete a task in the app",
+  "La tarea sale de la lista de pendientes": "The task leaves the pending list",
+  "Marcar una cita con título ficticio como privada": "Mark an event with a sample title as private",
+  "Visibilidad del título y destino al pulsar": "Title visibility and destination on click",
+  "Crear una tarea desde el widget y cancelar": "Start a task from the widget and cancel",
+  "No se guarda ninguna tarea": "No task is saved",
+  "Cerrar la aplicación y volver a abrirla": "Quit and reopen the app",
+  "Se conserva el filtro del widget": "The widget keeps its filter"
 }
