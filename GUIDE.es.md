@@ -387,6 +387,14 @@ Con el servicio de reservas instalado, ejecuta `python3 Services/resources.py ca
 
 En Buscar hueco → Página y aprobación elige los calendarios que bloquean y abre Publicar ocupación. Usa el servidor HTTPS o `http://127.0.0.1:8765` y la clave del recurso. La publicación reemplaza los intervalos ocupados de esa fuente durante una hora. Incluye márgenes y viajes. Las fechas fuera de la semana publicada quedan bloqueadas. Se conserva además la caducidad original de la página local. Si el Mac se desconecta, el servicio puede seguir funcionando en otro equipo hasta que caduque la disponibilidad.
 
+Para usar CalDAV, vincula un recurso de calendario independiente a la página. En el servidor configura OWNCAL_RESOURCE con su clave, OWNCAL_DAV_URL con la URL HTTPS de la colección terminada en barra y OWNCAL_DAV_USER y OWNCAL_DAV_PASSWORD con una cuenta de prueba autorizada. Mantén las credenciales en el entorno privado del proceso. Usa el comando siguiente cada minuto.
+
+```sh
+python3 Services/caldav_availability.py --db bookings.sqlite --ttl 300
+```
+
+El servidor debe admitir la consulta de disponibilidad de CalDAV y devolver VFREEBUSY con fechas UTC. Se solicitan hasta 90 días. Solo se guardan intervalos de ocupación y cobertura, sin títulos. Si falla la consulta, las reservas se suspenden de inmediato. Si deja de ejecutarse, caducan los datos a los 300 segundos. No mezcles las reservas del servicio con el calendario consultado. Probado con Radicale y Xandikos locales.
+
 Para consultar Google desde el servidor, crea un recurso de calendario exclusivo y vincúlalo antes de recibir reservas. Configura OWNCAL_RESOURCE con su clave, OWNCAL_GOOGLE_CALENDAR con el identificador exacto del calendario y OWNCAL_GOOGLE_TOKEN con un token OAuth de acceso a disponibilidad. Proporciona los secretos desde el entorno privado del proceso. Ejecuta el comando en el servidor de reservas.
 
 ```sh

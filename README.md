@@ -90,6 +90,14 @@ This preview requires manually supplied OAuth tokens. Tests use simulated provid
 
 ![Video meeting account setup with provider and default account selectors](docs/images/video.png)
 
+### Booking availability
+
+A separate booking server can refresh free/busy intervals from a dedicated CalDAV collection while the Mac is disconnected. Follow the [booking guide](https://lcajigasm.github.io/ownCalendar/en/booking.html) to bind the resource and schedule the query. A failed refresh suspends bookings. Local calendar snapshots expire after an hour by default.
+
+The [publisher exit test](.github/workflows/availability.yml) uses a short-lived synthetic publication from Swift. Once the macOS job ends, a Linux job restores the booking database, checks that a stale form cannot book a slot and tests independent CalDAV resources against Radicale and Xandikos.
+
+![Booking page with time slots and time zone selection](docs/images/booking.png)
+
 ## Data and privacy
 
 Check the [provider matrix](https://lcajigasm.github.io/ownCalendar/en/coverage.html#part-2) before connecting an account. It distinguishes direct connections from macOS access and lists what happens to private events, attendees, attachments, alerts and unsupported fields.
