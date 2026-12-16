@@ -54,7 +54,7 @@ Fuentes del inventario de Mac consultadas para el plan inicial: [BusyCal](https:
 | B49 | Teclado | 12 | Parcial · Hoy y navegación |
 | B50 | Pegar tareas | 05 | Parcial · Una por línea |
 | B51 | Enlaces de aplicación | 12 | Pendiente |
-| B52 | Siri | 12 | Pendiente |
+| B52 | Siri | 12 | Parcial · Seis acciones registradas, falta prueba por voz |
 | B53 | AppleScript | 12 | Parcial · Diccionario empaquetado para abrir enlaces locales |
 | B54 | MCP | 14 | Parcial · Asistentes locales → Selección de calendarios |
 | B55 | Raycast | 12 | Parcial · Extensión compilada para buscar, abrir fecha y preparar borrador |
@@ -106,6 +106,6 @@ Fuentes del inventario de Mac consultadas para el plan inicial: [BusyCal](https:
 | F42 | Extensiones | 12 | Pendiente |
 | F43 | Notas rápidas | 12 | Pendiente |
 | F44 | Imprimir | 11 | Parcial · Lista |
-| F45 | Atajos del sistema | 12 | Pendiente |
+| F45 | Atajos del sistema | 12 | Parcial · Consulta y búsqueda ejecutadas con datos temporales |
 | F46 | Teclado | 12 | Parcial · Navegación |
 | F47 | Integraciones externas | 12 | Parcial · Mapas y enlaces |

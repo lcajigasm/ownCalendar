@@ -31,3 +31,7 @@ El servidor HTTP omite el registro de solicitudes. La cola de entregas registra 
 - La previsión procede de [Open-Meteo](https://open-meteo.com/). Antes de publicar revisa los términos aplicables al uso previsto y la atribución de cada fuente.
 
 La activación de conjuntos por ubicación se habilita expresamente en cada ventana. El Mac compara la ubicación y su precisión con las zonas elegidas. Guarda los centros y radios de las zonas en la agenda y en las copias, sin historial de trayectos. Usa Quitar en Ubicación y etiquetas para retirar una asociación. La instantánea de widgets comparte los nombres de los conjuntos disponibles, las horas, los títulos visibles y los identificadores necesarios para abrir elementos. No contiene posiciones, correos, direcciones de videollamadas ni el texto de las reglas. Evita datos sensibles en el nombre de un conjunto.
+
+## Acceso de los servicios del sistema
+
+La selección de calendarios para Siri, Atajos y Spotlight se guarda en las preferencias del Mac. La búsqueda local del sistema recibe el identificador, título y fechas de los elementos autorizados. Se omiten los elementos privados, ocultos, externos, cancelados o rechazados. El índice puede tardar en reflejar un cambio. La aplicación comprueba de nuevo la autorización antes de abrir un resultado. La restauración completa borra la selección de calendarios permitidos. Las acciones de creación y finalización piden confirmación. Los nombres de los conjuntos están disponibles para configurar el filtro de concentración y la acción de cambio de conjunto.

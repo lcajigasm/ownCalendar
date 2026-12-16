@@ -1,3 +1,4 @@
+import Automation
 import Combine
 import Domain
 import EventKit
@@ -8,7 +9,34 @@ import UniformTypeIdentifiers
 import UserNotifications
 
 @MainActor final class AgendaState: ObservableObject {
+  static let shared = AgendaState()
   @Published var agenda = Agenda()
+  @Published var focusSet: UUID?
+  @Published var intentSet: UUID?
+  @Published var intentDay: Date?
+  @Published var indexIssue = ""
+  private let searchIndex = SystemSearch()
+  @Published var allowedGroups: Set<String> =
+    smoke ? [] : Set(UserDefaults.standard.stringArray(forKey: "systemAccess") ?? [])
+  {
+    didSet {
+      guard !smoke else { return }
+      UserDefaults.standard.set(Array(allowedGroups), forKey: "systemAccess")
+      refreshSearch()
+    }
+  }
+  var intentAccess: IntentAccess { IntentAccess(groups: recovering ? [] : allowedGroups) }
+  func refreshSearch() {
+    guard !smoke else { return }
+    let remaining = allowedGroups.intersection(agenda.localGroups)
+    if remaining != allowedGroups {
+      allowedGroups = remaining
+      return
+    }
+    searchIndex.refresh(agenda.items.filter(intentAccess.allows)) { [weak self] message in
+      self?.indexIssue = message
+    }
+  }
   @Published var external: [Item] = []
   @Published var error: String?
   @Published var lastRead: Date?
@@ -54,7 +82,10 @@ import UserNotifications
         "¿Restaurar \(restored.items.count) elementos de la copia SQLite verificada?"
       alert.addButton(withTitle: "Restaurar")
       alert.addButton(withTitle: "Cancelar")
-      if alert.runModal() == .alertFirstButtonReturn { _ = update(restored) }
+      if alert.runModal() == .alertFirstButtonReturn {
+        allowedGroups = []
+        _ = update(restored)
+      }
     } catch { self.error = error.localizedDescription }
   }
   func indexed(_ range: Range<Date>, query: String) -> [Item] {
@@ -81,7 +112,10 @@ import UserNotifications
         "¿Reemplazar la agenda local por la copia de \(next.items.count) elementos?"
       message.addButton(withTitle: "Restaurar")
       message.addButton(withTitle: "Cancelar")
-      if message.runModal() == .alertFirstButtonReturn { _ = update(next) }
+      if message.runModal() == .alertFirstButtonReturn {
+        allowedGroups = []
+        _ = update(next)
+      }
     } catch { self.error = error.localizedDescription }
   }
   private let events = EKEventStore()
@@ -118,6 +152,7 @@ import UserNotifications
       snapshots = try rotation?.snapshots() ?? []
       snapshot()
     } catch { self.error = error.localizedDescription }
+    refreshSearch()
     refreshSharedContainer()
     feedObserver = feeds.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
     if !smoke { Task { await feeds.poll() } }
@@ -166,6 +201,7 @@ import UserNotifications
         redoStack = []
       }
       agenda = next
+      refreshSearch()
       refreshSharedContainer()
       schedule()
       return true
@@ -223,6 +259,7 @@ import UserNotifications
         throw Failure("No se pudo verificar la copia")
       }
       if clear {
+        allowedGroups = []
         _ = update(Agenda())
       } else {
         edit {
@@ -399,7 +436,10 @@ import UserNotifications
       }
       message.addButton(withTitle: "Continuar")
       message.addButton(withTitle: "Cancelar")
-      if message.runModal() == .alertFirstButtonReturn { _ = update(next) }
+      if message.runModal() == .alertFirstButtonReturn {
+        allowedGroups = []
+        _ = update(next)
+      }
     } catch { self.error = error.localizedDescription }
   }
   func archive(before date: Date) {

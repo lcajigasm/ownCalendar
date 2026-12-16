@@ -39,3 +39,20 @@ end tell
 ## Raycast
 
 Desde Automation/Raycast ejecuta `npm ci --ignore-scripts` y `npm run build`. Importa el directorio de la extensión en Raycast. El comando Open ownCalendar permite elegir Draft, Search o Date. Escribe la fecha como AAAA-MM-DD. La extensión abre un enlace local y no lee la base de datos. Se ha probado la compilación, no la interacción desde una instalación de Raycast.
+
+## Siri, Atajos, Spotlight y concentración
+
+Usa la aplicación del proyecto Xcode para instalar los metadatos de App Intents. En Archivo → Siri, Atajos y Spotlight selecciona los calendarios locales permitidos. El acceso empieza desactivado. Revocar todos retira el acceso y solicita eliminar los resultados del índice. Actualizar Spotlight permite repetir la operación si el sistema devuelve un error.
+
+| Acción | Comportamiento |
+|---|---|
+| Consultar agenda | Devuelve hasta 50 apariciones del día elegido, hoy por defecto |
+| Buscar en la agenda | Busca por título y devuelve hasta 50 coincidencias |
+| Ir a fecha | Abre la vista diaria en la fecha indicada |
+| Crear cita o tarea | Solicita título, fecha, calendario y tipo, y pide confirmación antes de guardar |
+| Completar tarea | Ofrece tareas pendientes y confirma la selección. Vuelve a verificar los permisos y la revisión antes de completar |
+| Cambiar conjunto | Aplica una vista guardada en la ventana de agenda |
+
+Prueba «Consulta mi agenda en ownCalendar». Para asociar un conjunto a un modo de concentración usa el filtro de ownCalendar en Ajustes del Sistema. Una selección manual tiene prioridad sobre el filtro y este sobre la ubicación. Usa Reanudar automatización para volver a la selección del sistema.
+
+Las pruebas de ventana invocan la consulta diaria y la búsqueda por título sobre una agenda temporal, y repiten la búsqueda tras revocar el permiso. No activan Siri, no escriben en el índice personal y no modifican tus modos de concentración.

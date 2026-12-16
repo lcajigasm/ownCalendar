@@ -778,4 +778,41 @@ try check(
   taggedDentist.tags.contains("Ciudad") && !dentist.tags.contains("Ciudad")
     && priorityAgenda.tagged(taggedDentist) == taggedDentist,
   "Simulación sin cambios y etiquetas idempotentes")
+var shortcutAgenda = Agenda()
+let shortcutAccess = IntentAccess(groups: ["Personal"])
+let noShortcutAccess = IntentAccess(groups: [])
+let shortcutRow = try shortcutAccess.create(
+  &shortcutAgenda, title: "Visita", start: now, group: "Personal", task: true)
+try check(
+  shortcutAccess.matches(shortcutAgenda, title: "vis", day: now).count == 1,
+  "Atajos por título y fecha")
+try check(noShortcutAccess.matches(shortcutAgenda).isEmpty, "Atajos sin autorización")
+try check(
+  (try? noShortcutAccess.create(
+    &shortcutAgenda, title: "Visita", start: now, group: "Personal", task: true)) == nil,
+  "Creación sin permiso rechazada")
+try check(
+  (try? noShortcutAccess.complete(&shortcutAgenda, expected: shortcutRow, now: now)) == nil,
+  "Revocación durante confirmación")
+var modifiedShortcutRow = shortcutRow
+modifiedShortcutRow.title = "Cambio"
+shortcutAgenda.save(modifiedShortcutRow)
+try check(
+  (try? shortcutAccess.complete(&shortcutAgenda, expected: shortcutRow, now: now)) == nil,
+  "No completar una tarea modificada")
+try shortcutAccess.complete(&shortcutAgenda, expected: modifiedShortcutRow, now: now)
+try check(
+  shortcutAgenda.items.first?.done == true
+    && (try? shortcutAccess.pending(shortcutAgenda, id: shortcutRow.id)) == nil,
+  "Completar una sola vez")
+for kind in 0...3 {
+  var excluded = shortcutRow
+  switch kind {
+  case 0: excluded.hidden = true
+  case 1: excluded.confidential = true
+  case 2: excluded.remote = "Mac"
+  default: excluded.identity = RemoteKey("test", "account", "group", "id")
+  }
+  try check(!shortcutAccess.allows(excluded), "Exclusión de Spotlight y Siri " + String(kind))
+}
 print(passed, "comprobaciones superadas")

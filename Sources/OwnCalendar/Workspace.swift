@@ -1,6 +1,7 @@
 import Automation
 import CalendarUI
 import CoreLocation
+import CoreSpotlight
 import Domain
 import SwiftUI
 
@@ -67,6 +68,8 @@ struct Workspace: View {
   @LocalState private var automatic = false
   @LocalState private var automationPanel = false
   @LocalState private var manualOverride = false
+  @LocalState private var permissions = false
+  @LocalState private var previousFocus: UUID?
   @LocalState private var savingSet = false
   @LocalState private var activeSetID: UUID?
   var activeSet: CalendarSet? { state.agenda.calendarSets?.first { $0.id == activeSetID } }
@@ -147,6 +150,7 @@ struct Workspace: View {
             FindTime(day: date)
           }
           Menu("Archivo") {
+            Button("Siri, Atajos y Spotlight…") { permissions = true }
             Button("Invitaciones…") { invitations = true }
             Button("Disponibilidad conjunta…") { joint = true }
             Button("Vista y aspecto…") { appearance = true }
@@ -327,10 +331,54 @@ struct Workspace: View {
       ["Azul": Color.blue, "Rojo": .red, "Verde": .green, "Morado": .purple][settings.accent]
         ?? .accentColor
     )
+    .sheet(isPresented: $permissions) { SearchPermissions() }
+    .onContinueUserActivity(CSSearchableItemActionType) { activity in
+      guard let value = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String,
+        let id = UUID(uuidString: value),
+        let row = state.agenda.items.first(where: { $0.id == id }), state.intentAccess.allows(row)
+      else { return }
+      date = row.start
+      selection = row
+    }
+    .onChange(of: state.intentSet, initial: true) { _, value in
+      guard let value, let set = state.agenda.calendarSets?.first(where: { $0.id == value }) else {
+        return
+      }
+      state.intentSet = nil
+      manualOverride = true
+      activate(set)
+    }
+    .onChange(of: state.intentDay, initial: true) { _, value in
+      guard let value else { return }
+      state.intentDay = nil
+      date = value
+      period = .day
+    }
+    .onChange(of: state.focusSet, initial: true) { _, id in
+      guard !manualOverride else { return }
+      if let id, let set = state.agenda.calendarSets?.first(where: { $0.id == id }) {
+        if state.focusSet != activeSetID { previousFocus = activeSetID }
+        activate(set)
+      } else if previousFocus != nil || activeSetID != nil {
+        if let original = state.agenda.calendarSets?.first(where: { $0.id == previousFocus }) {
+          activate(original)
+        } else {
+          activeSetID = nil
+          query = ""
+          muted = []
+          showTasks = false
+        }
+        previousFocus = nil
+        applyLocation(locator.location)
+      }
+    }
     .onAppear { dock() }.onChange(of: settings.dock) { _, _ in dock() }.onReceive(
       NotificationCenter.default.publisher(for: .NSCalendarDayChanged)
     ) { _ in dock() }
     .task {
+      if !smoke, let current = try? await CalendarFocusFilter.current {
+        state.focusSet = current.preset?.id
+      }
       if smoke {
         for view in Period.allCases {
           period = view
@@ -469,7 +517,7 @@ struct Workspace: View {
     reveal = false
   }
   func applyLocation(_ location: CLLocation?) {
-    guard automatic, !manualOverride else { return }
+    guard automatic, !manualOverride, state.focusSet == nil else { return }
     if let location,
       let set = state.agenda.automaticSet(
         latitude: location.coordinate.latitude, longitude: location.coordinate.longitude,
@@ -493,10 +541,14 @@ struct Workspace: View {
           manualOverride = false
           locator.enable(enabled)
         }
-        if automatic && manualOverride {
-          Button("Reanudar ubicación") {
+        if (automatic || state.focusSet != nil) && manualOverride {
+          Button("Reanudar automatización") {
             manualOverride = false
-            applyLocation(locator.location)
+            if let current = state.agenda.calendarSets?.first(where: { $0.id == state.focusSet }) {
+              activate(current)
+            } else {
+              applyLocation(locator.location)
+            }
           }
         }
         if !locator.issue.isEmpty { Text(locator.issue) }

@@ -7,7 +7,7 @@ let smoke = CommandLine.arguments.contains("--smoke-test")
 @main struct OwnCalendar: App {
   @Environment(\.openWindow) var openWindow
   @AppStorage("hotkey") var shortcut = -1
-  @StateObject private var state = AgendaState()
+  @StateObject private var state = AgendaState.shared
   var body: some Scene {
     WindowGroup("ownCalendar", id: "main") {
       Workspace().environmentObject(state).frame(minWidth: 900, minHeight: 600).task {
@@ -31,6 +31,10 @@ let smoke = CommandLine.arguments.contains("--smoke-test")
         guard NSApp.windows.contains(where: { $0.isVisible && $0.contentView != nil }),
           state.agenda.items == [sample]
         else { exit(3) }
+        do { try await verifySystemActions(state, sample) } catch {
+          print(error.localizedDescription)
+          exit(6)
+        }
         let printable = Array(repeating: sample, count: 80)
         let file = PrintPanel(visible: printable, from: sample.start, to: sample.end).render(
           printable)
