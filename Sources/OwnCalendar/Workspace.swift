@@ -397,6 +397,11 @@ struct Workspace: View {
         state.focusSet = current.preset?.id
       }
       if smoke {
+        if denseWeek {
+          period = .week
+          WindowCheck.firstWindow = true
+          return
+        }
         if WindowCheck.firstWindow {
           guard period == .month, query.isEmpty, !pinned, selection == nil else { exit(9) }
           period = .year

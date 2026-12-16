@@ -214,8 +214,10 @@ public final class Store {
       guard after.count == agenda.items.count else { throw Failure("ID local repetido") }
       for id in Set(before.keys).union(after.keys) where before[id] != after[id] {
         changes.insert(id)
-        _ = try values("DELETE FROM entries WHERE id=?", [id.uuidString])
-        _ = try values("DELETE FROM search WHERE id=?", [id.uuidString])
+        if before[id] != nil {
+          _ = try values("DELETE FROM entries WHERE id=?", [id.uuidString])
+          _ = try values("DELETE FROM search WHERE id=?", [id.uuidString])
+        }
         if let row = after[id] { try index(row) }
         if let row = after[id] ?? before[id], row.identity != nil {
           let change = after[id] == nil ? "delete" : before[id] == nil ? "create" : "update"

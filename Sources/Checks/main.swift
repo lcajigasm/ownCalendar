@@ -254,6 +254,17 @@ try check(
     && mirrored[0].link.isEmpty && mirrored[0].notes.isEmpty && mirrored[0].guests == nil
     && mirrored[0].start == privateEvent.start.addingTimeInterval(-600),
   "Reflejo privado sin ciclos")
+let beforeMeeting = privateEvent.start.addingTimeInterval(-300)..<privateEvent.start
+try check(
+  blocks.displayRows(beforeMeeting, zone: .current).count == 1,
+  "Conservar reflejos al limitar la semana")
+var outOfRange = privateEvent.moved(to: privateEvent.start.addingTimeInterval(-86400))
+outOfRange.extraDates = [privateEvent.start]
+var sparse = Agenda()
+sparse.items = [outOfRange]
+try check(
+  sparse.displayRows(privateEvent.start..<privateEvent.end, zone: .current).count == 1,
+  "Mantener fechas adicionales de citas fuera del intervalo")
 blocks.replace(privateEvent, with: nil, single: false)
 try check(blocks.rows(span).isEmpty, "Cancelar elimina reflejos")
 try check(

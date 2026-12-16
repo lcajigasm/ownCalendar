@@ -4,6 +4,7 @@ import PDFKit
 import SwiftUI
 
 let smoke = CommandLine.arguments.contains("--smoke-test")
+let denseWeek = smoke && CommandLine.arguments.contains("--dense-week")
 @MainActor enum WindowCheck {
   static var running = false
   static var firstWindow = false
@@ -29,6 +30,40 @@ let smoke = CommandLine.arguments.contains("--smoke-test")
         }
         guard !WindowCheck.running else { return }
         WindowCheck.running = true
+        if denseWeek {
+          let start = Calendar.current.dateInterval(of: .weekOfYear, for: Date())!.start
+          var fixture = Agenda()
+          for index in 0..<100_000 {
+            let time = start.addingTimeInterval(
+              Double(index / 100) * 86400 + Double(index % 100) * 600)
+            var item = Item("Prueba " + String(index), at: time)
+            item.group =
+              index % 20 == 0
+              ? "Personal" : index % 20 == 1 ? "Entrada" : "Grupo " + String(index % 20)
+            fixture.items.append(item)
+          }
+          state.agenda = fixture
+          try? await Task.sleep(for: .seconds(4))
+          guard NSApp.windows.contains(where: { $0.isVisible }), WindowCheck.firstWindow else {
+            exit(12)
+          }
+          var before = rusage()
+          var after = rusage()
+          getrusage(RUSAGE_SELF, &before)
+          let begin = ProcessInfo.processInfo.systemUptime
+          try? await Task.sleep(for: .seconds(10))
+          let elapsed = ProcessInfo.processInfo.systemUptime - begin
+          getrusage(RUSAGE_SELF, &after)
+          func seconds(_ value: rusage) -> Double {
+            Double(value.ru_utime.tv_sec + value.ru_stime.tv_sec) + Double(
+              value.ru_utime.tv_usec + value.ru_stime.tv_usec) / 1e6
+          }
+          print(
+            "Ventana con 100000 citas · CPU en reposo (%)",
+            100 * (seconds(after) - seconds(before)) / elapsed, "· pico MiB",
+            Double(after.ru_maxrss) / 1_048_576)
+          exit(0)
+        }
         var row = Item("Control")
         row.frequency = .weekly
         let sample = row

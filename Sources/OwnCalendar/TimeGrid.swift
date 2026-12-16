@@ -189,7 +189,11 @@ struct TimeGrid: View {
         (item.task ? Color.orange : Color.accentColor).opacity(0.25),
         in: RoundedRectangle(cornerRadius: 4)
       ).clipped()
-    }.buttonStyle(.plain).draggable(item.key)
+    }.buttonStyle(.plain)
+      .accessibilityLabel(item.title + " · " + item.group)
+      .accessibilityValue(item.start.formatted() + " – " + item.end.formatted())
+      .accessibilityHint("Abrir el inspector")
+      .draggable(item.key)
       .overlay(alignment: .bottom) {
         if item.remote == nil {
           Capsule().fill(.secondary).frame(width: min(width, 28), height: 4).padding(.vertical, 2)

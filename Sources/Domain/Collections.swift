@@ -84,3 +84,21 @@ extension Agenda: CalendarAdapter {
     if eventGroup == group { eventGroup = nil }
   }
 }
+
+extension Agenda {
+  public func displayRows(_ range: Range<Date>, zone: TimeZone) -> [Item] {
+    var local = self
+    let padding = (mirrors ?? []).map(\.padding).filter { (0...1440).contains($0) }.max() ?? 0
+    let lower = range.lowerBound.addingTimeInterval(-Double(padding) * 60)
+    let upper = range.upperBound.addingTimeInterval(Double(padding) * 60)
+    local.items = items.compactMap { item in
+      if item.frequency == .once && item.extraDates?.isEmpty != false && !item.allDay
+        && item.floating != true && (item.start >= upper || item.end <= lower)
+      {
+        return nil
+      }
+      return item.displayed(in: zone)
+    }
+    return local.read(range)
+  }
+}

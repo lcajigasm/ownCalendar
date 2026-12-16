@@ -279,9 +279,9 @@ import UserNotifications
     }
   }
   func rows(_ range: Range<Date>) -> [Item] {
-    var local = agenda
-    local.items = agenda.items.map { $0.displayed(in: .current) }
-    return (local.read(range) + sources.flatMap { $0.read(range) }).sorted { $0.start < $1.start }
+    let local = agenda.displayRows(range, zone: .current)
+    let extra = sources.flatMap { $0.read(range) }
+    return extra.isEmpty ? local : (local + extra).sorted { $0.start < $1.start }
   }
   func maintenance(clear: Bool) {
     do {
