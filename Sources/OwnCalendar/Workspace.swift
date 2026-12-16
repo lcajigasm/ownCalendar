@@ -147,6 +147,9 @@ struct Workspace: View {
         transaction.animation = nil
       }
     }
+    .background {
+      if !smoke || RelaunchAudit.enabled { SceneFrame() }
+    }
     .toolbar(id: "ownCalendar.main." + toolbarID) { windowTools }
     .sheet(isPresented: $showingDate) {
       VStack {

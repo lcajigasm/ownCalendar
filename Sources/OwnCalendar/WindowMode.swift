@@ -265,3 +265,50 @@ struct MiniWindowMode: NSViewRepresentable {
       && min(left.height, right.height) > display.height * 0.85
   }
 }
+
+// Some WindowServer configurations restore SwiftUI scenes at their minimum size.
+// Keep normal geometry with the scene, without accumulating per-window defaults.
+struct SceneFrame: NSViewRepresentable {
+  @SceneStorage("ownCalendar.normalFrame") private var saved = ""
+  final class Marker: NSView {
+    var descriptor: Binding<String>?
+    private var ready = false
+    override func viewDidMoveToWindow() {
+      super.viewDidMoveToWindow()
+      let center = NotificationCenter.default
+      for name in [NSWindow.didMoveNotification, NSWindow.didResizeNotification] {
+        center.removeObserver(self, name: name, object: nil)
+        if let window {
+          center.addObserver(self, selector: #selector(record), name: name, object: window)
+        }
+      }
+      ready = false
+      guard let window else { return }
+      DispatchQueue.main.async { [weak self, weak window] in
+        guard let self, let window, self.window === window else { return }
+        if let value = self.descriptor?.wrappedValue, !value.isEmpty,
+          !window.styleMask.contains(.fullScreen), !window.inLiveResize
+        {
+          // AppKit adjusts this descriptor if the original display was disconnected.
+          window.setFrame(from: value)
+        }
+        self.ready = true
+      }
+    }
+    @objc private func record() {
+      guard ready, let window, window.isVisible, !window.isMiniaturized,
+        !window.styleMask.contains(.fullScreen)
+      else { return }
+      DispatchQueue.main.async { [weak self, weak window] in
+        guard let self, let window, self.window === window, self.ready,
+          !window.styleMask.contains(.fullScreen)
+        else { return }
+        if self.descriptor?.wrappedValue != window.frameDescriptor {
+          self.descriptor?.wrappedValue = window.frameDescriptor
+        }
+      }
+    }
+  }
+  func makeNSView(context: Context) -> Marker { Marker() }
+  func updateNSView(_ nsView: Marker, context: Context) { nsView.descriptor = $saved }
+}
