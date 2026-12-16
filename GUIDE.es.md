@@ -71,7 +71,7 @@ La decisión se aplica a sondeos y elige la opción más votada, con desempate p
 scripts/build.sh --clean
 .build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test
 python3 -m unittest discover -s Services -v
-python3 scripts/secrets.py
+python3 scripts/check_secrets.py
 xcrun swift-format lint -r --strict Sources
 ```
 

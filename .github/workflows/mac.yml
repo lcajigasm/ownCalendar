@@ -8,11 +8,20 @@ on:
 permissions:
   contents: read
 jobs:
+  booking-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright
+      - run: python -m scripts.verify_booking_web
   verify:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python3 scripts/secrets.py
+      - run: python3 scripts/check_secrets.py
       - run: scripts/build.sh
       - name: Check time zone independence
         run: |

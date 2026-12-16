@@ -1,5 +1,7 @@
 """Team administration for the local bookings service."""
 import argparse
+import accounts
+import time
 import hashlib
 import json
 import os
@@ -22,8 +24,12 @@ def digest(secret):
     return hashlib.sha256(secret.encode()).hexdigest()
 
 
-def identify(con, secret, roles):
+def identify(con, secret, roles, primary=False):
     row = con.execute("SELECT * FROM members WHERE credential=?", (digest(secret),)).fetchone()
+    if not row and not primary:
+        row = con.execute("""SELECT m.* FROM team_sessions s JOIN members m ON m.id=s.member
+            WHERE s.credential=? AND s.expires>? AND m.credential IS NOT NULL""",
+            (digest(secret),time.time())).fetchone()
     if not row or row["role"] not in roles:
         raise PermissionError("Acceso de equipo denegado")
     return row
@@ -32,7 +38,7 @@ def identify(con, secret, roles):
 def add(con, team, role):
     member, secret = secrets.token_hex(16), secrets.token_urlsafe(32)
     con.execute("INSERT INTO members VALUES(?,?,?,?)", (member,team,digest(secret),role))
-    return dict(member=member, secret=secret)
+    return dict(member=member, secret=secret, recovery=accounts.issue_recovery(con,member))
 
 
 def manage(book, action, secret="", name="", config=None, quota=10):
@@ -60,6 +66,7 @@ def manage(book, action, secret="", name="", config=None, quota=10):
             if not con.execute("""UPDATE members SET credential=NULL
                 WHERE team=? AND id=? AND role<>'owner' AND credential IS NOT NULL""",(team,name)).rowcount:
                 raise ValueError("Miembro no disponible")
+            accounts.revoke(con,name)
             con.execute("""UPDATE pages SET active=0,admin=NULL WHERE token IN
                 (SELECT page FROM ownership WHERE team=? AND member=?)""",(team,name))
             return
@@ -96,7 +103,7 @@ def publish(book, secret, name):
 if __name__ == "__main__":
     from booking import Book
     parser = argparse.ArgumentParser()
-    parser.add_argument("action",choices="create members invite remove save list read delete publish".split())
+    parser.add_argument("action",choices="create members invite remove save list read delete publish login logout logout-all reset-recovery recover export erase".split())
     parser.add_argument("name",nargs="?",default="")
     parser.add_argument("--file")
     parser.add_argument("--quota",type=int,default=10)
@@ -104,7 +111,9 @@ if __name__ == "__main__":
     opts = parser.parse_args()
     secret = os.environ.get("OWNCAL_TEAM","")
     book = Book(opts.db)
-    if opts.action == "publish":
+    if opts.action in {"login","logout","logout-all","reset-recovery","recover","export","erase"}:
+        result = accounts.account(book,opts.action,secret,opts.name)
+    elif opts.action == "publish":
         result = publish(book,secret,opts.name)
     else:
         config = None

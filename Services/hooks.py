@@ -66,6 +66,9 @@ def deliver(book, admin, url, secret, transport=send, now=None):
     except OSError as exc:
         status = getattr(exc,"code",0)
     with book.transaction() as con:
+        # A team may have been erased while the request was in flight.
+        if not con.execute("SELECT 1 FROM deliveries WHERE id=?", (job["id"],)).fetchone():
+            return True
         con.execute("INSERT INTO attempts VALUES(?,?,?)",(job["id"],now,status))
         con.execute("UPDATE deliveries SET done=?,due=? WHERE id=?",
                     (int(200<=status<300),now+min(3600,30*2**min(7,job["attempts"])),job["id"]))

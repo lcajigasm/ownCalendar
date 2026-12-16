@@ -1,5 +1,7 @@
 """Local booking, polling and RSVP pages. Run with Python 3.11+."""
 import argparse
+import accounts
+import booking_web
 import hooks
 import resources
 import teams
@@ -61,7 +63,7 @@ class Book:
     def __init__(self, path):
         self.path = path
         with self.transaction() as con:
-            con.executescript(SCHEMA+hooks.SCHEMA+teams.SCHEMA+resources.SCHEMA)
+            con.executescript(SCHEMA+hooks.SCHEMA+teams.SCHEMA+accounts.SCHEMA+resources.SCHEMA)
 
     @contextmanager
     def transaction(self):
@@ -345,14 +347,13 @@ def handler(book):
             pass
 
         def send(self, body, status=200):
-            content = ('<!doctype html><html lang="es"><meta charset="utf-8">'
-                       '<title>ownCalendar</title><main>'+body+'</main></html>').encode()
+            content,policy = booking_web.render(body,status)
             self.send_response(status)
             self.send_header("Content-Type","text/html; charset=utf-8")
             self.send_header("Content-Length",str(len(content)))
             self.send_header("Cache-Control","no-store")
             self.send_header("Referrer-Policy","no-referrer")
-            self.send_header("Content-Security-Policy","default-src 'none'; form-action 'self'; frame-ancestors 'none'")
+            self.send_header("Content-Security-Policy",policy)
             self.end_headers()
             self.wfile.write(content)
 
@@ -408,26 +409,30 @@ def handler(book):
                 if not slots:
                     return self.send(body+"<p>Sin horarios disponibles</p></form>")
                 body += f'<input type="hidden" name="request" value="{key()}">'
-                body += f'<label>Nombre <input required maxlength="100" name="name" value="{html.escape(name)}"></label>'
+                body += f'<label>Nombre <input required autocomplete="name" maxlength="100" name="name" value="{html.escape(name)}"></label>'
                 if page["kind"]=="booking":
-                    body+='<p><label>Correo opcional <input name="email" type="email"></label></p>'
-                    question=html.escape(settings.get("question","Observaciones"))
+                    body+='<p><label>Correo opcional <input name="email" autocomplete="email" type="email"></label></p>'
+                    question=html.escape(settings.get("question") or "Observaciones")
                     body+=f'<p><label>{question}<input name="note" maxlength="500"></label></p>'
                     if settings.get("manual"):
                         body+="<p>La reserva requiere aprobación.</p>"
                 if not poll:
                     body += f'<p><label>Plazas con acompañantes (0 para cancelar) <input name="seats" type="number" min="0" max="{page["capacity"]}" value="{seats}" required></label></p>'
+                legend = "Elige uno o varios horarios" if poll else "Elige un horario"
+                body += f'<fieldset><legend>{legend}</legend>'
                 for slot in slots:
                     stamp = datetime.fromtimestamp(slot["start"],zone).strftime("%d/%m/%Y %H:%M %Z")+" · "+str((slot["finish"]-slot["start"])//60)+" min"
                     if slot["selected"]:
                         return self.send("<h1>Fecha elegida</h1>"+stamp)
                     checked = "checked" if slot["id"] in ids or len(slots)==1 else ""
                     body += f'<p><label><input type="{control}" name="slot" value="{slot["id"]}" {checked}>{stamp}</label></p>'
-                self.send(body+'<button>Guardar respuesta</button></form>')
+                self.send(body+'</fieldset><button>Guardar respuesta</button></form>')
             except (ZoneInfoNotFoundError,ValueError) as err:
                 self.send(html.escape(str(err)) if isinstance(err, Conflict) else "Zona incorrecta",404)
 
         def do_POST(self):
+            if self.path == "/api/account":
+                return accounts.handle(book,self)
             if self.path == "/api/resource":
                 return resources.handle(book,self)
             token, _, receipt = urlsplit(self.path).path[1:].partition("/")
@@ -439,6 +444,8 @@ def handler(book):
                 if token=="review":
                     book.review(receipt,data["action"][0],data.get("message",[""])[0])
                     return self.send("<h1>Decisión guardada</h1>")
+                if "slot" not in data:
+                    raise Conflict("Selecciona al menos un horario.")
                 code = book.reply(token,data["name"][0],int(data.get("seats",["1"])[0]),
                                   [int(v) for v in data["slot"]],data["request"][0],receipt,data.get("email",[""])[0],data.get("note",[""])[0])
                 self.send(f'<h1>Respuesta guardada</h1><a href="/{html.escape(token)}/{code}">Enlace privado para modificarla</a>')

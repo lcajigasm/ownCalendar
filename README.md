@@ -83,7 +83,7 @@ scripts/build.sh --clean
 .build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test
 python3 -m unittest discover -s Services -v
 python3 -m scripts.verify_sync
-python3 scripts/secrets.py
+python3 scripts/check_secrets.py
 ```
 
 See the [performance measurements](https://lcajigasm.github.io/ownCalendar/en/performance.html), [feature coverage](https://lcajigasm.github.io/ownCalendar/en/coverage.html) and [implementation checklist](TODO.md) for what has been tested and what remains open. The deployment target still needs validation on a physical Mac running macOS 14.
