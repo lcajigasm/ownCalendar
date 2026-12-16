@@ -118,6 +118,16 @@ let denseWeek = smoke && CommandLine.arguments.contains("--dense-week")
           !NoteLink.allows(locked)
         else { exit(14) }
         print("Servicio de selección y enlace privado de Notas rápidas OK")
+        let previousIssue = state.indexIssue
+        state.indexIssue = "privado@example.org"
+        let report = SupportReport(state)
+        state.indexIssue = previousIssue
+        let full = report.text(includeCounts: true)
+        guard !full.contains(sample.title), !full.contains(sample.id.uuidString),
+          !full.contains("privado@example.org"), full.contains("Elementos locales: 1"),
+          !report.text(includeCounts: false).contains("Elementos locales")
+        else { exit(15) }
+        print("Diagnóstico sin nombres, identificadores ni mensajes privados OK")
         let printable = Array(repeating: sample, count: 80)
         let file = PrintPanel(visible: printable, from: sample.start, to: sample.end).render(
           printable)

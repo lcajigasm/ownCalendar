@@ -15,6 +15,10 @@ La agenda se conserva en SQLite dentro del contenedor del Mac, con revisiones, b
 
 No se incluyen métricas ni informes automáticos de fallos. Las dependencias de ejecución son los marcos del sistema, SQLite y la biblioteca estándar de Python. La firma de desarrollo local no es una firma para distribución.
 
+![Diagnóstico y soporte](images/support.png)
+
+En Archivo → Diagnóstico y soporte revisa la vista previa y elige Guardar informe. Por defecto incluye versiones, arquitectura y estado de SQLite, recuperación e índice. Los recuentos se añaden solo si los activas. No se incluyen citas, rutas ni mensajes de error. Abrir soporte lleva a GitHub, donde las incidencias son públicas. Usa datos de ejemplo.
+
 ## Tratamiento y retirada de datos
 
 La app solicita acceso a calendarios y contactos para las consultas que activa el usuario. La ubicación se usa para calcular una ruta desde la posición actual. El acceso a archivos elegidos y sus marcadores permite volver a abrir documentos vinculados. Las conexiones salientes permiten consultas al proveedor elegido. El grupo de aplicaciones solo se configura al habilitar el perfil de extensiones. Puedes retirar permisos en Ajustes del Sistema. Retirarlos no elimina las copias ya importadas.

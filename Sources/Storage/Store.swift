@@ -106,11 +106,17 @@ public final class Store {
   }
   public static func validateRestore(_ url: URL) throws -> Agenda {
     let source = try Store(url, readOnly: true)
-    let temporary = FileManager.default.temporaryDirectory.appending(
-      path: UUID().uuidString + ".sqlite")
-    defer { try? FileManager.default.removeItem(at: temporary) }
+    let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let temporary = directory.appending(path: "restore.sqlite")
     try source.backup(to: temporary)
-    return try Store(temporary, readOnly: true).load()
+    let copy = try Store(temporary, readOnly: true)
+    guard let version = try copy.scalar("PRAGMA user_version"), ["0", "1"].contains(version),
+      let payload = try copy.scalar("SELECT payload FROM revisions ORDER BY id DESC LIMIT 1"),
+      let bytes = Data(base64Encoded: payload)
+    else { throw Failure("La copia no contiene una revisión compatible") }
+    return try Backup.decode(bytes)
   }
   public func load(previous: Bool = false) throws -> Agenda {
     guard

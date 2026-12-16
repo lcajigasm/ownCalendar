@@ -43,6 +43,7 @@ struct Workspace: View {
   @EnvironmentObject var state: AgendaState
   @Environment(\.colorScheme) var scheme
   @AppStorage("introduced") var introduced = false
+  @LocalState private var support = false
   @LocalState private var reporting = false
   @LocalState private var findingTime = false
   @LocalState private var taskPanel = false
@@ -156,6 +157,7 @@ struct Workspace: View {
       ["Azul": Color.blue, "Rojo": .red, "Verde": .green, "Morado": .purple][settings.accent]
         ?? .accentColor
     )
+    .sheet(isPresented: $support) { SupportPanel(report: SupportReport(state)) }
     .sheet(isPresented: $permissions) { SearchPermissions() }
     .onContinueUserActivity(CSSearchableItemActionType) { activity in
       guard let value = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String,
@@ -364,6 +366,7 @@ struct Workspace: View {
             Button("Restaurar copia SQLite…") { state.restoreSQLite() }
             Button("Reemplazar en resultados…") { replacePanel = true }
             Button("Reglas de bloqueo…") { mirror = Mirror() }
+            Button("Diagnóstico y soporte…") { support = true }
             Button("Informe de tiempo…") { reporting = true }
             Button("Pegar líneas como tareas") {
               let lines =
@@ -1117,7 +1120,7 @@ struct Workspace: View {
         for (flag, name) in [
           ($permissions, "permissions"), ($findingTime, "availability"), ($reporting, "report"),
           ($appearance, "appearance"), ($directSync, "sync"), ($feedPanel, "feeds"),
-          ($automationPanel, "rules"),
+          ($automationPanel, "rules"), ($support, "support"),
         ] {
           try await Task.sleep(for: .milliseconds(600))
           flag.wrappedValue = true

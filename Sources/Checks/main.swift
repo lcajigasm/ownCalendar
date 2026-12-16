@@ -377,6 +377,64 @@ try migrated.rebuild()
 try check(
   try migrated.pending().count == 1 && migrated.lookup(span, text: "dentista") == [fileItem.id],
   "Reconstrucción conserva operaciones")
+// Fail after the first DDL statement, then recover the data from the preflight copy.
+do {
+  let scratch = dir.appending(path: "migration-test")
+  try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: false)
+  let collision = scratch.appending(path: "conflict.sqlite")
+  func execute(_ path: URL, _ sql: String) throws {
+    var connection: OpaquePointer?
+    guard sqlite3_open(path.path, &connection) == SQLITE_OK else { throw Failure("SQLite") }
+    defer { sqlite3_close(connection) }
+    guard sqlite3_exec(connection, sql, nil, nil, nil) == SQLITE_OK else {
+      throw Failure(String(cString: sqlite3_errmsg(connection)))
+    }
+  }
+  try execute(
+    collision,
+    """
+    CREATE TABLE revisions(id INTEGER PRIMARY KEY,payload BLOB NOT NULL);
+    INSERT INTO revisions(payload) VALUES ('\(oldData)');
+    CREATE TABLE entries(id TEXT);
+    """)
+  try check((try? Store(collision)) == nil, "Migración interrumpida por esquema incompatible")
+  let existing = try Store(collision, readOnly: true)
+  let preflight = try FileManager.default.contentsOfDirectory(
+    at: scratch, includingPropertiesForKeys: nil
+  )
+  .first { $0.lastPathComponent.hasPrefix("pre-v1-") }!
+  let recovered = try Store.validateRestore(preflight)
+  try check(
+    try existing.load() == planner && recovered == planner, "Recuperación tras fallo de migración")
+  let clean = try Store(scratch.appending(path: "clean.sqlite"))
+  try clean.commit(recovered)
+  try check(
+    try clean.lookup(span, text: "dentista") == [fileItem.id], "Reindexar al restaurar la agenda")
+  try execute(collision, "DROP TABLE entries")
+  let retried = try Store(collision)
+  try check(
+    try retried.load() == planner && retried.lookup(span, text: "dentista") == [fileItem.id],
+    "Reintento tras revertir el esquema incompleto")
+  let update = scratch.appending(path: "update.sqlite")
+  try migrated.backup(to: update)
+  let pendingBefore = try migrated.pending()
+  try execute(update, "DROP TABLE replicas")
+  let upgraded = try Store(update)
+  try check(
+    try upgraded.pending() == pendingBefore && upgraded.load() == planner
+      && upgraded.replicaData() == nil,
+    "Actualización de esquema 1 con cola pendiente")
+  let future = scratch.appending(path: "future.sqlite")
+  try migrated.backup(to: future)
+  try execute(future, "PRAGMA user_version=999")
+  try check(
+    (try? Store(future)) == nil && (try? Store.validateRestore(future)) == nil,
+    "No restaurar una versión futura perdiendo campos")
+  let empty = scratch.appending(path: "empty.sqlite")
+  try execute(empty, "CREATE TABLE revisions(id INTEGER PRIMARY KEY,payload BLOB NOT NULL)")
+  try check(
+    (try? Store.validateRestore(empty)) == nil, "Una base sin revisión no puede vaciar la agenda")
+}
 let migrationText = """
   BEGIN:VCALENDAR
   BEGIN:VEVENT

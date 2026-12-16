@@ -44,6 +44,8 @@ El paquete Swift no descarga dependencias. El script compila en modo Debug, ejec
 - Las alarmas locales necesitan autorización y se programan para las próximas 60 alertas dentro de un año. Comprobar los avisos directamente antes de confiar en ellos. Las citas de clientes conectados conservan su propio sistema de avisos.
 - No hay telemetría incorporada. Consulta [datos y permisos](docs/privacidad.md) para conocer las conexiones opcionales. Los títulos de las videollamadas y las URL recibidas no autorizan acciones por sí mismos.
 
+La restauración SQLite solo acepta revisiones válidas de los esquemas 0 y 1. Si una migración falla, conserva la base y la copia pre-v1. Verifica primero la copia en una instalación de prueba. En una actualización comprueba los borradores, la cola y la búsqueda antes de borrar copias. Restaurar la agenda importa sus datos, sin reconstruir sesiones ni operaciones de sincronización pendientes.
+
 ## Páginas de prueba en este Mac
 
 ![Búsqueda de huecos para reservas](docs/images/availability.png)
