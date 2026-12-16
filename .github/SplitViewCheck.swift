@@ -1,0 +1,100 @@
+import AppKit
+import ApplicationServices
+
+// Never change a developer's display or post events on a personal desktop.
+guard ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] == "true",
+  ProcessInfo.processInfo.environment["RUNNER_ENVIRONMENT"] == "github-hosted",
+  AXIsProcessTrusted()
+else { exit(40) }
+
+let display = CGMainDisplayID()
+func pause(_ seconds: Double) { Thread.sleep(forTimeInterval: seconds) }
+if CommandLine.arguments.last == "--display" {
+  let modes = CGDisplayCopyAllDisplayModes(display, nil) as? [CGDisplayMode] ?? []
+  print("Display modes", modes.map { "\($0.width)x\($0.height)" })
+  let wide = modes.filter { $0.width >= 1820 && $0.height >= 800 }.sorted { $0.width < $1.width }
+  if CGDisplayPixelsWide(display) < 1820 {
+    guard let mode = wide.first, CGDisplaySetDisplayMode(display, mode, nil) == .success else {
+      print("No mode wide enough for two 900-point windows")
+      exit(41)
+    }
+    pause(2)
+  }
+  print("Desktop", CGDisplayBounds(display))
+  exit(CGDisplayBounds(display).width >= 1820 ? 0 : 41)
+}
+
+func attribute(_ node: AXUIElement, _ key: String) -> CFTypeRef? {
+  var value: CFTypeRef?
+  guard AXUIElementCopyAttributeValue(node, key as CFString, &value) == .success else { return nil }
+  return value
+}
+func children(_ node: AXUIElement) -> [AXUIElement] {
+  attribute(node, kAXChildrenAttribute) as? [AXUIElement] ?? []
+}
+func title(_ node: AXUIElement) -> String {
+  attribute(node, kAXTitleAttribute) as? String ?? ""
+}
+func press(_ node: AXUIElement) {
+  guard AXUIElementPerformAction(node, kAXPressAction as CFString) == .success else { exit(42) }
+  pause(0.5)
+}
+func choose(_ item: AXUIElement, _ label: String) -> AXUIElement {
+  let entries = children(item).flatMap(children)
+  guard let match = entries.first(where: { title($0) == label }) else {
+    print("Missing", label, "in", entries.map(title))
+    exit(43)
+  }
+  return match
+}
+
+guard let pid = Int32(CommandLine.arguments.last ?? ""),
+  let running = NSRunningApplication(processIdentifier: pid),
+  running.executableURL?.standardizedFileURL
+    == URL(
+      fileURLWithPath: ".build/ownCalendar.app/Contents/MacOS/OwnCalendar"
+    ).standardizedFileURL
+else { exit(44) }
+running.activate(options: [])
+pause(1)
+let target = AXUIElementCreateApplication(pid)
+guard running.isActive, let windows = attribute(target, kAXWindowsAttribute) as? [AXUIElement],
+  let raw = attribute(target, kAXMenuBarAttribute), CFGetTypeID(raw) == AXUIElementGetTypeID()
+else { exit(45) }
+let bar = raw as! AXUIElement
+let mainWindows = windows.filter {
+  guard let raw = attribute($0, kAXSizeAttribute), CFGetTypeID(raw) == AXValueGetTypeID() else {
+    return false
+  }
+  var size = CGSize.zero
+  return AXValueGetValue(raw as! AXValue, .cgSize, &size) && size.width >= 900
+}
+guard mainWindows.count == 2,
+  let menu = children(bar).first(where: { title($0) == "Window" })
+else {
+  print("Main windows", mainWindows.count, "menu", children(bar).map(title))
+  exit(46)
+}
+guard AXUIElementPerformAction(mainWindows[0], kAXRaiseAction as CFString) == .success else {
+  exit(49)
+}
+pause(0.5)
+press(menu)
+let tile = choose(menu, "Full Screen Tile")
+press(tile)
+let left = choose(tile, "Left of Screen")
+guard attribute(left, kAXEnabledAttribute) as? Bool == true else { exit(47) }
+press(left)
+pause(3)
+// Only one other primary window on this isolated desktop. The app verifies both
+// full-screen flags, shared Space, visibility and geometry independently.
+let bounds = CGDisplayBounds(display)
+let point = CGPoint(x: bounds.width * 0.75, y: bounds.midY)
+for kind in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
+  guard !running.isTerminated else { exit(48) }
+  CGEvent(mouseEventSource: nil, mouseType: kind, mouseCursorPosition: point, mouseButton: .left)?
+    .post(tap: .cghidEventTap)
+  pause(0.2)
+}
+pause(4)
+print("Full screen states", mainWindows.map { attribute($0, "AXFullScreen") as? Bool ?? false })
