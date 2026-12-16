@@ -84,6 +84,8 @@ final class ScheduleTable: NSTableView, NSTableViewDelegate, NSTableViewDataSour
     let time = format.interval(item)
     if !(button.cell is AppointmentCell) { button.cell = AppointmentCell(textCell: "") }
     button.font = NSFont.systemFont(ofSize: CGFloat(format.size))
+    // The table is one Tab stop. Arrow keys select rows and AXPress remains available.
+    button.refusesFirstResponder = true
     button.identifier = id
     button.isBordered = false
     button.alignment = .left

@@ -5,7 +5,7 @@ import SwiftUI
 
 /// Inspect the current process only, including controls outside the first viewport.
 @MainActor
-func auditDenseWeek() -> Bool {
+func auditDenseWeek() async -> Bool {
   func schedule(in view: NSView) -> ScheduleTable? {
     if let table = view as? ScheduleTable { return table }
     for child in view.subviews {
@@ -19,8 +19,9 @@ func auditDenseWeek() -> Bool {
     let table = schedule(in: content), table.numberOfRows == 700,
     table.accessibilityRole() == .table
   else { return false }
-  if CommandLine.arguments.contains("--full-keyboard") {
-    guard NSApp.isFullKeyboardAccessEnabled else {
+  let full = CommandLine.arguments.contains("--full-keyboard")
+  if full || CommandLine.arguments.contains("--focus-loop") {
+    guard !full || NSApp.isFullKeyboardAccessEnabled else {
       print("Acceso completo por teclado desactivado en macOS")
       return false
     }
@@ -30,17 +31,25 @@ func auditDenseWeek() -> Bool {
       print("Navegación completa por teclado no disponible")
       return false
     }
+    func reportFocus(_ action: String) {
+      print(action, window.firstResponder.map { String(describing: type(of: $0)) } ?? "nil")
+    }
+    window.recalculateKeyViewLoop()
     window.selectNextKeyView(nil)
+    try? await Task.sleep(for: .milliseconds(300))
+    reportFocus("Tab")
     guard window.firstResponder !== table, window.firstResponder != nil else {
       print("El foco no salió de la lista")
       return false
     }
     window.selectPreviousKeyView(nil)
+    try? await Task.sleep(for: .milliseconds(300))
+    reportFocus("⇧Tab")
     guard window.firstResponder === table else {
       print("El foco no volvió a la lista")
       return false
     }
-    print("Navegación completa por teclado · foco de ida y vuelta")
+    print("Foco de ida y vuelta · navegación completa", NSApp.isFullKeyboardAccessEnabled)
   }
   guard
     let down = NSEvent.keyEvent(

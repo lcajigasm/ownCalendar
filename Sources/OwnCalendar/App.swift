@@ -82,7 +82,7 @@ let denseWeek = smoke && CommandLine.arguments.contains("--dense-week")
               print("VoiceOver activo en macOS")
             }
             if CommandLine.arguments.contains("--audit-cards") && !auditScheduleCards() { exit(34) }
-            guard auditDenseWeek() else { exit(16) }
+            guard await auditDenseWeek() else { exit(16) }
             for _ in 0..<50 where !WindowCheck.inspected {
               try? await Task.sleep(for: .milliseconds(100))
             }

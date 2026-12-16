@@ -62,6 +62,8 @@ These builds use an ad hoc signature and have no Developer ID signature or Apple
 
 In **Vista y aspecto**, choose a first weekday, text size and 12-hour or 24-hour clock. Press **⇧⌘L** in the day or week view to list events in order. Move with the arrow keys and press Return or Space to open the inspector.
 
+When VoiceOver is active in a new window, Day and Week open in chronological order. Press ⇧⌘L to switch views. Your manual choice lasts until you close that window. Task labels include pending or completed status. With Differentiate Without Color, timed cards show the calendar name and tasks have a dashed outline.
+
 ![Chronological list in English with a 12-hour clock and sample events](docs/images/chronological-en.png)
 
 ### Menu bar calendar
@@ -140,6 +142,8 @@ python3 -m unittest discover -s Services -v
 python3 -m scripts.verify_sync
 python3 scripts/check_secrets.py
 ```
+
+The card test combines two themes, five colors, selection, increased contrast and differentiation without color. In each of 80 images, the title and time must each have more than 20 stroke pixels with at least 4.5 to 1 contrast against the background. The test also checks that Reduce Motion disables window animations. The measurement covers these text samples only. Run it with `.build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test --dense-week --audit-accessibility --audit-cards`.
 
 The Bonjour test publishes a temporary service visible only on this Mac, discovers it and checks its removal. The sync test disconnects the client after the server commits a write, restores the queue and verifies that retrying creates no duplicate. See [local network setup](https://lcajigasm.github.io/ownCalendar/en/sync.html#part-1) for the optional HTTPS proxy announcement.
 

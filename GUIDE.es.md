@@ -290,6 +290,8 @@ Las franjas confidenciales no incluyen el identificador de la cita, el calendari
 
 En Archivo abre Vista y aspecto. Elige el primer día de la semana, la región y el formato de hora automático, de 12 horas o de 24 horas. En Día o Semana pulsa ⇧⌘L para abrir la lista cronológica. Las regiones en_US y en_GB muestran los encabezados, las fechas y las etiquetas de accesibilidad de la lista en inglés. Los títulos de las citas y los nombres de los calendarios se conservan.
 
+Si VoiceOver está activo al abrir una ventana, Día y Semana muestran la lista cronológica. Pulsa ⇧⌘L para cambiar de vista. La elección manual dura hasta que cierres esa ventana. Usa las flechas para elegir una fila e Intro o Espacio para abrirla. La etiqueta de cada tarea indica si está pendiente o completada. Con Diferenciar sin color, las tarjetas horarias incluyen el nombre del calendario y las tareas tienen un borde discontinuo.
+
 ![Lista cronológica en inglés con reloj de 12 horas](docs/images/chronological-en.png)
 
 Abre una ventana con ⌘N. Cada ventana conserva su fecha, vista, búsqueda, selección, inspector y visibilidad de calendarios. Las ventanas comparten los datos de la agenda. Usa el menú contextual de la barra de herramientas para personalizar sus botones. ⌘J abre el selector de fecha y hora.

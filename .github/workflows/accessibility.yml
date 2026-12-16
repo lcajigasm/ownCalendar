@@ -22,8 +22,9 @@ jobs:
         id: voice
         if: always() && runner.environment == 'github-hosted' && !cancelled()
         run: |
-          open -gj /System/Library/CoreServices/VoiceOver.app
-          sleep 8
+          open /System/Library/CoreServices/VoiceOver.app
+          sleep 15
+          swift -e 'import AppKit; print("VoiceOver active", NSWorkspace.shared.isVoiceOverEnabled, "frontmost", NSWorkspace.shared.frontmostApplication?.localizedName ?? "none")'
           .build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test --dense-week --audit-accessibility --require-voiceover --english-week
       - if: always()
         run: |

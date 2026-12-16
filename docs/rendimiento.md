@@ -29,8 +29,10 @@ Después de `scripts/xcode.sh`, ejecuta `.build/Xcode/Build/Products/Release/Own
 La prueba de accesibilidad usa la lista cronológica de AppKit de la misma semana. Comprueba el desplazamiento con la flecha abajo y el rol de botón, título, calendario y horario de 700 citas. Activa la última cita mediante la acción de accesibilidad y verifica que aparece su inspector. Esta comprobación interna no evalúa la locución de VoiceOver ni el árbol completo de la cuadrícula gráfica.
 
 ```sh
-.build/Xcode/Build/Products/Release/OwnCalendar.app/Contents/MacOS/OwnCalendar --smoke-test --dense-week --audit-accessibility
+.build/Xcode/Build/Products/Release/OwnCalendar.app/Contents/MacOS/OwnCalendar --smoke-test --dense-week --audit-accessibility --audit-cards
 .build/Xcode/Build/Products/Release/OwnCalendar.app/Contents/MacOS/OwnCalendar --smoke-test --dense-week --audit-accessibility --english-week
 ```
 
 Se inspeccionaron 700 controles por configuración. En español se eligieron lunes, 24 horas y 13 puntos. En inglés se eligieron domingo, 12 horas y 24 puntos. Se comprobaron la medianoche, el mediodía, la flecha abajo y la apertura del inspector en ambas configuraciones.
+
+La prueba de tarjetas combina dos temas, cinco colores, selección, contraste aumentado y diferenciación sin color. Para cada una de las 80 imágenes comprueba que tanto el título como la hora tengan más de 20 píxeles de trazo con una relación de contraste de al menos 4,5 a 1 respecto al fondo. También verifica que la reducción de movimiento desactive las animaciones de la ventana. La medición cubre estas muestras de texto, no toda la interfaz.
