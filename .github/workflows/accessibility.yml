@@ -41,6 +41,10 @@ jobs:
           sleep 7
           swift -e 'import AppKit; print("VoiceOver active", NSWorkspace.shared.isVoiceOverEnabled, "frontmost", NSWorkspace.shared.frontmostApplication?.localizedName ?? "none")'
           .build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test --dense-week --audit-accessibility --require-voiceover --english-week
+      - name: Confirm VoiceOver speaks two different sample titles
+        id: speech
+        if: success() && runner.environment == 'github-hosted'
+        run: swift .github/VoiceOverCheck.swift
       - if: always()
         run: |
           cat >> "$GITHUB_STEP_SUMMARY" <<'REPORT'
@@ -50,6 +54,7 @@ jobs:
           | --- | --- |
           | System keyboard navigation, focus round trip and schedule activation | ${{ steps.keyboard.outcome }} |
           | System VoiceOver status, automatic list selection, 700 controls and inspector | ${{ steps.voice.outcome }} |
+          | VoiceOver last phrase after two keyboard selections | ${{ steps.speech.outcome }} |
 
-          A human review of spoken output is still required.
+          This checks the text spoken by VoiceOver. It does not evaluate audio quality.
           REPORT
