@@ -11,12 +11,17 @@ ID = "dev.owncalendar.mac.RelaunchCheck"
 def launch(app, *args):
     invocation = [app / "Contents/MacOS/OwnCalendar", "--smoke-test",
                   "-NSQuitAlwaysKeepsWindows", "YES", *args]
-    run = subprocess.run(invocation, text=True, stdout=subprocess.PIPE,
-                         timeout=150 if "--audit-split" in args else 35)
-    print(run.stdout, flush=True)
-    run.check_returncode()
+    # Wait for the app itself, independent of inheritable pipes held by macOS helpers.
+    with tempfile.TemporaryFile(mode="w+t", encoding="utf-8") as log:
+        try:
+            subprocess.run(invocation, stdout=log, check=True,
+                           timeout=240 if "--audit-split" in args else 120)
+        finally:
+            log.seek(0)
+            output = log.read()
+            print(output, flush=True)
     scenes, frames = {}, {}
-    for line in run.stdout.splitlines():
+    for line in output.splitlines():
         if line.startswith("SCENE "):
             key, period, pinned, date = line[6:].split("|")
             scenes[key] = (period, pinned, int(date))

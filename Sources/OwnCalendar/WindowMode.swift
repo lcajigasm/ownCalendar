@@ -164,6 +164,8 @@ struct MiniWindowMode: NSViewRepresentable {
   static var scenes: [() -> [String]] = []
   static func run(open: OpenWindowAction) async {
     try? await Task.sleep(for: .seconds(1))
+    print("Inicio de la prueba de ventanas", seed ? "guardar" : "restaurar", scenes.count)
+    fflush(stdout)
     if seed && scenes.count == 1 { open(id: "main") }
     for _ in 0..<50 where scenes.count < 2 { try? await Task.sleep(for: .milliseconds(100)) }
     try? await Task.sleep(for: .seconds(1))
@@ -174,10 +176,11 @@ struct MiniWindowMode: NSViewRepresentable {
     if seed {
       for (index, window) in windows.enumerated() {
         let bounds = NSScreen.screens[index % NSScreen.screens.count].visibleFrame
-        window.setFrame(
-          NSRect(
-            x: bounds.minX + CGFloat(20 + index * 64), y: bounds.minY + CGFloat(30 + index * 60),
-            width: CGFloat(950 + index * 60), height: CGFloat(680 + index * 50)), display: true)
+        let width = min(bounds.width, CGFloat(950 + index * 60))
+        let height = min(bounds.height, CGFloat(680 + index * 50))
+        let x = min(bounds.maxX - width, bounds.minX + CGFloat(20 + index * 64))
+        let y = min(bounds.maxY - height, bounds.minY + CGFloat(30 + index * 60))
+        window.setFrame(NSRect(x: x, y: y, width: width, height: height), display: true)
       }
       try? await Task.sleep(for: .seconds(1))
     }
