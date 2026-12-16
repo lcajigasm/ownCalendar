@@ -31,7 +31,7 @@ Videollamadas con tokens manuales. Las pruebas simulan los cuatro proveedores, l
 
 La revisión mensual comprueba los 105 artículos de los manuales y las seis suscripciones públicas, y ensaya la recuperación de la agenda y del servicio. Una regresión reproduce el fallo real al abrir copias SQLite en modo WAL sin archivos auxiliares. El ensayo entre el código de almacenamiento de 14de6ce y la versión actual incluye una escritura interrumpida por límite de archivo y la vuelta a la copia anterior. Falta la beta con usuarios y el seguimiento en producción. La prueba en un volumen temporal de 64 MiB reprodujo un disco lleno. Tras liberar espacio se conservaron la revisión, el borrador y el identificador de la operación pendiente.
 
-La prueba de ventanas en macOS 27.3 recorrió dos pantallas, comprobó la miniagenda en pantalla completa y alternó el modo sin Dock. Al salir y volver a abrir la app con la restauración de macOS activada, dos ventanas recuperaron sus fechas, vistas, ajuste del inspector, identificadores de barra, tamaños y posiciones. Falta confirmar Split View.
+La prueba de ventanas en macOS 27.3 recorrió dos pantallas, comprobó la miniagenda en pantalla completa y alternó el modo sin Dock. Al salir y volver a abrir la app con la restauración de macOS activada, dos ventanas recuperaron sus fechas, vistas, ajuste del inspector, identificadores de barra, tamaños y posiciones. En macOS 26 con Apple Silicon se verificó la entrada y salida de pantalla completa. En Split View se comprobó que las dos ventanas y la miniagenda permanecían visibles en el mismo espacio activo de 1920 × 1080 puntos.
 
 El perfil cifrado viajó de un Mac arm64 con macOS 26.7.3 a un Mac Intel con macOS 15.8.3 y de vuelta. Ambos descargaron la misma suscripción pública y utilizaron la misma cuenta de prueba de ownCalendar. Se trasladó el historial de la cuenta entre servidores locales con claves independientes. El ensayo verificó preferencias, plantillas, filtros, conjuntos y anotaciones. Las referencias a contactos permanecieron en cada Mac. No se usaron cuentas personales ni una carpeta de iCloud.
 
@@ -219,7 +219,7 @@ Base técnica del prototipo · SwiftUI para ventanas y ajustes, AppKit para la t
 - [x] Añadir extensión de compartir desde Mail, Safari y Finder, servicios de texto seleccionado, arrastre de mensajes, enlaces persistentes, integración con Notas rápidas y apertura de ICS y webcal.
 - [x] Implementar App Intents para Siri, Atajos, Spotlight y filtros de concentración. Permitir consultar agenda, ir a fecha, crear, buscar, completar y cambiar de conjunto. Respetar exclusiones de indexación.
 - [x] Publicar catálogo de atajos de teclado, comandos de menú, esquema de URL validado, diccionario AppleScript y extensión de Raycast. Reutilizar los mismos comandos de dominio y confirmar cambios externos sensibles.
-- [ ] Probar pantalla completa, Split View, varias pantallas, restauración de ventanas, modo sin Dock y cambio de espacio con la miniagenda abierta.
+- [x] Probar pantalla completa, Split View, varias pantallas, restauración de ventanas, modo sin Dock y cambio de espacio con la miniagenda abierta.
 
 **Salida** — Desde otra app convertir un correo en tarea, abrirla desde el widget y completarla con Atajos. Probar intento de acceso tras desconectar la cuenta.
 
