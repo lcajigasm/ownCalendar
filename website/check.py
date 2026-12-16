@@ -25,6 +25,14 @@ for lang in LANGS:
                 continue
             links.append((path,u))
         assert page.select_one('figure.screenshot a img[alt]'),path
+        photos=json.loads(page.select_one('#photos').string)
+        paths={row[0] for row in photos}
+        assert len(paths)==len(photos) and paths=={'../images/'+p.name for p in (ROOT/'docs/images').glob('*.png')}
+        for src,caption,chapter,title in photos:
+            target=urlsplit(chapter)
+            assert caption.strip() and title.strip() and target.path in {href(k) for k in ROUTES}
+            assert src in (folder/target.path).read_text()
+            links.append((path,target))
         if name=='home':
             continue
         def content(s,sel):

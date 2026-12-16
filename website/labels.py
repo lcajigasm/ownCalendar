@@ -28,6 +28,8 @@ shot_rules|Reglas de ubicación y etiquetado|Location and tagging rules|Règles 
 shot_sync|Conexión al servidor propio|Connecting to a self-hosted server|Connexion à un serveur personnel|Verbindung zum eigenen Server|Connessione al proprio server
 shot_appearance|Ajustes de visualización|Display settings|Réglages d’affichage|Anzeigeeinstellungen|Impostazioni di visualizzazione
 shot_report|Informe de tiempo por calendario|Time report by calendar|Temps par calendrier|Zeitbericht nach Kalender|Tempo per calendario
+gallery|Capturas de pantalla|Screenshots|Captures d’écran|Bildschirmfotos|Schermate
+actual_size|Tamaño original|Actual size|Taille réelle|Originalgröße|Dimensioni originali
 shot_enlarge|Ampliar captura|Enlarge screenshot in Spanish|Agrandir la capture en espagnol|Spanischen Screenshot vergrößern|Ingrandisci schermata in spagnolo
 docs|Documentación|Documentation|Documentation|Dokumentation|Documentazione
 home|Inicio|Home|Accueil|Startseite|Home

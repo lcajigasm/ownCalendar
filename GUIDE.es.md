@@ -337,6 +337,8 @@ Al habilitar la actualización en Mapas y guardar el lugar, la aplicación consu
 
 ## Agenda continua y navegación
 
+![Semana con citas de ejemplo](docs/images/week.png)
+
 ![Lista de citas](docs/images/agenda.png)
 
 En Agenda pulsa ⌥⌘L para alternar la tabla y la vista continua. Desliza verticalmente o usa ⌥⌘↑ y ⌥⌘↓ para recorrer semanas. La fecha superior, las estadísticas y la exportación del periodo siguen la semana de referencia. ⌘← y ⌘→ retroceden o avanzan un periodo, ⌘T vuelve a hoy y ⌘J abre la fecha y hora. En Día y Semana usa el gesto de ampliar o reducir del trackpad o los controles de zoom con ⌘+ y ⌘−.

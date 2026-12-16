@@ -97,7 +97,7 @@ def chapter(name,t,soup,search):
         <h1>{t[name]}</h1>{soup}
         <nav class="pager">{links}</nav></article>{aside}</div>"""
 
-def frame(lang,name,t,body):
+def frame(lang,name,t,body,gallery):
     options=''.join(f'<option value="{code}" lang="{code}"{" selected" if code==lang else ""}>{value}</option>'
                     for code,value in LANGS.items())
     alternate=''.join(f'<link rel="alternate" hreflang="{code}" href="../{code}/{href(name)}">' for code in LANGS)
@@ -128,6 +128,18 @@ def frame(lang,name,t,body):
 <input type="search" id="query" aria-label="{t['search']}" placeholder="{t['search']}" autocomplete="off">
 <button class="mini" aria-label="{t['close']}">{icon('close')}</button></form>
 <div id="results" data-empty="{t['empty']}"></div></dialog>
+<dialog id="gallery" aria-label="{t['gallery']}">
+<div class="photo-controls">
+<button id="back-photo" aria-label="{t['prev']}">←</button>
+<span id="photo-count"></span>
+<button id="next-photo" aria-label="{t['next']}">→</button>
+<button id="photo-zoom" aria-pressed="false">{t['actual_size']}</button>
+<button id="close-photo" aria-label="{t['close']}">{icon('close')}</button>
+</div>
+<div class="photo-area" tabindex="0"></div>
+<div id="photo-caption" aria-live="polite"></div>
+</dialog>
+<script type="application/json" id="photos">{gallery}</script>
 </body></html>"""
 
 def build():
@@ -142,10 +154,17 @@ def build():
         dest=OUT/lang
         dest.mkdir(exist_ok=True)
         d={} if lang=='es' else json.loads((HERE/'i18n'/f'{lang}.json').read_text())
+        shots = {}
+        for route in ROUTES[1:]:
+            for image in source[route].select('p > img'):
+                shots.setdefault(Path(image['src']).stem, (route, len(image.find_all_previous('h2'))))
+        assert set(shots) == {path.stem for path in (ROOT/'docs/images').glob('*.png')}
+        gallery = json.dumps([[f'../images/{key}.png', t['shot_'+key], href(route)+f'#part-{part}', t[route]]
+                              for key, (route,part) in shots.items()], ensure_ascii=False).replace('<',r'\u003c')
         search=[]
         for name in ROUTES:
             body=welcome(t) if name=='home' else chapter(name,t,translate(deepcopy(source[name]),lang,d),search)
-            (dest/href(name)).write_text(frame(lang,name,t,body))
+            (dest/href(name)).write_text(frame(lang,name,t,body,gallery))
         (dest/'search.json').write_text(json.dumps(search,ensure_ascii=False))
         print(lang,len(ROUTES),'pages',len(search),'sections')
 

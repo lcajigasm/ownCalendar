@@ -78,6 +78,7 @@ function render() {
   results.scrollTop=0;
 }
 async function search() {
+  if (gallery.open) gallery.close();
   showMenu(false);
   if (!dialog.open) dialog.showModal();
   input.select();
@@ -111,3 +112,52 @@ document.addEventListener('keydown',e => {
     (links[next] || input).focus();
   }
 });
+
+const gallery = $('#gallery');
+const photos = JSON.parse($('#photos').textContent);
+const area = $('.photo-area');
+const photo = new Image();
+const zoom = $('#photo-zoom');
+let currentPhoto = 0;
+function setZoom(enabled) {
+  zoom.setAttribute('aria-pressed',String(enabled));
+  area.classList.toggle('original',enabled);
+  area.scrollTo(0,0);
+}
+function displayPhoto(position) {
+  currentPhoto = (position + photos.length) % photos.length;
+  const [src,caption,url,title] = photos[currentPhoto];
+  photo.alt = caption;
+  photo.src = src;
+  area.replaceChildren(photo);
+  setZoom(false);
+  $('#photo-count').textContent = (currentPhoto+1) + ' / ' + photos.length;
+  const link = document.createElement('a');
+  link.href = url;
+  link.textContent = title;
+  link.onclick = () => gallery.close();
+  $('#photo-caption').replaceChildren(caption + ' · ',link);
+}
+document.querySelectorAll('figure.screenshot a').forEach(link => {
+  const pos = photos.findIndex(([src]) => src === link.getAttribute('href'));
+  if (pos < 0 || !gallery.showModal) return;
+  link.setAttribute('aria-haspopup','dialog');
+  link.onclick = e => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    displayPhoto(pos);
+    gallery.showModal();
+  };
+});
+$('#next-photo').onclick = () => displayPhoto(currentPhoto+1);
+$('#back-photo').onclick = () => displayPhoto(currentPhoto-1);
+$('#close-photo').onclick = () => gallery.close();
+zoom.onclick = photo.onclick = () => setZoom(!area.classList.contains('original'));
+gallery.onclick = e => { if (e.target === gallery) gallery.close(); };
+gallery.onkeydown = e => {
+  if (e.target === area && area.classList.contains('original')) return;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    e.preventDefault();
+    displayPhoto(currentPhoto + (e.key === 'ArrowLeft' ? -1 : 1));
+  }
+};

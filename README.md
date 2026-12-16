@@ -12,7 +12,7 @@ Plan a week, turn a sentence into an event and find time for a meeting without c
 
 ![A week in ownCalendar with a design review, train journeys and personal plans](docs/images/week.png)
 
-[Download the illustrated offline guide in all five languages](https://lcajigasm.github.io/ownCalendar/ownCalendar-help.zip). Extract the ZIP and open `index.html`. Search works without a network connection.
+[Download the illustrated offline guide in all five languages](https://lcajigasm.github.io/ownCalendar/ownCalendar-help.zip). Extract the ZIP and open `index.html`. Select any screenshot to browse the gallery. Use the arrow keys to move between images, choose **Actual size** to inspect a detail and press Escape to return to the guide. Search and the gallery work offline.
 
 ## Install a preview
 

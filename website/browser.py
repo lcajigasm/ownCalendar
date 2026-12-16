@@ -6,6 +6,27 @@ import threading
 from playwright.sync_api import sync_playwright
 from build import OUT, LANGS, ROUTES, href
 
+def check_gallery(page):
+    first = page.locator('figure.screenshot a').first
+    first.focus()
+    page.keyboard.press('Enter')
+    viewer = page.locator('#gallery')
+    assert viewer.is_visible()
+    photo = viewer.locator('img')
+    photo.evaluate('img => img.decode()')
+    original = photo.get_attribute('src')
+    page.keyboard.press('ArrowLeft')
+    assert photo.get_attribute('src') != original
+    page.locator('#next-photo').click()
+    assert photo.get_attribute('src') == original
+    page.locator('#photo-zoom').click()
+    assert page.locator('#photo-zoom').get_attribute('aria-pressed') == 'true'
+    assert viewer.evaluate('el => el.scrollWidth <= el.clientWidth')
+    if page.url.endswith('/es/index.html'):
+        page.screenshot(path=str(OUT.parent/f"gallery-{page.viewport_size['width']}.png"))
+    page.keyboard.press('Escape')
+    assert not viewer.is_visible() and first.evaluate('a => a === document.activeElement')
+
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self,*args):
         pass
@@ -30,6 +51,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(OUT))) as s
         for lang in LANGS:
             for name in ROUTES:
                 page.goto(f'{base}/{lang}/{href(name)}')
+                if name == 'home': check_gallery(page)
                 for img in page.locator('figure.screenshot img').all():
                     img.evaluate("img => { img.loading = 'eager'; return img.decode() }")
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),(width,lang,name)
@@ -57,6 +79,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(OUT))) as s
         page.context.set_offline(True)
         for lang in LANGS:
             page.goto((Path(folder)/lang/'index.html').as_uri())
+            check_gallery(page)
             page.locator('figure img').evaluate('img => { img.loading="eager"; return img.decode() }')
             page.keyboard.press('Control+k')
             page.locator('#query').fill('webcal')
