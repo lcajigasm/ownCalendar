@@ -46,6 +46,9 @@ jobs:
           disk, = Path(".build/image-files").glob("*.dmg")
           run_path(".github/verify_signed_update.py")["extract"](disk, Path(".build/ownCalendar.app"))
           PY
+      - name: Check standalone full screen, Spaces and Dock visibility
+        if: runner.environment == 'github-hosted'
+        run: .build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test --audit-windows -NSQuitAlwaysKeepsWindows NO
       - name: Pair two restored windows in the same full-screen Space
         if: runner.environment == 'github-hosted'
         env:
@@ -75,6 +78,3 @@ jobs:
           fi
           wait "$pid"
           grep -Fq 'Split View y miniagenda visibles en el mismo espacio' "$log"
-      - name: Check standalone full screen, Spaces and Dock visibility
-        if: runner.environment == 'github-hosted'
-        run: .build/ownCalendar.app/Contents/MacOS/OwnCalendar --smoke-test --audit-windows
