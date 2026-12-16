@@ -14,5 +14,10 @@ for mode in Debug Release; do
  test -s "$app/Contents/Resources/OwnCalendar.sdef"
  sdef "$app" | grep "open calendar link" > /dev/null
  echo "$mode verified"
- "$app/Contents/MacOS/OwnCalendar" --smoke-test
+ # A Developer ID package runs its own smoke test on the signed copy. An ad hoc
+ # launch first would create the sandbox container under a different
+ # signature, and macOS then holds the signed app at a confirmation prompt.
+ if [[ -z "${MACOS_SIGN_IDENTITY:-}" ]]; then
+  "$app/Contents/MacOS/OwnCalendar" --smoke-test
+ fi
 done

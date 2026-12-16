@@ -6,10 +6,19 @@ import plistlib
 import subprocess
 
 
-def verify_release(bundle, expected_id, permissions):
-    expected = Path(__file__).resolve().parents[1] / (
-        "ownCalendar.entitlements" if expected_id == "dev.owncalendar.mac"
-        else "Extensions/Local.entitlements")
+def verify_release(bundle, expected_id, permissions, distribution=False):
+    host = expected_id == "dev.owncalendar.mac"
+    if distribution:
+        # Developer ID: the provisioned permissions, plus the identifiers that
+        # check_bundle_profile has already matched against the profile.
+        expected = Path(__file__).resolve().parents[1] / "Extensions" / (
+            "Host.entitlements" if host else "Extensions.entitlements")
+        permissions = {key: value for key, value in permissions.items()
+                       if key not in ("com.apple.application-identifier",
+                                      "com.apple.developer.team-identifier")}
+    else:
+        expected = Path(__file__).resolve().parents[1] / (
+            "ownCalendar.entitlements" if host else "Extensions/Local.entitlements")
     baseline = plistlib.loads(expected.read_bytes())
     if permissions.get("com.apple.security.get-task-allow") or permissions != baseline:
         raise ValueError(f"Permisos inesperados en Release de {expected_id}")
@@ -19,7 +28,7 @@ def verify_release(bundle, expected_id, permissions):
         raise ValueError(f"Falta Hardened Runtime en {expected_id}")
 
 
-def verify(bundle, expected_id, release, team=None):
+def verify(bundle, expected_id, release, team=None, distribution=False):
     info = plistlib.loads((bundle/"Contents"/"Info.plist").read_bytes())
     if info.get("CFBundleIdentifier") != expected_id:
         raise ValueError(f"Identificador incorrecto en {bundle}")
@@ -39,7 +48,7 @@ def verify(bundle, expected_id, release, team=None):
             from check_profiles import check_bundle_profile
         check_bundle_profile(bundle, expected_id, permissions, team)
     if release:
-        verify_release(bundle, expected_id, permissions)
+        verify_release(bundle, expected_id, permissions, distribution)
     if expected_id == "dev.owncalendar.mac":
         if not info.get("NSLocationUsageDescription") or not permissions.get("com.apple.security.personal-information.location"):
             raise ValueError("Configuración de ubicación incompleta")
@@ -69,8 +78,13 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--preview-release", action="store_true")
     mode.add_argument("--provisioned", metavar="TEAM_ID", help="Check development profiles and App Group")
+    mode.add_argument("--distribution", metavar="TEAM_ID",
+                      help="Check a Developer ID release with its profiles and App Group")
     args = parser.parse_args()
     app = args.app
-    verify(app, "dev.owncalendar.mac", args.preview_release, args.provisioned)
+    release = args.preview_release or args.distribution is not None
+    team = args.provisioned or args.distribution
+    distribution = args.distribution is not None
+    verify(app, "dev.owncalendar.mac", release, team, distribution)
     for name in ("Widgets", "Share"):
-        verify(app/"Contents"/"PlugIns"/(name+".appex"), "dev.owncalendar.mac."+name, args.preview_release, args.provisioned)
+        verify(app/"Contents"/"PlugIns"/(name+".appex"), "dev.owncalendar.mac."+name, release, team, distribution)

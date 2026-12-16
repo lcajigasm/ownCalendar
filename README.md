@@ -17,13 +17,15 @@ Plan a week, turn a sentence into an event and find time for a meeting without c
 
 [Download the illustrated offline guide in all five languages](https://lcajigasm.github.io/ownCalendar/ownCalendar-help.zip). Extract the ZIP and open `index.html`. Select any screenshot to browse the gallery. Use the arrow keys to move between images, choose **Actual size** to inspect a detail and press Escape to return to the guide. Search and the gallery work offline.
 
-## Install a preview
+## Install
 
-1. Sign in to GitHub and open [macOS preview builds](https://github.com/lcajigasm/ownCalendar/actions/workflows/preview.yml). Choose a successful run on `main` and download the **ownCalendar-arm64** artifact under **Artifacts**.
-2. Extract the ZIP. In the extracted folder, run `shasum -a 256 -c *.dmg.sha256`. Check that the disk image reports `OK`. Compare the checksum in the file with the SHA-256 digest on the same run’s **Summary** page.
-3. Open the DMG, drag **OwnCalendar** to **Applications**, eject the image and launch the app from Applications.
+```sh
+brew install --cask lcajigasm/tap/owncalendar
+```
 
-These builds use an ad hoc signature and have no Developer ID signature or Apple notarization. macOS may block a downloaded copy. You can [build locally](#build-from-source) with Xcode. Updates are manual. The embedded extensions need additional provisioning for shared data.
+Or download `ownCalendar-<version>-universal.dmg` from the [latest release](https://github.com/lcajigasm/ownCalendar/releases/latest), open it, drag **OwnCalendar** to **Applications** and launch it from there. Releases run on Apple silicon and Intel Macs with macOS 14 or later. They are signed with Developer ID and notarized by Apple, so macOS opens them without a warning. The app and both extensions share the `group.dev.owncalendar.mac` App Group, so widgets and the Share extension work with your agenda. Updates are manual.
+
+Every push to `main` also builds a signed and notarized disk image. To try it, sign in to GitHub, open [macOS preview builds](https://github.com/lcajigasm/ownCalendar/actions/workflows/preview.yml), choose a successful run and download the **ownCalendar-universal** artifact. In the extracted folder, run `shasum -a 256 -c *.dmg.sha256` and compare the digest with the one on the run’s **Summary** page.
 
 ## Try it in five minutes
 
@@ -74,7 +76,7 @@ Choose **Separar** to keep a floating agenda visible across Spaces. You can hide
 
 ### Widgets
 
-The [widget guide](https://lcajigasm.github.io/ownCalendar/en/extensions.html#part-2) explains calendar sets and quick actions. Run `swift run WidgetChecks --preview` to render these SwiftUI views with a sample agenda. Live updates require an App Group provisioned for the host app and its extensions.
+The [widget guide](https://lcajigasm.github.io/ownCalendar/en/extensions.html#part-2) explains calendar sets and quick actions. Run `swift run WidgetChecks --preview` to render these SwiftUI views with a sample agenda. Live updates use the App Group that releases provision for the app and its extensions. A local ad hoc build has none.
 
 ![SwiftUI preview of Date, Month, Next Meeting, Agenda and Tasks widgets](docs/images/widgets.png)
 
@@ -117,7 +119,13 @@ For the app with extensions, open [ownCalendar.xcodeproj](ownCalendar.xcodeproj)
 scripts/package.sh
 ```
 
-The script builds in a fresh directory. It checks the signed permissions of the app and both extensions, requires Hardened Runtime and rejects Release builds that allow debugger attachment. It mounts the DMG, copies the app to a temporary directory, ejects the image and runs the copy with a temporary agenda. The DMG and SHA-256 file are in `.build/dist/`.
+The script builds in a fresh directory. It checks the signed permissions of the app and both extensions, requires Hardened Runtime and rejects Release builds that allow debugger attachment. It mounts the DMG, copies the app to a temporary directory, ejects the image and runs the copy with a temporary agenda. The DMG and SHA-256 file are in `.build/dist/`. Without signing variables the image has an ad hoc signature and no App Group.
+
+### Releases
+
+With `MACOS_SIGN_IDENTITY`, `APPLE_TEAM_ID`, `APPLE_API_KEY_PATH`, `APPLE_API_KEY_ID` and `APPLE_API_ISSUER_ID` set, `scripts/package.sh` signs both extensions and then the app with Developer ID. Each bundle gets its profile from [Extensions/Profiles](Extensions/Profiles) and the permissions in [Host.entitlements](Extensions/Host.entitlements) or [Extensions.entitlements](Extensions/Extensions.entitlements), plus its application identifier and team. Then the script checks them with `scripts/verify_bundle.py --distribution`. Apple notarizes the app and the image, and the script staples both tickets. Gatekeeper must accept the copy taken from the image.
+
+The [macOS preview](.github/workflows/preview.yml) workflow does this on every push to `main`. It takes the certificate and the App Store Connect key from the repository secrets `MACOS_CERT_P12`, `MACOS_CERT_PASSWORD`, `APPLE_API_KEY_P8`, `APPLE_API_KEY_ID` and `APPLE_API_ISSUER_ID`. To publish a release, set `CFBundleShortVersionString` in [Info.plist](Info.plist) and push the matching tag, such as `v0.1.0`. The workflow attaches the disk image and `SHA256SUMS` to a GitHub release, and the [Homebrew tap](https://github.com/lcajigasm/homebrew-tap) picks it up. The Developer ID profiles name the signing certificate, so they have to be generated again when the certificate is renewed.
 
 ### Check a development build with shared data
 
@@ -127,7 +135,7 @@ Register the app, Widgets and Share identifiers for the same team and enable `gr
 python3 scripts/verify_bundle.py --provisioned "$TEAM_ID" "$APP_PATH"
 ```
 
-This local check compares each signed identifier, team, signing certificate and shared group with its embedded [provisioning profile](https://developer.apple.com/documentation/technotes/tn3125-inside-code-signing-provisioning-profiles). The ad hoc preview fails this check by design. On the provisioned Mac, share a sample selection, open the resulting draft, and check that a private appointment appears as busy in the widget. Distribution signing and notarization require separate verification.
+This local check compares each signed identifier, team, signing certificate and shared group with its embedded [provisioning profile](https://developer.apple.com/documentation/technotes/tn3125-inside-code-signing-provisioning-profiles). The ad hoc build fails this check by design. On the provisioned Mac, share a sample selection, open the resulting draft, and check that a private appointment appears as busy in the widget. Releases are checked the same way with `--distribution`.
 
 ## Verify a change
 

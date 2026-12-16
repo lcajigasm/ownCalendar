@@ -6,9 +6,11 @@ Prototipo local en SwiftUI con SQLite. Requiere macOS 14 o superior como objetiv
 
 ## Ejecutar
 
-[Compilaciones para Apple Silicon](https://github.com/lcajigasm/ownCalendar/actions/workflows/preview.yml)
+```sh
+brew install --cask lcajigasm/tap/owncalendar
+```
 
-En GitHub, inicia sesión y descarga el artefacto de una ejecución correcta. Descomprime el ZIP, abre el DMG, arrastra OwnCalendar a Aplicaciones y expulsa la imagen. La firma es ad hoc y no hay notarización de Apple. macOS puede bloquear la descarga. Para crear la imagen localmente con Xcode, ejecuta el siguiente comando.
+También puedes descargar `ownCalendar-<versión>-universal.dmg` de la [última versión](https://github.com/lcajigasm/ownCalendar/releases/latest), abrirlo, arrastrar OwnCalendar a Aplicaciones y expulsar la imagen. Funciona en Mac con Apple Silicon e Intel y macOS 14 o posterior. Está firmada con Developer ID y notarizada por Apple, así que macOS la abre sin avisos. Cada push a `main` genera también una imagen firmada en las [compilaciones de prueba](https://github.com/lcajigasm/ownCalendar/actions/workflows/preview.yml). Para crear la imagen localmente con Xcode, ejecuta el siguiente comando. Sin las variables de firma, la imagen local tiene firma ad hoc y no incluye el App Group.
 
 ```sh
 scripts/package.sh
@@ -151,7 +153,7 @@ Los mensajes incluyen identificador, tipo, plazas, horas de inicio y una huella 
 
 ![Permisos de Siri, Atajos y Spotlight](docs/images/permissions.png)
 
-El proyecto Xcode incorpora Widgets.appex y Share.appex. La compilación local con firma ad hoc permite verificar los binarios y el empaquetado. Para el intercambio de datos se necesita un equipo de desarrollo con los tres identificadores de aplicación registrados y acceso al grupo `group.dev.owncalendar.mac`. El archivo Extensions/Provisioned.xcconfig selecciona los permisos de App Group para una compilación con perfiles válidos. No se incluyen perfiles en el repositorio. La compilación de Swift Package Manager empaqueta solo la aplicación principal.
+El proyecto Xcode incorpora Widgets.appex y Share.appex. La compilación local con firma ad hoc permite verificar los binarios y el empaquetado. Para el intercambio de datos se necesita un equipo de desarrollo con los tres identificadores de aplicación registrados y acceso al grupo `group.dev.owncalendar.mac`. El archivo Extensions/Provisioned.xcconfig selecciona los permisos de App Group para una compilación con perfiles de desarrollo válidos. Los perfiles Developer ID de las versiones publicadas están en Extensions/Profiles, y scripts/package.sh los integra al firmar. La compilación de Swift Package Manager empaqueta solo la aplicación principal.
 
 Los widgets leen como máximo 200 apariciones locales de los próximos siete días. Se excluyen elementos ocultos, completados y externos. Las citas confidenciales se presentan como «Ocupado» sin nombre del calendario. La selección de calendarios admite una lista separada por comas. La extensión de compartir permite revisar texto, un enlace o un nombre de archivo. Guarda un borrador para la siguiente activación de la aplicación. No copia los archivos compartidos ni guarda una cita automáticamente.
 
