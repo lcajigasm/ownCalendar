@@ -101,13 +101,9 @@ struct AgendaTable: View {
           ) {
             ForEach(ascending ? sorted : Array(sorted.reversed()), id: \.key) { item in
               if let trip = item.journey(state.estimates[item.key]) {
-                Label(
-                  "Viaje · " + trip.start.formatted() + " – "
-                    + trip.end.formatted(date: .omitted, time: .shortened) + " · " + item.title,
-                  systemImage: "map"
-                )
-                .font(.callout).padding(5).frame(maxWidth: .infinity, alignment: .leading)
-                .background(.blue.opacity(0.1))
+                TravelLabel(trip: trip, title: item.title)
+                  .font(.callout).padding(5).frame(maxWidth: .infinity, alignment: .leading)
+                  .background(.blue.opacity(0.1))
               }
               Button {
                 open(item)
@@ -125,5 +121,16 @@ struct AgendaTable: View {
         }
       }
     }
+  }
+}
+
+struct TravelLabel: View {
+  let trip: DateInterval
+  let title: String
+  var body: some View {
+    let start = trip.start.formatted()
+    let end = trip.end.formatted(date: .omitted, time: .shortened)
+    let summary: String = "Viaje · \(start) – \(end) · \(title)"
+    Label(summary, systemImage: "map")
   }
 }

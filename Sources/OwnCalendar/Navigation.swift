@@ -57,10 +57,7 @@ private struct AgendaWeek: View {
       if rows.isEmpty { Text("Semana sin resultados").foregroundStyle(.secondary) }
       ForEach(rows, id: \.key) { row in
         if let travel = row.journey(state.estimates[row.key]), travel.end >= start {
-          Label(
-            "Viaje · " + travel.start.formatted() + " – "
-              + travel.end.formatted(date: .omitted, time: .shortened), systemImage: "map"
-          ).font(.callout).foregroundStyle(.secondary)
+          TravelLabel(trip: travel, title: row.title).font(.callout).foregroundStyle(.secondary)
         }
         Button {
           select(row)
