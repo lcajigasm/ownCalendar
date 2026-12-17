@@ -178,4 +178,4 @@ All original code, including the Mac app, extensions, self-hosted services, scri
 
 For the source matching an official build, select its version on the [releases page](https://github.com/lcajigasm/ownCalendar/releases) and download the source archive.
 
-[Configure desktop OAuth for macOS builds](docs/oauth.md)
+[Configure desktop OAuth for macOS builds](docs/developer/oauth.md)

@@ -87,7 +87,7 @@ performance|Rendimiento|Performance|Performances|Leistung|Prestazioni
 coverage|Matriz de funciones|Feature matrix|Tableau des fonctions|Funktionsübersicht|Matrice delle funzioni
 plan|Plan de implementación|Roadmap|Feuille de route|Entwicklungsplan|Piano di sviluppo
 welcome|Guía de|Guide to|Guide de|Handbuch für|Guida a
-intro|Organiza tus eventos y tareas en el Mac. Conecta tus calendarios cuando quieras.|Plan events and tasks on your Mac. Connect your calendars when you’re ready.|Organisez vos événements et vos tâches sur Mac. Connectez vos calendriers à votre rythme.|Plane Termine und Aufgaben auf dem Mac. Verbinde deine Kalender, wann du möchtest.|Organizza eventi e attività sul Mac. Collega i calendari quando vuoi.
+intro|Organiza tu agenda en el Mac. Consulta tus citas de Google Calendar y, si lo eliges, tus listas de Google Tasks en modo de solo lectura.|Plan your day on Mac. View Google Calendar events and optionally Google Tasks lists with read-only access.|Organisez votre agenda sur Mac. Consultez en lecture seule vos événements Google Calendar et, si vous le souhaitez, vos listes Google Tasks.|Plane deinen Tag auf dem Mac. Sieh dir Termine aus Google Kalender und auf Wunsch Listen aus Google Tasks mit Lesezugriff an.|Organizza la tua agenda sul Mac. Consulta in sola lettura gli eventi di Google Calendar e, se vuoi, gli elenchi di Google Tasks.
 begin|Empezar|Get started|Commencer|Los geht’s|Inizia
 explore|Explora la guía|Explore the guide|Explorer le guide|Handbuch entdecken|Esplora la guida
 onpage|En esta página|On this page|Sur cette page|Auf dieser Seite|In questa pagina

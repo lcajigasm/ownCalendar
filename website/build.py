@@ -185,6 +185,9 @@ def frame(lang,name,t,body,gallery):
 </body></html>"""
 
 def build():
+    OUT.mkdir(parents=True, exist_ok=True)
+    # Keep Search Console ownership verification at the root of the Pages site.
+    shutil.copyfile(HERE/'googled184a081cbdc3335.html', OUT/'googled184a081cbdc3335.html')
     shutil.copytree(ROOT/'docs/images',OUT/'images',dirs_exist_ok=True)
     for name in ('LICENSE', 'NOTICE.txt'):
         shutil.copyfile(ROOT/name, OUT/('LICENSE.txt' if name == 'LICENSE' else name))
