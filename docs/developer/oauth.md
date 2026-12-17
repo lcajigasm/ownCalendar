@@ -1,6 +1,6 @@
 # Inicio de sesión en ownCalendar para macOS
 
-El responsable de distribución registra los clientes una vez. Los usuarios eligen su cuenta en el navegador. La app usa PKCE y un puerto local temporal. La sesión dura hasta que caduca el token, se desconecta la cuenta o se cierra la aplicación. Ambos conectores son de lectura.
+El responsable de distribución registra los clientes una vez. Los usuarios eligen su cuenta en el navegador. La app usa PKCE y un puerto local temporal. Google solicita access_type=offline y consentimiento. Microsoft solicita offline_access. El Llavero guarda el permiso de renovación por cuenta hasta desconectarla. Si el proveedor revoca el permiso, vuelve a iniciar sesión. Ambos conectores son de lectura.
 
 ## Google
 

@@ -47,7 +47,10 @@ private actor GraphStub {
     case "/v1.0/places/microsoft.graph.room":
       if attempts > 0 { return (403, Data()) }
       body = #"{"value":[{"id":"room","displayName":"Room A","capacity":8}]}"#
-    case "/v1.0/users/team@example.org/calendarView":
+    case "/v1.0/me/calendars":
+      body =
+        #"{"value":[{"id":"default","name":"Agenda","isDefaultCalendar":true},{"id":"extra","name":"Trabajo","isDefaultCalendar":false}]}"#
+    case "/v1.0/me/calendars/extra/calendarView", "/v1.0/users/team@example.org/calendarView":
       body =
         #"{"value":[{"id":"a","subject":"Team","start":{"dateTime":"2026-03-29T10:00:00","timeZone":"UTC"},"end":{"dateTime":"2026-03-29T11:00:00","timeZone":"UTC"}}]}"#
     case "/v1.0/users/blocked/calendarView": return (403, Data())
@@ -63,6 +66,18 @@ func verifyGraph() async throws {
   let stub = GraphStub()
   let client = GraphClient(token: "sample") { try await stub.reply($0) }
   let now = Date(timeIntervalSince1970: 1_774_742_400)
+  let multi = GraphStub()
+  let calendars = GraphClient(token: "sample") { try await multi.reply($0) }
+  let both = try await calendars.read(selectedIDs: ["me", "extra"], now: now)
+  guard both.events.count == 3, Set(both.events.map(\.id)).count == 3, both.folders.count == 1
+  else { throw Failure("Calendarios simultáneos de Microsoft") }
+  do {
+    _ = try await calendars.read(previous: both, selectedIDs: ["extra"], now: now)
+    throw Failure("Graph publicó una selección incompleta")
+  } catch let error as Failure where error.localizedDescription.contains("503") {}
+  let only = try await calendars.read(previous: both, selectedIDs: ["extra"], now: now)
+  guard only.events.count == 1, only.events.first?.identity?.collection == "extra"
+  else { throw Failure("Separación de calendarios de Microsoft") }
   let first = try await client.read(tasks: true, rooms: true, now: now)
   guard first.rebuilt, first.dated.count == 3, first.events.count == 2, first.tasks.count == 2,
     first.dated.allSatisfy({ $0.confidential && $0.remote != nil }),
@@ -109,13 +124,14 @@ func verifyGraph() async throws {
       precondition(
         request.url?.absoluteString == "https://login.microsoftonline.com/common/oauth2/v2.0/token")
       precondition(!String(decoding: request.httpBody!, as: UTF8.self).contains("client_secret"))
-      return (200, Data(#"{"access_token":"sample"}"#.utf8))
+      return (200, Data(#"{"access_token":"sample","refresh_token":"first+grant"}"#.utf8))
     },
     open: { url in
       let params = Dictionary(
         uniqueKeysWithValues: URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems!
           .map { ($0.name, $0.value!) })
       let scope = params["scope"]!
+      precondition(scope.contains("offline_access"))
       precondition(
         url.host == "login.microsoftonline.com" && scope.contains("Calendars.Read.Shared")
           && scope.contains("Tasks.Read") && !scope.contains("Place.Read.All"))
@@ -131,6 +147,15 @@ func verifyGraph() async throws {
       return true
     })
   await callback?.value
+  let renewed = try await login.renew("first+grant", clientID: UUID().uuidString) { request in
+    let body = String(decoding: request.httpBody!, as: UTF8.self)
+    precondition(
+      request.url?.host == "login.microsoftonline.com" && !body.contains("client_secret"))
+    return (200, Data(#"{"access_token":"new","refresh_token":"rotated"}"#.utf8))
+  }
+  guard renewed == "new", login.refreshToken == "rotated" else {
+    throw Failure("Rotación Microsoft")
+  }
   guard token == "sample" else { throw Failure("OAuth Microsoft") }
   print("Microsoft · autorización local con permisos selectivos OK")
 }

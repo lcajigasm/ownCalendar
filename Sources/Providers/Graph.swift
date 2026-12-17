@@ -13,8 +13,17 @@ public struct GraphAgenda {
     public let id: String
     public let displayName: String
   }
+  public struct Folder: Decodable, Identifiable {
+    public let id: String
+    public let name: String
+    public let isDefaultCalendar: Bool
+  }
+  public let folders: [Folder]
+  public let selectedIDs: Set<String>
+  public let label: String
   public let account: String
   public let mailbox: String
+  fileprivate let primaryEvents: [Item]
   public let events: [Item]
   public let tasks: [Item]
   public let lists: [TaskList]
@@ -119,7 +128,10 @@ private struct GraphTask: Decodable {
 
 public enum GraphError: Error { case unauthorized, denied, expired }
 public struct GraphClient {
-  private struct User: Decodable { let id: String }
+  private struct User: Decodable {
+    let id: String
+    let userPrincipalName: String?
+  }
   private struct Page<T: Decodable>: Decodable {
     let value: [T]
     let next, delta: URL?
@@ -189,9 +201,9 @@ public struct GraphClient {
 
   public func read(
     previous: GraphAgenda? = nil, delegate: String = "", tasks: Bool = false, rooms: Bool = false,
-    now: Date = Date()
+    selectedIDs: Set<String>? = nil, now: Date = Date()
   ) async throws -> GraphAgenda {
-    let user: User = try await get(address("me?$select=id"))
+    let user: User = try await get(address("me?$select=id,userPrincipalName"))
     let mailbox = delegate.isEmpty ? "me" : delegate.lowercased()
     guard previous == nil || previous?.account == user.id else { throw GraphError.unauthorized }
     let route =
@@ -218,7 +230,7 @@ public struct GraphClient {
     }
     var events = [String: Item]()
     if baseline != nil {
-      for event in cached?.events ?? [] { if let id = event.remote { events[id] = event } }
+      for event in cached?.primaryEvents ?? [] { if let id = event.remote { events[id] = event } }
     }
     for event in changes.0 {
       if event.removed != nil || event.isCancelled == true {
@@ -229,6 +241,39 @@ public struct GraphClient {
       events[event.id] = item.end > start && item.start < end ? item : nil
     }
     var restricted = [String]()
+    var folders = [GraphAgenda.Folder]()
+    var selected = Set(["me"])
+    var combined = Array(events.values)
+    if mailbox == "me", let selectedIDs {
+      do {
+        folders = try await pages(
+          GraphAgenda.Folder.self,
+          from: address("me/calendars?$select=id,name,isDefaultCalendar")
+        ).0.filter { !$0.isDefaultCalendar }
+        guard Set(folders.map(\.id)).count == folders.count else {
+          throw Failure("Calendarios duplicados")
+        }
+        selected = selectedIDs.intersection(["me"] + folders.map(\.id))
+        if selected.isEmpty { restricted.append("Calendarios seleccionados") }
+        if !selected.contains("me") { combined = [] }
+        for folder in folders where selected.contains(folder.id) {
+          let path = try "me/calendars/" + segment(folder.id) + "/calendarView"
+          let url = try address(
+            path + "?startDateTime=" + iso.string(from: start)
+              + "&endDateTime=" + iso.string(from: end))
+          for event in try await pages(GraphEvent.self, from: url).0
+          where event.removed == nil && event.isCancelled != true {
+            var row = try event.item(account: user.id, mailbox: folder.id)
+            row.group = "Outlook · " + folder.name
+            combined.append(row)
+          }
+        }
+      } catch GraphError.denied {
+        restricted.append("Calendarios adicionales")
+        selected = selectedIDs.intersection(["me"])
+        combined = selected.isEmpty ? [] : Array(events.values)
+      }
+    }
     var lists = [GraphAgenda.TaskList]()
     var taskRows = [Item]()
     var places = [GraphAgenda.Room]()
@@ -260,7 +305,9 @@ public struct GraphClient {
       Set(places.map(\.id)).count == places.count
     else { throw Failure("Datos duplicados de Graph") }
     return GraphAgenda(
-      account: user.id, mailbox: mailbox, events: events.values.sorted { $0.start < $1.start },
+      folders: folders, selectedIDs: selected, label: user.userPrincipalName ?? user.id,
+      account: user.id, mailbox: mailbox, primaryEvents: Array(events.values),
+      events: combined.sorted { $0.start < $1.start },
       tasks: taskRows, lists: lists, rooms: places, restricted: restricted,
       rebuilt: baseline == nil, next: changes.1, start: start)
   }

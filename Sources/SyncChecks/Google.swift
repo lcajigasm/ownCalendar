@@ -72,6 +72,36 @@ private actor GoogleStub {
 }
 
 func verifyGoogle() async throws {
+  let multi = GoogleStub()
+  let both = try await GoogleClient(token: "sample") { try await multi.reply($0) }
+    .read(
+      selectedIDs: ["me@example.org", "team"], tasks: true,
+      now: Date(timeIntervalSince1970: 1_774_742_400))
+  guard both.events.count == 3, Set(both.events.map(\.id)).count == 3,
+    both.additional.count == 1, both.additional[0].tasks.isEmpty, both.tasks.count == 2
+  else { throw Failure("Calendarios simultáneos de Google") }
+  var book = AccountBook<String, String>()
+  for account in ["A", "B", "A"] {
+    var event = Item("Reunión", at: Date())
+    event.identify(RemoteKey("Google Calendar", account, "shared", "1"), original: nil)
+    book.save(
+      id: [account], label: account, client: account, snapshot: account,
+      items: [event], origin: "Google")
+  }
+  guard book.entries.count == 2, Set(book.sources.flatMap(\.items).map(\.id)).count == 2,
+    Set(book.sources.flatMap(\.items).map(\.group)).count == 2
+  else { throw Failure("Se mezclaron las cuentas o se duplicó una reconexión") }
+  book.show(false)
+  guard book.sources.count == 1, book.current?.client == "A" else { throw Failure("Visibilidad") }
+  book.selection = nil
+  guard book.current == nil, book.entries.count == 2 else { throw Failure("Alta sin reemplazo") }
+  book.selection = ["B"]
+  book.disconnect()
+  guard book.sources.isEmpty, book.current?.client == "A" else {
+    throw Failure("Desconexión aislada")
+  }
+  book.show(true)
+  guard book.sources.count == 1 else { throw Failure("Restaurar cuenta") }
   let stub = GoogleStub()
   let client = GoogleClient(token: "sample") { try await stub.reply($0) }
   let now = Date(timeIntervalSince1970: 1_774_742_400)
@@ -131,13 +161,15 @@ func verifyGoogle() async throws {
         .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_")
         .replacingOccurrences(of: "=", with: "")
       precondition(args["code"] == digest && args["client_secret"] == "local+foo")
-      return (200, Data(#"{"access_token":"sample"}"#.utf8))
+      return (200, Data(#"{"access_token":"sample","refresh_token":"first+grant"}"#.utf8))
     },
     open: { url in
       let params = Dictionary(
         uniqueKeysWithValues: URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems!
           .map { ($0.name, $0.value!) })
       precondition(url.host == "accounts.google.com" && params["code_challenge_method"] == "S256")
+      precondition(
+        params["access_type"] == "offline" && params["prompt"]?.contains("consent") == true)
       precondition(params["scope"]!.contains("tasks.readonly") && params["client_secret"] == nil)
       let origin = params["redirect_uri"]!
       precondition(origin.hasPrefix("http://127.0.0.1:"))
@@ -155,6 +187,38 @@ func verifyGoogle() async throws {
       return true
     })
   await callbackTask?.value
+  guard login.refreshToken == "first+grant" else { throw Failure("Falta permiso sin conexión") }
+  let refreshed = try await login.renew("first+grant", clientID: client, secret: "local+foo") {
+    request in
+    let body = String(decoding: request.httpBody!, as: UTF8.self)
+    precondition(
+      request.url?.host == "oauth2.googleapis.com" && body.contains("grant_type=refresh%5Ftoken")
+        && body.contains("refresh_token=first%2Bgrant")
+        && body.contains("client_secret=local%2Bfoo"))
+    return (200, Data(#"{"access_token":"new"}"#.utf8))
+  }
+  guard refreshed == "new", login.refreshToken == "first+grant" else {
+    throw Failure("Renovación Google")
+  }
+  if ProcessInfo.processInfo.environment["OWNCAL_TEST_LOGIN_KEYCHAIN"] == "1" {
+    let service = "test." + UUID().uuidString
+    let vault = LoginVault(service)
+    let id = ["sample"]
+    defer { try? vault.set(nil, for: id) }
+    var sample = SavedLogin(
+      id: id, label: "Test", refresh: "first", tasks: true, rooms: false, calendars: ["A", "B"],
+      visible: false)
+    try vault.set(sample, for: id)
+    sample.refresh = "second"
+    try vault.set(sample, for: id)
+    let loaded = try LoginVault(service).read()
+    guard loaded.count == 1, loaded.first?.refresh == "second",
+      loaded.first?.calendars == ["A", "B"], loaded.first?.visible == false
+    else { throw Failure("Recuperación del Llavero") }
+    try vault.set(nil, for: id)
+    guard try vault.read().isEmpty else { throw Failure("Desconexión del Llavero") }
+    print("Llavero local · guardar, renovar, recuperar y eliminar OK")
+  }
   guard token == "sample" else { throw Failure("OAuth no devolvió el token esperado") }
   let cancelled = DesktopLogin()
   do {

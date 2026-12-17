@@ -1,5 +1,13 @@
 # Revisión de App Store Connect · 17 de diciembre de 2026
 
+## Carga de 0.3.1 (6)
+
+La API de App Store Connect confirmó la carga de macOS, iOS/iPadOS y tvOS desde la etiqueta `v0.3.1` (`1088ef7`). Las tres cargas figuran en `COMPLETE` y las tres compilaciones en `VALID`, sin errores ni avisos. Esta operación no envió las compilaciones a revisión ni modificó las fichas anteriores. La gestión multicuenta se desarrolló después de esta etiqueta.
+
+El Mac de firma tiene instalados los perfiles App Store del anfitrión, Share, Widgets, iOS y tvOS. Antes de empaquetar el Mac, comprueba los permisos de lectura del contenido de la app para usuarios sin privilegios y verifica de nuevo la firma. Apple rechazó en la validación previa un paquete con permisos restringidos (90255).
+
+## Historial de 0.3.0
+
 Candidata 0.3.0 (4) basada en `7f7a1e6`. El Mac de firma corrigió el error 90360 antes de cargar el PKG añadiendo CFBundleDisplayName a Share y Widgets. La corrección de codesign -dvv afecta al verificador. Se conserva el canal Developer ID del DMG.
 
 ## Resultado de la validación previa

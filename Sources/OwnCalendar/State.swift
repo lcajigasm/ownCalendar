@@ -43,17 +43,18 @@ import UserNotifications
   @Published var subscriptions: [UUID: UUID] = [:]
   var updatingSubscriptions = false
   let graph = GraphSession()
-  @Published var graphSource: ReadOnlySource?
+
   let google = GoogleSession()
-  @Published var googleSource: ReadOnlySource?
+  @Published var graphSources: [ReadOnlySource] = []
+  @Published var googleSources: [ReadOnlySource] = []
   let todoist = TodoistSession()
   @Published var todoistSource: ReadOnlySource?
   @Published private(set) var systemEvents: ReadOnlySource?
   @Published private(set) var systemReminders: ReadOnlySource?
   @Published var error: String?
   private var accountSources: [ReadOnlySource] {
-    [systemEvents, systemReminders, graphSource, googleSource, todoistSource].compactMap { $0 }
-      + sharedRows.values
+    [systemEvents, systemReminders, todoistSource].compactMap { $0 }
+      + graphSources + googleSources + sharedRows.values
   }
   var allExternal: [Item] { accountSources.flatMap(\.items) }
   var sources: [ReadOnlySource] {
@@ -594,7 +595,7 @@ extension AgendaState {
     let previous = selection.wrappedValue
     defer {
       disconnectSystem()
-      googleSource = nil
+      googleSources = []
       selection.wrappedValue = previous
     }
     let now = Date()
@@ -609,7 +610,7 @@ extension AgendaState {
     task.task = true
     let other = sample("Google Calendar", "B")
     let prior = now.addingTimeInterval(-3600)
-    googleSource = ReadOnlySource([other], origin: "Google", updated: prior)
+    googleSources = [ReadOnlySource([other], origin: "Google", updated: prior)]
     updateAccess(calendars: true, reminders: true)
     systemEvents = ReadOnlySource([event], origin: "Calendario", updated: now)
     systemReminders = ReadOnlySource([task], origin: "Recordatorios", updated: now)

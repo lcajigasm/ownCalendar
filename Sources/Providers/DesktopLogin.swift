@@ -3,6 +3,7 @@ import CryptoKit
 import Domain
 import Foundation
 import Network
+import Security
 
 /// One browser authorization attempt. No tokens or callback URLs are written to disk.
 @MainActor public final class DesktopLogin {
@@ -12,6 +13,11 @@ import Network
     case microsoft(rooms: Bool, delegated: Bool)
   }
   private let provider: Provider
+  public private(set) var refreshToken: String?
+  private struct Token: Decodable {
+    let accessToken: String
+    let refreshToken: String?
+  }
   private var host: String {
     switch provider {
     case .google: return "127.0.0.1"
@@ -153,7 +159,9 @@ import Network
       if tasks { permissions.append("Tasks.Read") }
       if rooms { permissions.append("Place.Read.All") }
       if delegated { permissions.append("Calendars.Read.Shared") }
-      scope = permissions.map { "https://graph.microsoft.com/" + $0 }.joined(separator: " ")
+      scope =
+        "offline_access "
+        + permissions.map { "https://graph.microsoft.com/" + $0 }.joined(separator: " ")
     }
     used = true
     let parameters = NWParameters.tcp
@@ -177,11 +185,15 @@ import Network
           }
           self.redirect = "http://\(self.host):\(port.rawValue)/"
           var url = URLComponents(string: authorization)!
-          let fields = [
+          var fields = [
             "client_id": clientID, "redirect_uri": self.redirect, "response_type": "code",
             "scope": scope, "state": self.nonce, "code_challenge": challenge,
             "code_challenge_method": "S256", "prompt": "select_account",
           ]
+          if case .google = self.provider {
+            fields["access_type"] = "offline"
+            fields["prompt"] = "consent select_account"
+          }
           url.queryItems = fields.map { URLQueryItem(name: $0.key, value: $0.value) }
           guard let address = url.url, open(address) else {
             self.finish(.failure(Failure("No se pudo abrir el navegador")))
@@ -205,27 +217,145 @@ import Network
       Task { @MainActor in self.cancel() }
     }
     try Task.checkCancellation()
-    var request = URLRequest(
-      url: URL(string: exchange)!, timeoutInterval: 30)
-    request.httpMethod = "POST"
-    request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
     var fields = [
       "client_id": clientID, "redirect_uri": redirect, "code": code, "code_verifier": verifier,
       "grant_type": "authorization_code",
     ]
     if !secret.isEmpty { fields["client_secret"] = secret }
+    return try await exchangeToken(exchange, fields, transport)
+  }
+
+  public func renew(
+    _ refresh: String, clientID: String, secret: String = "", transport: Send? = nil
+  ) async throws -> String {
+    guard !refresh.isEmpty, !clientID.isEmpty else { throw Failure("Faltan datos de la sesión") }
+    var fields = ["grant_type": "refresh_token", "client_id": clientID, "refresh_token": refresh]
+    let endpoint: String
+    switch provider {
+    case .google:
+      endpoint = "https://oauth2.googleapis.com/token"
+      if !secret.isEmpty { fields["client_secret"] = secret }
+    case .microsoft:
+      endpoint = "https://login.microsoftonline.com/common/oauth2/v2.0/token"
+    }
+    refreshToken = refresh
+    return try await exchangeToken(endpoint, fields, transport)
+  }
+
+  private func exchangeToken(_ exchange: String, _ fields: [String: String], _ transport: Send?)
+    async throws -> String
+  {
+    var request = URLRequest(
+      url: URL(string: exchange)!, timeoutInterval: 30)
+    request.httpMethod = "POST"
+    request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
     request.httpBody = Data(
       fields.map {
         $0.key + "=" + $0.value.addingPercentEncoding(withAllowedCharacters: .alphanumerics)!
       }.joined(separator: "&").utf8)
     let (status, response) = try await (transport ?? Self.network)(request)
-    struct Token: Decodable { let accessToken: String }
+
     guard status == 200 else {
       throw Failure(
         "El proveedor rechazó el intercambio OAuth. Comprueba el cliente de escritorio.")
     }
     let decoder = JSONDecoder()
     decoder.keyDecodingStrategy = .convertFromSnakeCase
-    return try decoder.decode(Token.self, from: response).accessToken
+    let token = try decoder.decode(Token.self, from: response)
+    guard !token.accessToken.isEmpty else { throw Failure("Respuesta OAuth vacía") }
+    if let next = token.refreshToken, !next.isEmpty { refreshToken = next }
+    return token.accessToken
+  }
+}
+
+/// The refresh grant and preferences stay together in the local login keychain.
+/// Access tokens, event records and OAuth client secrets are never serialized here.
+public struct SavedLogin: Codable, Identifiable {
+  public let id: [String]
+  public let label: String
+  public var refresh: String
+  public let tasks: Bool
+  public let rooms: Bool
+  public let calendars: Set<String>
+  public var visible: Bool
+
+  public init(
+    id: [String], label: String, refresh: String, tasks: Bool, rooms: Bool,
+    calendars: Set<String>, visible: Bool
+  ) {
+    self.id = id
+    self.label = label
+    self.refresh = refresh
+    self.tasks = tasks
+    self.rooms = rooms
+    self.calendars = calendars
+    self.visible = visible
+  }
+}
+
+@MainActor public struct LoginVault {
+  let service: String
+  public init(_ service: String) { self.service = service }
+  private var query: [String: Any] {
+    [
+      kSecClass as String: kSecClassGenericPassword,
+      kSecAttrService as String: "dev.owncalendar.mac.oauth",
+      kSecAttrAccount as String: service,
+    ]
+  }
+  public func read() throws -> [SavedLogin] {
+    var request = query
+    request[kSecReturnData as String] = true
+    var result: CFTypeRef?
+    let status = SecItemCopyMatching(request as CFDictionary, &result)
+    if status == errSecItemNotFound { return [] }
+    guard status == errSecSuccess, let bytes = result as? Data else {
+      throw Failure("No se pudo abrir el Llavero")
+    }
+    return try JSONDecoder().decode([SavedLogin].self, from: bytes)
+  }
+  public func set(_ record: SavedLogin?, for id: [String]) throws {
+    var entries = try read()
+    if let record {
+      if let index = entries.firstIndex(where: { $0.id == id }) {
+        entries[index] = record
+      } else {
+        entries.append(record)
+      }
+    } else {
+      entries.removeAll { $0.id == id }
+    }
+    let status: OSStatus
+    if entries.isEmpty {
+      status = SecItemDelete(query as CFDictionary)
+      if status == errSecItemNotFound { return }
+    } else {
+      let value = try JSONEncoder().encode(entries)
+      let update = [kSecValueData as String: value]
+      let result = SecItemUpdate(query as CFDictionary, update as CFDictionary)
+      if result == errSecItemNotFound {
+        var attributes = query
+        attributes[kSecValueData as String] = value
+        attributes[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        status = SecItemAdd(attributes as CFDictionary, nil)
+      } else {
+        status = result
+      }
+    }
+    guard status == errSecSuccess else { throw Failure("No se pudo actualizar el Llavero") }
+  }
+  public func renew(_ record: SavedLogin, google: Bool) async throws -> String {
+    let flow = DesktopLogin(
+      google ? .google : .microsoft(rooms: record.rooms, delegated: record.id.last != "me"))
+    let info = Bundle.main.infoDictionary
+    let client = info?[google ? "OwnGoogleClientID" : "OwnMicrosoftClientID"] as? String ?? ""
+    let secret = google ? (info?["OwnGoogleDesktopSecret"] as? String ?? "") : ""
+    let access = try await flow.renew(record.refresh, clientID: client, secret: secret)
+    if let token = flow.refreshToken, token != record.refresh {
+      var rotated = record
+      rotated.refresh = token
+      try set(rotated, for: record.id)
+    }
+    return access
   }
 }

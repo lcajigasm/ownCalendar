@@ -4,24 +4,85 @@ import Providers
 import SwiftUI
 
 @MainActor final class GraphSession: ObservableObject {
-  @Published private(set) var snapshot: GraphAgenda?
-  @Published private(set) var busy = false
-  @Published private(set) var message = ""
-  @Published private(set) var login: DesktopLogin?
-  private var client: GraphClient?
-  private var mailbox = ""
-  private var tasks = false
-  private var rooms = false
+  struct Connection {
+    let client: GraphClient
+    let tasks: Bool
+    let rooms: Bool
+  }
+  @Published var book = AccountBook<Connection, GraphAgenda>()
+  @Published private var sample: GraphAgenda?
+  var snapshot: GraphAgenda? { book.current?.snapshot ?? sample }
+  private let vault = LoginVault("Graph")
+  @Published private(set) var pending = [SavedLogin]()
+  private var started = false
+  func restore(_ state: AgendaState, retry: Bool = false) async {
+    guard !smoke, !busy, login == nil, !started || retry else { return }
+    started = true
+    busy = true
+    defer { busy = false }
+    do {
+      pending = try vault.read().filter { saved in !book.entries.contains { $0.id == saved.id } }
+    } catch {
+      message = "Desbloquea el Llavero y vuelve a intentarlo."
+      started = false
+      return
+    }
+    for saved in pending {
+      do {
+        let token = try await vault.renew(saved, google: false)
+        let mailbox = saved.id.last ?? "me"
+        await update(
+          state,
+          new: Connection(
+            client: GraphClient(token: token), tasks: saved.tasks, rooms: saved.rooms),
+          delegate: mailbox == "me" ? "" : mailbox, selection: saved.calendars, restoring: saved)
+      } catch {
+        message = "No se pudo renovar la sesión. Reintenta o vuelve a autorizar la cuenta."
+      }
+    }
+  }
+
+  func forget(_ id: [String]) -> Bool {
+    do {
+      try vault.set(nil, for: id)
+      pending.removeAll { $0.id == id }
+      return true
+    } catch {
+      message = "No se pudo eliminar la cuenta del Llavero."
+      return false
+    }
+  }
+
+  func savePreferences(refresh: String? = nil) {
+    guard let entry = book.current else { return }
+    do {
+      let previous = try vault.read().first { $0.id == entry.id }
+      guard let grant = refresh ?? previous?.refresh else {
+        message = "Sesión temporal. Vuelve a autorizar para mantener la conexión."
+        return
+      }
+      let data = entry.snapshot
+      let record = SavedLogin(
+        id: entry.id, label: entry.label, refresh: grant,
+        tasks: entry.client.tasks, rooms: entry.client.rooms, calendars: data.selectedIDs,
+        visible: entry.visible)
+      try vault.set(record, for: entry.id)
+      pending.removeAll { $0.id == entry.id }
+    } catch { message = "No se pudo guardar la sesión en el Llavero." }
+  }
+
   func disconnect(_ state: AgendaState) {
-    snapshot = nil
-    state.graphSource = nil
-    client = nil
-    mailbox = ""
+    guard let id = book.selection, forget(id) else { return }
+    book.disconnect()
+    state.graphSources = book.sources
     message = ""
   }
+  @Published private(set) var busy = false
+  @Published var message = ""
+  @Published private(set) var login: DesktopLogin?
   func connect(_ state: AgendaState, id: String, mailbox: String, tasks: Bool, rooms: Bool) async {
     guard !smoke, !busy, login == nil else { return }
-    disconnect(state)
+    message = ""
     let flow = DesktopLogin(.microsoft(rooms: rooms, delegated: !mailbox.isEmpty))
     login = flow
     defer { login = nil }
@@ -30,34 +91,52 @@ import SwiftUI
         NSWorkspace.shared.open($0)
       }
       login = nil
-      self.mailbox = mailbox
-      self.tasks = tasks
-      self.rooms = rooms
-      client = GraphClient(token: token)
-      await update(state)
+      await update(
+        state, new: Connection(client: GraphClient(token: token), tasks: tasks, rooms: rooms),
+        delegate: mailbox, refresh: flow.refreshToken)
     } catch is CancellationError { message = "Autorización cancelada" } catch {
       message = error is Failure ? error.localizedDescription : "No se pudo iniciar sesión"
     }
   }
-  func update(_ state: AgendaState) async {
-    guard !smoke, !busy, let client else { return }
+  func update(
+    _ state: AgendaState, new: Connection? = nil, delegate: String = "",
+    selection: Set<String>? = nil, refresh: String? = nil, restoring: SavedLogin? = nil
+  ) async {
+    guard !smoke, !busy || restoring != nil, var connection = new ?? book.current?.client else {
+      return
+    }
     busy = true
-    defer { busy = false }
+    defer { busy = restoring != nil }
+    let old = new == nil ? snapshot : nil
+    let mailbox = old.map { $0.mailbox == "me" ? "" : $0.mailbox } ?? delegate
     do {
-      let data = try await client.read(
-        previous: snapshot, delegate: mailbox, tasks: tasks, rooms: rooms)
-      snapshot = data
-      state.graphSource = ReadOnlySource(data.dated, origin: "Microsoft 365", updated: Date())
+      if old != nil, let id = book.selection,
+        let saved = try vault.read().first(where: { $0.id == id })
+      {
+        let token = try await vault.renew(saved, google: false)
+        connection = Connection(
+          client: GraphClient(token: token), tasks: saved.tasks, rooms: saved.rooms)
+      }
+      let data = try await connection.client.read(
+        previous: old, delegate: mailbox, tasks: connection.tasks, rooms: connection.rooms,
+        selectedIDs: selection ?? old?.selectedIDs ?? ["me"])
+      let label = data.label + (data.mailbox == "me" ? "" : " → " + data.mailbox)
+      if let restoring, restoring.id != [data.account, data.mailbox] {
+        throw Failure("La cuenta ha cambiado")
+      }
+      book.save(
+        id: [data.account, data.mailbox], label: label, client: connection,
+        snapshot: data, items: data.dated, origin: "Microsoft 365")
+      if let restoring { book.show(restoring.visible) }
+      state.graphSources = book.sources
       message =
         data.restricted.isEmpty ? "" : "Sin acceso a " + data.restricted.joined(separator: ", ")
+      savePreferences(refresh: refresh)
     } catch GraphError.denied {
-      disconnect(state)
       message = "El calendario no está disponible. Comprueba el buzón y los permisos delegados."
     } catch GraphError.unauthorized {
-      disconnect(state)
       message = "La sesión ha caducado o cambió la cuenta. Conecta de nuevo."
     } catch {
-      if snapshot == nil { self.client = nil }
       message =
         (error is Failure ? error.localizedDescription : "No se pudo leer Microsoft Graph.")
         + (snapshot == nil ? "" : " Se conserva la última lectura.")
@@ -83,7 +162,7 @@ import SwiftUI
         }
         return (200, Data(json.utf8))
       }
-      snapshot = try await demo.read(
+      sample = try await demo.read(
         tasks: true, rooms: true, now: Date(timeIntervalSince1970: 1_797_379_200))
     }
   #endif
@@ -100,9 +179,32 @@ struct GraphPanel: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
       Text("Microsoft 365 y Outlook").font(.title2.bold())
+      AccountControls(book: $model.book, message: $model.message) {
+        state.graphSources = model.book.sources
+        model.savePreferences()
+      }
+      .disabled(model.login != nil)
+
+      if !model.pending.isEmpty {
+        Menu("Cuentas pendientes · \(model.pending.count)") {
+          Button("Reintentar conexión") { Task { await model.restore(state, retry: true) } }
+          ForEach(model.pending) { saved in
+            Button("Desconectar " + saved.label) { _ = model.forget(saved.id) }
+          }
+        }.disabled(model.login != nil)
+      }
       if let data = model.snapshot {
         HStack {
-          Text(data.mailbox == "me" ? "Calendario principal" : data.mailbox)
+          if data.mailbox == "me" {
+            CalendarChoices(
+              choices: [("me", "Calendario principal", nil)]
+                + data.folders.map { ($0.id, $0.name, nil) }, selected: data.selectedIDs
+            ) { ids in
+              Task { await model.update(state, selection: ids) }
+            }
+          } else {
+            Text(data.mailbox)
+          }
           Spacer()
           Button("Actualizar") { Task { await model.update(state) } }
           Button("Desconectar") { model.disconnect(state) }
@@ -169,15 +271,19 @@ struct GraphPanel: View {
           if !mailbox.isEmpty {
             Text("Requiere Calendars.Read.Shared. Se leerá el calendario del buzón indicado.")
           }
-          Toggle("Incluir mis listas de To Do · Tasks.Read", isOn: $tasks)
+          Toggle("Incluir mis listas de To Do · Tasks.Read", isOn: $tasks).disabled(
+            !mailbox.isEmpty)
           Toggle("Consultar el directorio de salas · Place.Read.All", isOn: $rooms)
           Text(
-            "Los datos y el token se mantienen en memoria hasta desconectar o salir. El navegador responderá por un puerto local temporal."
+            "El Llavero guarda el permiso de renovación en este Mac. Desconectar lo elimina. Los eventos y las tareas se mantienen en memoria."
           ).foregroundStyle(.secondary)
           Button("Iniciar sesión con Microsoft") {
             let user = mailbox.trimmingCharacters(in: .whitespacesAndNewlines)
             mailbox = ""
-            Task { await model.connect(state, id: id, mailbox: user, tasks: tasks, rooms: rooms) }
+            Task {
+              await model.connect(
+                state, id: id, mailbox: user, tasks: user.isEmpty && tasks, rooms: rooms)
+            }
           }
         }
         Divider()

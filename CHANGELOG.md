@@ -1,5 +1,11 @@
 # Release history
 
+## [0.3.2](https://github.com/lcajigasm/ownCalendar/releases/tag/v0.3.2) · 2026-12-17 (build 7)
+
+- Google and Microsoft sessions on macOS now survive a restart. Sign in once after upgrading. The local Keychain stores refresh tokens, calendar selections and visibility. Disconnect to remove the saved login.
+
+- On macOS, use **Añadir cuenta** in Google or Microsoft to connect another account. Choose multiple calendars, hide an account from the agenda, refresh it or disconnect it independently.
+
 ## [0.3.1](https://github.com/lcajigasm/ownCalendar/releases/tag/v0.3.1) · 2026-12-17 (build 6)
 
 - The Xcode targets for iPhone, iPad and Apple TV now match the Mac version and build. The GitHub installer is for macOS.

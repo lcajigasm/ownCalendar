@@ -17,7 +17,9 @@ public struct GoogleAgenda {
   public let calendar: GoogleCalendar
   public let calendars: [GoogleCalendar]
   public let lists: [TaskList]
-  public let events: [Item]
+  public fileprivate(set) var additional: [GoogleAgenda] = []
+  public var events: [Item] { ownEvents + additional.flatMap(\.ownEvents) }
+  fileprivate let ownEvents: [Item]
   public let tasks: [Item]
   public let rebuilt: Bool
   fileprivate let cursor: String
@@ -169,7 +171,8 @@ public struct GoogleClient {
     return safe
   }
   public func read(
-    previous: GoogleAgenda? = nil, selection: String? = nil, tasks: Bool, now: Date = Date()
+    previous: GoogleAgenda? = nil, selection: String? = nil, selectedIDs: Set<String>? = nil,
+    tasks: Bool, now: Date = Date()
   ) async throws -> GoogleAgenda {
     let calendars = try await pages(
       GoogleCalendar.self, "users/me/calendarList", ["minAccessRole": "reader"]
@@ -178,70 +181,87 @@ public struct GoogleClient {
       Set(calendars.map(\.id)).count == calendars.count
     else { throw Failure("No se encontró el calendario principal") }
     guard previous == nil || previous?.account == primary.id else { throw GoogleError.unauthorized }
-    let wanted = selection ?? previous?.calendar.id ?? primary.id
-    guard let selected = calendars.first(where: { $0.id == wanted }) else {
-      throw GoogleError.denied
-    }
-    let route = try "calendars/" + segment(selected.id) + "/events"
-    var cached = previous.flatMap { old in
-      old.calendar.id == selected.id && old.calendar.accessRole == selected.accessRole
-        && abs(old.window.lowerBound.addingTimeInterval(365 * 86400).timeIntervalSince(now)) < 86400
-        ? old : nil
-    }
-    let window =
-      cached?.window ?? (now.addingTimeInterval(-365 * 86400)..<now.addingTimeInterval(365 * 86400))
-    let params = ["singleEvents": "true", "showDeleted": "true", "maxResults": "250"]
-    func sync(_ cursor: String?) async throws -> ([GoogleEvent], String?) {
-      var query = params
-      if let cursor {
-        query["syncToken"] = cursor
-      } else {
-        let iso = ISO8601DateFormatter()
-        query["timeMin"] = iso.string(from: window.lowerBound)
-        query["timeMax"] = iso.string(from: window.upperBound)
+    let chosen = calendars.filter { selectedIDs?.contains($0.id) == true }
+    if selectedIDs != nil && chosen.isEmpty { throw GoogleError.denied }
+    let wanted =
+      chosen.first?.id ?? selection ?? (selectedIDs == nil ? previous?.calendar.id : nil)
+      ?? primary.id
+    let history = [previous].compactMap { $0 } + (previous?.additional ?? [])
+    func readOne(_ wanted: String, tasks: Bool) async throws -> GoogleAgenda {
+      let previous = history.first { $0.calendar.id == wanted }
+      guard let selected = calendars.first(where: { $0.id == wanted }) else {
+        throw GoogleError.denied
       }
-      return try await pages(GoogleEvent.self, route, query)
-    }
-    let updates: ([GoogleEvent], String?)
-    do { updates = try await sync(cached?.cursor) } catch GoogleError.expiredCursor {
-      cached = nil
-      updates = try await sync(nil)
-    }
-    guard let cursor = updates.1, !cursor.isEmpty else {
-      throw Failure("Google no devolvió el cursor final")
-    }
-    var records = cached?.records ?? [:]
-    for event in updates.0 {
-      if event.status == "cancelled" {
-        records[event.id] = nil
-        continue
+      let route = try "calendars/" + segment(selected.id) + "/events"
+      var cached = previous.flatMap { old in
+        old.calendar.id == selected.id && old.calendar.accessRole == selected.accessRole
+          && abs(old.window.lowerBound.addingTimeInterval(365 * 86400).timeIntervalSince(now))
+            < 86400
+          ? old : nil
       }
-      let row = try event.item(primary.id, selected)
-      records[event.id] = row.end > window.lowerBound && row.start < window.upperBound ? event : nil
-    }
-    let events = try records.values.map { try $0.item(primary.id, selected) }.sorted {
-      $0.start < $1.start
-    }
-    var lists = [GoogleAgenda.TaskList]()
-    var taskRows = [Item]()
-    if tasks {
-      lists = try await pages(GoogleAgenda.TaskList.self, "users/@me/lists", tasks: true).0
-      guard Set(lists.map(\.id)).count == lists.count else { throw Failure("Listas duplicadas") }
-      for list in lists {
-        let route = try "lists/" + segment(list.id) + "/tasks"
-        let active = try await pages(
-          GoogleTask.self, route, ["showCompleted": "false", "maxResults": "100"], tasks: true
-        ).0
-        for task in active where task.status != "completed" {
-          taskRows.append(try task.item(primary.id, list))
+      let window =
+        cached?.window
+        ?? (now.addingTimeInterval(-365 * 86400)..<now.addingTimeInterval(365 * 86400))
+      let params = ["singleEvents": "true", "showDeleted": "true", "maxResults": "250"]
+      func sync(_ cursor: String?) async throws -> ([GoogleEvent], String?) {
+        var query = params
+        if let cursor {
+          query["syncToken"] = cursor
+        } else {
+          let iso = ISO8601DateFormatter()
+          query["timeMin"] = iso.string(from: window.lowerBound)
+          query["timeMax"] = iso.string(from: window.upperBound)
+        }
+        return try await pages(GoogleEvent.self, route, query)
+      }
+      let updates: ([GoogleEvent], String?)
+      do { updates = try await sync(cached?.cursor) } catch GoogleError.expiredCursor {
+        cached = nil
+        updates = try await sync(nil)
+      }
+      guard let cursor = updates.1, !cursor.isEmpty else {
+        throw Failure("Google no devolvió el cursor final")
+      }
+      var records = cached?.records ?? [:]
+      for event in updates.0 {
+        if event.status == "cancelled" {
+          records[event.id] = nil
+          continue
+        }
+        let row = try event.item(primary.id, selected)
+        records[event.id] =
+          row.end > window.lowerBound && row.start < window.upperBound ? event : nil
+      }
+      let events = try records.values.map { try $0.item(primary.id, selected) }.sorted {
+        $0.start < $1.start
+      }
+      var lists = [GoogleAgenda.TaskList]()
+      var taskRows = [Item]()
+      if tasks {
+        lists = try await pages(GoogleAgenda.TaskList.self, "users/@me/lists", tasks: true).0
+        guard Set(lists.map(\.id)).count == lists.count else { throw Failure("Listas duplicadas") }
+        for list in lists {
+          let route = try "lists/" + segment(list.id) + "/tasks"
+          let active = try await pages(
+            GoogleTask.self, route, ["showCompleted": "false", "maxResults": "100"], tasks: true
+          ).0
+          for task in active where task.status != "completed" {
+            taskRows.append(try task.item(primary.id, list))
+          }
+        }
+        guard Set(taskRows.map(\.id)).count == taskRows.count else {
+          throw Failure("Tareas duplicadas")
         }
       }
-      guard Set(taskRows.map(\.id)).count == taskRows.count else {
-        throw Failure("Tareas duplicadas")
-      }
+      return GoogleAgenda(
+        account: primary.id, calendar: selected, calendars: calendars, lists: lists,
+        ownEvents: events,
+        tasks: taskRows, rebuilt: cached == nil, cursor: cursor, window: window, records: records)
     }
-    return GoogleAgenda(
-      account: primary.id, calendar: selected, calendars: calendars, lists: lists, events: events,
-      tasks: taskRows, rebuilt: cached == nil, cursor: cursor, window: window, records: records)
+    var value = try await readOne(wanted, tasks: tasks)
+    for calendar in chosen.dropFirst() {
+      value.additional.append(try await readOne(calendar.id, tasks: false))
+    }
+    return value
   }
 }

@@ -287,6 +287,10 @@ struct Workspace: View {
   private func windowSheets(_ range: Range<Date>, _ rows: [Item]) -> some View {
     navigation(range, rows)
       .task {
+        if !smoke {
+          Task { await state.google.restore(state) }
+          Task { await state.graph.restore(state) }
+        }
         if !smoke, let current = try? await CalendarFocusFilter.current {
           state.focusSet = current.preset?.id
         }
