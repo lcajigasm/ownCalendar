@@ -193,6 +193,14 @@ let denseWeek = smoke && CommandLine.arguments.contains("--dense-week")
         exit(0)
       }
     }.commands {
+      CommandGroup(after: .help) {
+        Link(
+          "Conectar calendarios y contactar con soporte",
+          destination: URL(string: "https://lcajigasm.github.io/ownCalendar/support.html")!)
+        Link(
+          "Política de privacidad",
+          destination: URL(string: "https://lcajigasm.github.io/ownCalendar/privacy.html")!)
+      }
       CommandGroup(replacing: .undoRedo) {
         Button("Deshacer cambio de agenda") { state.undo() }.keyboardShortcut("z")
         Button("Rehacer cambio de agenda") { state.redo() }.keyboardShortcut(

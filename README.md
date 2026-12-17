@@ -1,10 +1,14 @@
-# ownCalendar for Mac
+# ownCalendar
 
 [![Code license: MPL-2.0](https://img.shields.io/badge/code-MPL--2.0-1769aa)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/lcajigasm/ownCalendar)](https://github.com/lcajigasm/ownCalendar/releases/latest)
 [![macOS checks](https://github.com/lcajigasm/ownCalendar/actions/workflows/mac.yml/badge.svg)](https://github.com/lcajigasm/ownCalendar/actions/workflows/mac.yml)
 [![macOS preview](https://github.com/lcajigasm/ownCalendar/actions/workflows/preview.yml/badge.svg)](https://github.com/lcajigasm/ownCalendar/actions/workflows/preview.yml)
 [![Documentation](https://github.com/lcajigasm/ownCalendar/actions/workflows/pages.yml/badge.svg)](https://lcajigasm.github.io/ownCalendar/en/)
+
+The Xcode project also includes **OwnCalendarMobile** for iPhone and iPad (iOS 17+) and **OwnCalendarTV** for Apple TV (tvOS 17+). These targets are in preparation for the App Store. Use the same calendar account on Mac and mobile to sync events through EventKit. Device-only events stay separate. Apple TV displays a read-only family ICS feed. [Build and review checklist](AppStore/README.md).
+
+## Mac
 
 Plan a week, turn a sentence into an event and find time for a meeting without creating an account. ownCalendar stores your local agenda in SQLite on your Mac. You can bring in calendars from macOS, subscribe to an ICS feed or run your own sync and booking services.
 
@@ -76,7 +80,7 @@ A push to `main` that changes app code or packaging also builds a signed and not
 | --- | --- |
 | Plan across calendars | [Day, week, month, quarter, year and agenda views](https://lcajigasm.github.io/ownCalendar/en/calendar.html), saved calendar sets and independent windows |
 | Move from Calendar, BusyCal or Fantastical | [Preview an ICS import](https://lcajigasm.github.io/ownCalendar/en/migration.html) and check matching entries before applying changes |
-| See existing accounts | [Read calendars and dated reminders through EventKit](https://lcajigasm.github.io/ownCalendar/en/sources.html). Local edits stay separate from those accounts |
+| See existing accounts | [Connect once and create, edit or delete events in writable macOS calendars through EventKit](https://lcajigasm.github.io/ownCalendar/en/sources.html). Local edits stay separate from those accounts |
 | Subscribe to a CalDAV calendar | [Discover events and tasks](https://lcajigasm.github.io/ownCalendar/en/sources.html#part-3) on an HTTPS server. Read-only access has been tested with local Radicale and Xandikos servers |
 | Read Google Calendar and Tasks | [Connect a desktop OAuth client](https://lcajigasm.github.io/ownCalendar/en/sources.html#part-5) to view a personal or shared calendar, Meet links, task lists and subtasks. Live Google account verification is pending |
 | Read Outlook and Microsoft To Do | [Use a Microsoft Entra desktop client](https://lcajigasm.github.io/ownCalendar/en/sources.html#part-6) to view a primary or delegated calendar, Teams links and room capacity. Live Microsoft account verification is pending |

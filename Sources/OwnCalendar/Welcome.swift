@@ -18,8 +18,16 @@ struct Welcome: View {
         state.read(backup: false)
       }
       Divider()
+      Text("iCloud, Google y Microsoft Exchange").font(.headline)
       Text(
-        "Para mostrar tus citas y tareas con fecha, macOS pedirá acceso a Calendario y Recordatorios. La app solo los consulta. Puedes denegar uno de los dos permisos."
+        "Si ya ves tus citas en Calendario de Apple, pulsa Mostrar datos del Mac. Si falta una cuenta, abre Calendario → Añadir cuenta y activa Calendarios. Vuelve aquí cuando aparezcan tus citas."
+      )
+      Link(
+        "Cómo añadir una cuenta",
+        destination: URL(string: "https://support.apple.com/es-es/guide/calendar/icl4308d6701/mac")!
+      )
+      Text(
+        "Para mostrar tus citas y tareas con fecha, macOS pedirá acceso a Calendario y Recordatorios. La conexión se recuerda hasta que la desconectes. Puedes crear, editar y borrar citas en calendarios editables. Las tareas son de solo lectura. Puedes denegar uno de los dos permisos."
       )
       Button("Mostrar datos del Mac") {
         waiting = true
@@ -28,6 +36,6 @@ struct Welcome: View {
           presented = false
         }
       }.disabled(waiting)
-    }.padding(30).frame(width: 450).interactiveDismissDisabled(waiting)
+    }.padding(30).frame(width: 510).interactiveDismissDisabled(waiting)
   }
 }

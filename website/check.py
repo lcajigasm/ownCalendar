@@ -99,3 +99,11 @@ for path,u in links:
     if u.fragment:
         assert u.fragment in anchors[target],(path,u)
 print(len(anchors),'localized pages,',len(links),'local references verified')
+
+for slug in ('privacy', 'support'):
+    document = BeautifulSoup((OUT/f'{slug}.html').read_text(), 'html.parser')
+    assert document.select_one('h1') and document.select_one('a[href^="mailto:"]')
+    for link in document.select('a[href]'):
+        address = link['href']
+        if not address.startswith(('mailto:', 'https://')):
+            assert (OUT/address).is_file(), address

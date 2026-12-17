@@ -6,6 +6,7 @@ from html import escape
 from pathlib import Path
 import json
 import plistlib
+import markdown
 import shutil
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 from content import ROOT, FILES, pages, strings
@@ -162,6 +163,7 @@ def frame(lang,name,t,body,gallery):
 <footer><span>ownCalendar {VERSION} · <a href="{REPO}/releases/latest">{t['note']}</a></span><a href="../es/{href(name)}" lang="{lang}">{t['translated']}</a>
 <a download href="../ownCalendar-help.zip">{t["offline"]} (ZIP)</a>
 <a href="../LICENSE.txt">MPL-2.0</a><a href="../NOTICE.txt">{t['rights']}</a>
+<a lang="es" href="../support.html">Soporte</a><a lang="es" href="../privacy.html">Privacidad</a>
 <a href="{REPO}">GitHub {icon('out')}</a></footer>
 </main></div>
 <dialog id="finder" aria-label="{t['search']}"><form method="dialog">{icon('search')}
@@ -186,6 +188,14 @@ def build():
     shutil.copytree(ROOT/'docs/images',OUT/'images',dirs_exist_ok=True)
     for name in ('LICENSE', 'NOTICE.txt'):
         shutil.copyfile(ROOT/name, OUT/('LICENSE.txt' if name == 'LICENSE' else name))
+    for slug, title in [('support', 'Soporte'), ('privacy', 'Política de privacidad')]:
+        body = markdown.markdown((HERE/f'{slug}.md').read_text())
+        (OUT/f'{slug}.html').write_text(f"""<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title} · ownCalendar</title>
+<style>body{{font:1.1rem/1.6 system-ui;color:#242737;max-width:68ch;margin:3rem auto;padding:0 6%}}
+h1,h2{{line-height:1.2}}a{{color:#1656a1}}li{{margin-bottom:.8rem}}</style>
+<main><a href="es/index.html"><img src="assets/logo.svg" width="48" alt="ownCalendar"></a>{body}</main></html>""")
     source=pages()
     assert set(ROUTES[1:])==set(source)
     shutil.copytree(HERE/'assets',OUT/'assets',dirs_exist_ok=True)

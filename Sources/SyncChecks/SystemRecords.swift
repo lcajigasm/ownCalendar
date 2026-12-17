@@ -34,6 +34,45 @@ func verifySystemRecords() throws {
     task.zone == "Europe/Madrid", task.identity?.provider == "Reminders",
     task.id != first.id, record("A").reminder(due: nil) == nil
   else { throw Failure("Vencimiento de Recordatorios") }
+  let other = event(record("B"), start)
+  let next = event(record("A"), start.addingTimeInterval(86400))
+  guard try SystemWrite.target(first, in: [other, next, first]) == 2 else {
+    throw Failure("Destino incorrecto")
+  }
+  var edited = first
+  edited.notes = "remote edit"
+  for candidates in [[], [other], [next], [changed], [first, first], [edited]] {
+    if (try? SystemWrite.target(first, in: candidates)) != nil {
+      throw Failure("Escritura obsoleta o ambigua")
+    }
+  }
+  guard (try? SystemWrite.target(task, in: [task])) == nil else {
+    throw Failure("Escritura de recordatorio")
+  }
+  try SystemWrite.validate(first)
+  var invalid = first
+  invalid.end = first.start
+  guard (try? SystemWrite.validate(invalid)) == nil else { throw Failure("Duración inválida") }
+  invalid = first
+  invalid.title = "  "
+  guard (try? SystemWrite.validate(invalid)) == nil else { throw Failure("Título vacío") }
+  var source = Item("Solo esta aparición", at: start)
+  source.frequency = .monthly
+  source.notes = "Detalles"
+  source.guests = ["Invitado"]
+  source.link = "https://example.org"
+  guard let copy = SystemWrite.copyOfLocalOccurrence(source), copy.id != source.id,
+    copy.uid != source.uid, copy.guests == nil, copy.notes == source.notes,
+    copy.link.isEmpty, copy.frequency == .once,
+    SystemWrite.copyOfLocalOccurrence(first) == nil,
+    (try? SystemWrite.validate(source)) == nil
+  else { throw Failure("Copia o repetición de cita local") }
+  source.count = 4
+  try SystemWrite.validate(source)
+  source.confidential = true
+  guard SystemWrite.copyOfLocalOccurrence(source) == nil else {
+    throw Failure("Copia de cita confidencial")
+  }
   var series = first
   series.frequency = .weekly
   let zone = series.calendar.timeZone
@@ -48,5 +87,29 @@ func verifySystemRecords() throws {
   else { throw Failure("La selección no conserva la aparición o la cuenta") }
   series.excluded = [second]
   guard resolve(series) == nil else { throw Failure("Se conserva una aparición eliminada") }
+  var family = Item("Excursión", at: start)
+  family.frequency = .daily
+  family.count = 3
+  family.excluded = [start.addingTimeInterval(86400)]
+  family.confidential = true
+  let schedule = try FamilySchedule.parse(Data(Exchange.ics([family]).utf8), now: start)
+  guard schedule.count == 2,
+    schedule.allSatisfy({ FamilySchedule.title($0, reveal: true) == "Ocupado" }),
+    FamilySchedule.title(first, reveal: false) == "Ocupado",
+    FamilySchedule.title(first, reveal: true) == first.title,
+    (try? FamilySchedule.parse(Data("not a calendar".utf8))) == nil
+  else { throw Failure("Privacidad o recurrencia de la agenda familiar") }
+  var exception = Item("Título oculto", at: second)
+  exception.uid = family.uid
+  exception.original = second
+  exception.notes = "Privado"
+  let protected = try FamilySchedule.parse(
+    Data(Exchange.ics([family, exception]).utf8), now: start)
+  guard protected.contains(where: { $0.original == second }),
+    protected.allSatisfy({ $0.title == "Ocupado" && $0.notes.isEmpty })
+  else {
+    throw Failure("La excepción de la serie debe conservar la privacidad")
+  }
+  print("Agenda familiar · privacidad y recurrencia OK")
   print("EventKit y Recordatorios · proyecciones sintéticas OK")
 }

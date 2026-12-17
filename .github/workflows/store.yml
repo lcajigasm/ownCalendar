@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: MPL-2.0
+name: App Store archives
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'ownCalendar.xcodeproj/**'
+      - 'Mobile/**'
+      - 'Television/**'
+      - 'Sources/**'
+      - 'Extensions/**'
+      - 'Info.plist'
+      - 'Package.swift'
+      - 'AppIcon.icns'
+      - 'PrivacyInfo.xcprivacy'
+      - 'scripts/appstore.sh'
+      - 'scripts/verify_store.py'
+      - '.github/workflows/store.yml'
+permissions:
+  contents: read
+jobs:
+  archives:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 scripts/check_version.py
+      - run: scripts/appstore.sh --unsigned
+        env:
+          DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+  simulators:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iphone, ipad, tv]
+    steps:
+      - uses: actions/checkout@v7
+      - run: command -v magick || brew install imagemagick
+      - name: Run isolated simulator checks
+        run: python3 scripts/store_simulator.py "${{ matrix.device }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-${{ matrix.device }}
+          path: .build/store-captures/*/*/agenda.png
+          if-no-files-found: error

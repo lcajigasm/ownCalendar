@@ -68,8 +68,11 @@ struct CollectionPanel: View {
         ForEach(state.sources.flatMap(\.collections)) { info in
           VStack(alignment: .leading) {
             Text(info.name + " · " + info.origin)
-            Text("Solo lectura · " + (info.updated?.formatted() ?? "Sin actualizar"))
-              .foregroundStyle(.secondary)
+            Text(
+              (info.origin == "Calendario" ? "Permisos según la cita · " : "Solo lectura · ")
+                + (info.updated?.formatted() ?? "Sin actualizar")
+            )
+            .foregroundStyle(.secondary)
           }
         }
       }

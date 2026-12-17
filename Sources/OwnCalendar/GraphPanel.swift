@@ -159,6 +159,21 @@ struct GraphPanel: View {
         Button("Cancelar autorización") { login.cancel() }
       } else {
         Text(
+          "Para sincronizar sin credenciales de desarrollador, añade la cuenta a Calendario de Apple y usa la conexión del Mac."
+        ).fixedSize(horizontal: false, vertical: true)
+        Button(
+          state.systemEvents == nil ? "Conectar con Calendario de Apple" : "Ver agenda sincronizada"
+        ) {
+          dismiss()
+          if !state.connected {
+            Task { await state.connect() }
+          } else if state.systemEvents == nil {
+            state.error = "Activa Calendarios en Ajustes del Sistema → Privacidad y seguridad."
+          }
+        }.disabled(state.connecting)
+        Divider()
+        Text("Acceso avanzado").font(.headline)
+        Text(
           "Solo lectura con User.Read y Calendars.Read. Registra http://localhost en tu cliente público de escritorio."
         )
         TextField("ID de aplicación de Microsoft Entra", text: $id)

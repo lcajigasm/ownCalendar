@@ -1,5 +1,12 @@
 # Release history
 
+## Unreleased · 0.3.0 (build 4)
+
+- Mac, iPhone and iPad remember calendar access and allow creating, editing and deleting individual events through EventKit. Changes to a single occurrence leave the rest of the series in place.
+- iPhone and iPad include a private local agenda, daily and weekly views, search and an editor.
+- Apple TV shows a 14-day family agenda from a direct HTTPS calendar feed with titles hidden by default.
+- Added App Store archive checks, simulator scenarios, privacy and support pages.
+
 ## [0.2.1](https://github.com/lcajigasm/ownCalendar/releases/tag/v0.2.1) · 2026-12-17
 
 - The signed app now includes the MPL-2.0 license, a rights notice and a link to the exact source revision in `Contents/Resources`. The ownCalendar brand and original artwork remain reserved.

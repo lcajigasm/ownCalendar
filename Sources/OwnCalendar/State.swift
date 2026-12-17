@@ -10,16 +10,6 @@ import Sync
 import UniformTypeIdentifiers
 import UserNotifications
 
-extension EKCalendarItem {
-  fileprivate var systemRecord: SystemRecord? {
-    guard let calendar, let source = calendar.source else { return nil }
-    return SystemRecord(
-      source: source.sourceIdentifier, collection: calendar.calendarIdentifier,
-      record: calendarItemIdentifier, group: source.title + " · " + calendar.title,
-      title: title, externalID: calendarItemExternalIdentifier, modified: lastModifiedDate)
-  }
-}
-
 @MainActor final class AgendaState: ObservableObject {
   static let shared = AgendaState()
   @Published var agenda = Agenda()
@@ -82,6 +72,11 @@ extension EKCalendarItem {
     return nil
   }
   @Published var connected = false
+  @Published private(set) var systemDestinations: [SystemDestination] = []
+  @Published private(set) var editableEvents: Set<UUID> = []
+  @Published private(set) var connecting = false
+  private let connectionKey = "restoreEventKit"
+  private(set) var connectionEpoch = UUID()
   @Published var alerts = false
   let feeds = Feeds()
   let contacts = Contacts()
@@ -170,6 +165,7 @@ extension EKCalendarItem {
       }
     } catch { self.error = error.localizedDescription }
   }
+  var eventWindows = SystemEventWindows()
   private let events = EKEventStore()
   private var undoStack: [Agenda] = [], redoStack: [Agenda] = []
   private var observer: NSObjectProtocol?
@@ -211,6 +207,7 @@ extension EKCalendarItem {
     refreshSharedContainer()
     feedObserver = feeds.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
     if !smoke {
+      if UserDefaults.standard.bool(forKey: connectionKey) { refresh() }
       Task { await feeds.poll() }
       pollAccounts()
       syncTimer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
@@ -368,10 +365,14 @@ extension EKCalendarItem {
     } catch { self.error = error.localizedDescription }
   }
   func connect() async {
+    guard !connecting, !smoke else { return }
     if connected {
+      UserDefaults.standard.removeObject(forKey: connectionKey)
       disconnectSystem()
       return
     }
+    connecting = true
+    defer { connecting = false }
     var errors: [String] = []
     do { _ = try await events.requestFullAccessToEvents() } catch {
       errors.append(error.localizedDescription)
@@ -380,6 +381,7 @@ extension EKCalendarItem {
       errors.append(error.localizedDescription)
     }
     refresh()
+    if connected { UserDefaults.standard.set(true, forKey: connectionKey) }
     if !connected { errors.append("Sin acceso. Revisa Privacidad y seguridad en Ajustes.") }
     if !errors.isEmpty { error = errors.joined(separator: " ") }
   }
@@ -393,10 +395,17 @@ extension EKCalendarItem {
   }
   private func updateAccess(calendars: Bool, reminders: Bool) {
     connected = calendars || reminders
-    if !calendars { systemEvents = nil }
+    if !calendars {
+      systemEvents = nil
+      editableEvents = []
+      systemDestinations = []
+      connectionEpoch = UUID()
+    }
+    if !connected && !smoke { UserDefaults.standard.removeObject(forKey: connectionKey) }
     if !reminders { systemReminders = nil }
-    accessNote = [calendars ? "Citas ±1 año" : nil, reminders ? "Tareas con fecha" : nil].compactMap
-    { $0 }.joined(separator: " · ")
+    accessNote = [
+      calendars ? "Citas ±1 año y vista actual" : nil, reminders ? "Tareas con fecha" : nil,
+    ].compactMap { $0 }.joined(separator: " · ")
   }
   private func disconnectSystem() {
     generation += 1
@@ -406,28 +415,17 @@ extension EKCalendarItem {
     guard !smoke else { return }
     generation += 1
     let version = generation
-    var result: [Item] = []
     let calendars = EKEventStore.authorizationStatus(for: .event) == .fullAccess
     let reminders = EKEventStore.authorizationStatus(for: .reminder) == .fullAccess
     updateAccess(calendars: calendars, reminders: reminders)
     guard connected else { return }
     if calendars {
-      let now = Date()
-      let predicate = events.predicateForEvents(
-        withStart: now.addingTimeInterval(-365 * 86400), end: now.addingTimeInterval(365 * 86400),
-        calendars: nil)
-      for event in events.events(matching: predicate) {
-        guard
-          let row = event.systemRecord?.event(
-            start: event.startDate, end: event.endDate,
-            occurrence: event.occurrenceDate, guests: event.attendees?.compactMap { $0.name },
-            allDay: event.isAllDay, notes: event.notes, url: event.url, location: event.location,
-            free: event.availability == .free)
-        else { continue }
-        result.append(row)
-      }
+      systemDestinations = events.calendars(for: .event).compactMap(SystemDestination.init)
+        .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+      let snapshot = eventWindows.read(from: events)
+      editableEvents = snapshot.editable
+      systemEvents = ReadOnlySource(snapshot.rows, origin: "Calendario", updated: Date())
     }
-    if calendars { systemEvents = ReadOnlySource(result, origin: "Calendario", updated: Date()) }
     if reminders {
       events.fetchReminders(
         matching: events.predicateForIncompleteReminders(

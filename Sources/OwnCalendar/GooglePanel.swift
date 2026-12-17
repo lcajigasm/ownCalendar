@@ -182,6 +182,21 @@ struct GooglePanel: View {
         Text("Completa la autorización en el navegador. La espera termina en tres minutos.")
         Button("Cancelar autorización") { login.cancel() }
       } else {
+        Text(
+          "Para sincronizar sin credenciales de desarrollador, añade la cuenta a Calendario de Apple y usa la conexión del Mac."
+        ).fixedSize(horizontal: false, vertical: true)
+        Button(
+          state.systemEvents == nil ? "Conectar con Calendario de Apple" : "Ver agenda sincronizada"
+        ) {
+          dismiss()
+          if !state.connected {
+            Task { await state.connect() }
+          } else if state.systemEvents == nil {
+            state.error = "Activa Calendarios en Ajustes del Sistema → Privacidad y seguridad."
+          }
+        }.disabled(state.connecting)
+        Divider()
+        Text("Acceso avanzado").font(.headline)
         Text("Solo lectura con calendar.readonly y, opcionalmente, tasks.readonly.")
         Picker("Acceso", selection: $manual) {
           Text("Navegador").tag(false)

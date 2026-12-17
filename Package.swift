@@ -6,7 +6,7 @@ let modules = ["Domain", "Storage", "Sync", "Providers", "CalendarUI", "Automati
 let dependencies = modules.map { Target.Dependency.target(name: $0) }
 let package = Package(
   name: "ownCalendar",
-  platforms: [.macOS(.v14)],
+  platforms: [.macOS(.v14), .iOS(.v17), .tvOS(.v17)],
   products: [.library(name: "CalendarCore", targets: modules)]
     + modules.map { .library(name: $0, targets: [$0]) },
   targets: [

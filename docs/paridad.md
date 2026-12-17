@@ -128,7 +128,7 @@ Cada fila describe la conexión indicada en ownCalendar. El guion indica que esa
 
 | Conexión | Lectura | Escritura | Series | Invitaciones | Delegación |
 | --- | --- | --- | --- | --- | --- |
-| EventKit · Calendario | ±365 días | — | Apariciones | Nombres | — |
+| EventKit · Calendario | ±365 días y vista actual | Citas sin invitados | Apariciones | Nombres | — |
 | EventKit · Recordatorios | Con fecha, pendientes | — | — | — | — |
 | ICS / webcal | VEVENT / VTODO | — | Reglas compatibles | Participantes | — |
 | CalDAV | VEVENT / VTODO | — | Reglas compatibles | Participantes | — |

@@ -120,6 +120,8 @@ struct Workspace: View {
   @LocalState private var activeSetID: UUID?
   var activeSet: CalendarSet? { state.agenda.calendarSets?.first { $0.id == activeSetID } }
   @LocalState private var muted: Set<String> = []
+  @LocalState private var systemWindow = UUID()
+  @LocalState private var systemDraft: SystemDraft?
   @LocalState private var draft: Draft?
   @LocalState private var showTasks = false
   @LocalState private var reveal = false
@@ -157,6 +159,10 @@ struct Workspace: View {
         }
       }.inspectorColumnWidth(min: 340, ideal: 360, max: 460)
     }
+    .onChange(of: range, initial: true) { _, interval in
+      state.showSystemInterval(interval, in: systemWindow)
+    }
+    .onDisappear { state.showSystemInterval(nil, in: systemWindow) }
     .onChange(of: current) { _, value in
       if selection?.identity != nil && selection != value { selection = value }
     }
@@ -367,6 +373,8 @@ struct Workspace: View {
         Welcome(presented: Binding(get: { !introduced }, set: { introduced = !$0 }))
       }.sheet(isPresented: $reporting) {
         ReportView(rows: rows, range: range) { data in state.write(data, name: "tiempo.csv") }
+      }.sheet(item: $systemDraft) { entry in
+        SystemEventEditor(entry: entry) { saved in date = saved.start }
       }.sheet(item: $draft) {
         Editor(draft: $0)
       }
@@ -737,6 +745,12 @@ struct Workspace: View {
           NSPasteboard.general.setString(url.absoluteString, forType: .string)
         }
       }
+      if let copy = state.calendarCopy(of: row) {
+        Button("Copiar a Calendario…") {
+          selection = nil
+          systemDraft = copy
+        }
+      }
       if row.remote == nil {
         Button("Copiar enlace permanente") {
           NSPasteboard.general.clearContents()
@@ -778,6 +792,11 @@ struct Workspace: View {
             selection = nil
             draft = Draft(row: row, original: row)
           }
+        }
+      } else if let entry = state.systemDraft(for: row) {
+        Button("Editar en Calendario…") {
+          selection = nil
+          systemDraft = entry
         }
       } else {
         Text((row.identity?.provider ?? "Calendario") + " · Solo lectura")
@@ -972,8 +991,18 @@ struct Workspace: View {
         Button(state.connected ? "Desconectar" : "Ver calendarios y tareas") {
           Task { await state.connect() }
         }
+        .disabled(state.connecting)
         if state.connected {
-          Text("Solo lectura · " + state.accessNote).font(.caption)
+          Text(state.accessNote).font(.caption)
+          if !state.systemDestinations.isEmpty && !state.recovering {
+            Button("Nueva cita en Calendario…", systemImage: "calendar.badge.plus") {
+              systemDraft = SystemDraft(
+                row: Item(input, at: newDate), original: nil,
+                epoch: state.connectionEpoch)
+            }
+          } else if state.systemEvents != nil {
+            Text("Calendarios de solo lectura").font(.caption)
+          }
         }
         if state.connected { Button("Actualizar") { state.refresh() } }
         Button("Avisos y descanso…", systemImage: "bell") { alarmPanel = true }.sheet(
@@ -1250,7 +1279,9 @@ struct Workspace: View {
             $0.isVisible && $0.contentView != nil && $0.frame.width >= 900
           })
         else { exit(21) }
-        window.setContentSize(NSSize(width: 1320, height: 830))
+        let storeCapture = CommandLine.arguments.contains("--store-captures")
+        window.setContentSize(
+          storeCapture ? NSSize(width: 1280, height: 800) : NSSize(width: 1320, height: 830))
         NSApp.appearance = NSAppearance(
           named: CommandLine.arguments.contains("--light") ? .aqua : .darkAqua)
         window.makeKeyAndOrderFront(nil)
@@ -1326,6 +1357,7 @@ struct Workspace: View {
         let previous = NSApp.appearance
         NSApp.appearance = NSAppearance(named: .aqua)
         try await save("week-light")
+        if storeCapture { exit(0) }
         window.setContentSize(NSSize(width: 900, height: 600))
         try await save("compact")
         window.setContentSize(NSSize(width: 1320, height: 830))

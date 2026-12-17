@@ -4,7 +4,7 @@ La agenda se conserva en SQLite dentro del contenedor del Mac, con revisiones, b
 
 | Acción | Datos y destino |
 |---|---|
-| Conectar Calendario y Recordatorios | EventKit proporciona datos del sistema para mostrarlos. Se descartan de la vista al desconectar. |
+| Conectar Calendario y Recordatorios | EventKit lee eventos y recordatorios. El Mac recuerda la conexión y sincroniza los cambios de citas con la cuenta elegida. Desconectar detiene la reconexión y conserva los cambios. |
 | Leer Contactos | Se consultan nombres, apodos, empresas, grupos, correos, ficha personal y fechas en memoria. Las asociaciones guardan identificadores locales en la agenda y en las copias. Los correos seleccionados pueden quedar en las citas. Olvidar sugerencias vacía la lista. Abrir en BusyContacts entrega la dirección o el identificador al gestor local de ese enlace. |
 | Videollamadas | El Llavero guarda el token. El proveedor recibe título y horario, sin notas ni invitados. Meet crea un evento en el calendario principal de Google y lo elimina al cancelar la sala. El registro local conserva identificadores y enlaces de acceso. Desconectar elimina el token y deja las salas activas. |
 | Microsoft 365 y Outlook | El navegador responde por un puerto local temporal con PKCE. Microsoft recibe las consultas de calendario, el buzón indicado y las opciones autorizadas. El token y los resultados se mantienen en memoria hasta desconectar o salir. Vuelve a conectar al caducar la sesión. |
