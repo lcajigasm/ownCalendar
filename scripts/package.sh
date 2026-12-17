@@ -89,6 +89,9 @@ ditto "$tmp/mount/OwnCalendar.app" "$tmp/OwnCalendar.app"
 hdiutil detach "$tmp/mount"
 mounted=false
 python3 scripts/verify_bundle.py "${check[@]}" "$tmp/OwnCalendar.app"
+python3 -m scripts.apple_release "$tmp/OwnCalendar.app" \
+  "$(plutil -extract CFBundleShortVersionString raw -o - Info.plist)" \
+  "$(plutil -extract CFBundleVersion raw -o - Info.plist)"
 for notice in LICENSE NOTICE.txt; do
   cmp "$notice" "$tmp/OwnCalendar.app/Contents/Resources/$notice"
 done
