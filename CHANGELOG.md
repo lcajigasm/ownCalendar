@@ -1,5 +1,13 @@
 # Release history
 
+## [0.2.1](https://github.com/lcajigasm/ownCalendar/releases/tag/v0.2.1) · 2026-12-17
+
+- The signed app now includes the MPL-2.0 license, a rights notice and a link to the exact source revision in `Contents/Resources`. The ownCalendar brand and original artwork remain reserved.
+- The five-language guides and offline help now cover installation, updates, download verification and licensing.
+- Release checks compare the app and extension versions before signing and verify the license and notice in the packaged app.
+
+[Compare with 0.2.0](https://github.com/lcajigasm/ownCalendar/compare/v0.2.0...v0.2.1)
+
 ## [0.2.0](https://github.com/lcajigasm/ownCalendar/releases/tag/v0.2.0) · 2026-12-17
 
 - Booking servers can refresh availability from CalDAV while the Mac is offline. Failed refreshes suspend bookings.
