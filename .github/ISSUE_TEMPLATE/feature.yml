@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest a calendar, task or booking improvement.
+title: "[Feature] "
+body:
+  - type: markdown
+    attributes:
+      value: This is public. Use fictional examples and omit calendar URLs, names and tokens.
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do?
+      description: Describe the workflow and where it gets difficult.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would a successful result look like?
+      description: Include an example and any workaround you use today.
+    validations:
+      required: true

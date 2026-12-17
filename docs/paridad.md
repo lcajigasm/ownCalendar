@@ -1,4 +1,4 @@
-# Matriz funcional de ownCalendar 0.1
+# Matriz funcional de ownCalendar
 
 ![Resumen anual](images/year.png)
 
@@ -122,7 +122,7 @@ python3 -m venv .build/manual-env
 
 ## Capacidades por origen
 
-Cada fila describe la conexión indicada en ownCalendar 0.1. El guion indica que esa función no está implementada en esa conexión. Los datos de cuentas configuradas en macOS siguen la fila de EventKit. Crear una sala de Meet o Teams no habilita la sincronización de Google Calendar o Microsoft 365.
+Cada fila describe la conexión indicada en ownCalendar. El guion indica que esa función no está implementada en esa conexión. Los datos de cuentas configuradas en macOS siguen la fila de EventKit. Crear una sala de Meet o Teams no habilita la sincronización de Google Calendar o Microsoft 365.
 
 ![CalDAV](images/caldav.png)
 

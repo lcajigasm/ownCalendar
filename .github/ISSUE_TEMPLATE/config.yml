@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Private security report
+    url: https://github.com/lcajigasm/ownCalendar/security/advisories/new
+    about: Report vulnerabilities without disclosing details publicly.
+  - name: User guide in five languages
+    url: https://lcajigasm.github.io/ownCalendar/
+    about: Installation, calendar connections, privacy and troubleshooting.

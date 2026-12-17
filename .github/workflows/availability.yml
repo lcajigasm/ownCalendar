@@ -24,7 +24,7 @@ jobs:
           persist-credentials: false
       - run: swift build --product SyncChecks
       - run: python3 -c 'from scripts.verify_sync import main; main(".build/booking-offline.sqlite")'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: synthetic-booking
           path: .build/booking-offline.sqlite
@@ -41,7 +41,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: synthetic-booking
           path: .build

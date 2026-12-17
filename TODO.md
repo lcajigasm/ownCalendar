@@ -2,7 +2,7 @@
 
 Construir una agenda nativa que permita planificar una semana, gestionar tareas y coordinar reuniones desde el Mac. El usuario podrá empezar sin registrarse, conservar una copia portable y elegir qué cuentas conecta. Los servicios públicos serán opcionales.
 
-## Estado de implementación · 0.1
+## Estado de implementación
 
 ![Calendarios por color en la vista mensual](docs/images/month.png)
 
@@ -45,7 +45,7 @@ El perfil cifrado viajó de un Mac arm64 con macOS 26.7.3 a un Mac Intel con mac
 
 La app firmada publicó una instantánea de prueba en el App Group. Otro proceso aislado, con el perfil y el código del proveedor de widgets, comprobó los filtros por conjunto y calendario, las rutas de las acciones y la cita privada sin título original ni identificador. Se renderizaron las cinco vistas de SwiftUI. Falta revisar la galería de WidgetKit en el escritorio.
 
-Distribución directa gratuita · Gatekeeper aceptó el DMG público 0.1.0 y la app. Se comprobaron la firma, el aislamiento y los permisos de ambas extensiones. Al actualizar de 5419793 a 4ad65a1 y volver atrás se conservaron las dos ventanas. Ambas compilaciones son 0.1.0. Falta probar una migración entre versiones.
+Gatekeeper aceptó el DMG y la app 0.2.0. La prueba de actualización entre las compilaciones firmadas 0.1.0 y 0.2.0 conservó las dos ventanas al avanzar y al volver atrás. No comprueba la migración de datos reales.
 
 **Avances parciales** — Xcode enlaza los seis módulos de CalendarCore. Se verificaron los identificadores, las firmas y el sandbox de la app y las extensiones. El servicio local prueba aprobaciones y borradores de correo. Las suscripciones ICS permiten pausar, reintentar y reconstruir la caché. Los enlaces se revisan antes de editar. Los webhooks tienen cola, firma, reintentos e historial. Quedan Zapier en vivo y los cambios de la agenda del Mac.
 

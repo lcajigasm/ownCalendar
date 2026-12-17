@@ -1,8 +1,8 @@
-# ownCalendar 0.1 para Mac
+# ownCalendar para Mac
 
 [Documentación web](https://lcajigasm.github.io/ownCalendar/) · [English](https://lcajigasm.github.io/ownCalendar/en/) · [Français](https://lcajigasm.github.io/ownCalendar/fr/) · [Deutsch](https://lcajigasm.github.io/ownCalendar/de/) · [Italiano](https://lcajigasm.github.io/ownCalendar/it/)
 
-Prototipo local en SwiftUI con SQLite. Requiere macOS 14 o superior como objetivo de compilación. Probado en un Mac arm64 con macOS 27.3. No está listo para sustituir una agenda de producción.
+Organiza tus eventos y tareas sin crear una cuenta. La agenda se guarda en tu Mac. La interfaz está en español. Prueba primero con datos ficticios y guarda una copia antes de importar.
 
 ## Ejecutar
 
@@ -12,7 +12,21 @@ Para instalar la versión publicada con Homebrew, ejecuta este comando.
 brew install --cask lcajigasm/tap/owncalendar
 ```
 
-Puedes descargar `ownCalendar-<versión>-universal.dmg` de la [última versión](https://github.com/lcajigasm/ownCalendar/releases/latest), abrirlo, arrastrar OwnCalendar a Aplicaciones y expulsar la imagen. La app universal para Apple Silicon e Intel requiere macOS 14 o posterior. Está firmada con Developer ID y notarizada por Apple. Los cambios de código o empaquetado en `main` generan también una imagen firmada en las [compilaciones de prueba](https://github.com/lcajigasm/ownCalendar/actions/workflows/preview.yml). Para crear la imagen localmente con Xcode, ejecuta el siguiente comando. Sin las variables de firma, la imagen local tiene firma ad hoc y no incluye el App Group.
+Para actualizar con Homebrew, ejecuta
+
+```sh
+brew update && brew upgrade --cask lcajigasm/tap/owncalendar
+```
+
+Puedes descargar `ownCalendar-<versión>-universal.dmg` de la [última versión](https://github.com/lcajigasm/ownCalendar/releases/latest), abrirlo, arrastrar OwnCalendar a Aplicaciones y expulsar la imagen. La app universal para Apple Silicon e Intel requiere macOS 14 o posterior. Está firmada con Developer ID y notarizada por Apple. Los cambios de código o empaquetado en `main` generan también una imagen firmada en las [compilaciones de prueba](https://github.com/lcajigasm/ownCalendar/actions/workflows/preview.yml).
+
+Si instalaste la app desde el DMG, guarda una copia JSON, cierra la app y sustituye la copia de Aplicaciones. Para verificar la descarga, coloca el DMG y SHA256SUMS de la misma versión en una carpeta vacía y ejecuta allí este comando. Continúa solo si aparece OK.
+
+```sh
+shasum -a 256 -c SHA256SUMS
+```
+
+Para crear la imagen localmente con Xcode, ejecuta el siguiente comando. Sin las variables de firma, la imagen local tiene firma ad hoc y no incluye el App Group.
 
 ```sh
 scripts/package.sh

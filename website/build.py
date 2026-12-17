@@ -4,12 +4,14 @@ from copy import deepcopy
 from html import escape
 from pathlib import Path
 import json
+import plistlib
 import shutil
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 from content import ROOT, FILES, pages, strings
 from labels import GROUPS, LANGS, labels
 from icons import icon
 
+VERSION = plistlib.loads((ROOT / 'Info.plist').read_bytes())['CFBundleShortVersionString']
 HERE = Path(__file__).parent
 OUT = ROOT / '.build' / 'site'
 REPO = 'https://github.com/lcajigasm/ownCalendar'
@@ -62,7 +64,7 @@ def welcome(t):
         <span class="icon">{icon(key)}</span><div><h3>{t[key]} {icon('arrow')}</h3>
         <p>{t[key+'Desc']}</p></div></a>""" for key in ['start','calendar','migration','sync','shortcuts','privacy'])
     return f"""<section class="hero"><div>
-      <span class="version"><i></i>macOS · v0.1</span>
+      <span class="version"><i></i>macOS 14+ · v{VERSION}</span>
       <h1>{t['welcome']}<br>ownCalendar</h1>
       <p>{t['intro']}</p><a class="primary" href="start.html">{t['begin']}{icon('arrow')}</a></div>
       <img src="../assets/cover.svg" alt="" width="430" height="330"></section>
@@ -156,7 +158,7 @@ def frame(lang,name,t,body,gallery):
 </div></header>
 <div class="layout"><nav id="sidebar" aria-label="{t['docs']}">{nav(name,t)}</nav>
 <main id="main">{body}
-<footer><span>ownCalendar 0.1 · {t['note']}</span><a href="../es/{href(name)}" lang="{lang}">{t['translated']}</a>
+<footer><span>ownCalendar {VERSION} · <a href="{REPO}/releases/latest">{t['note']}</a></span><a href="../es/{href(name)}" lang="{lang}">{t['translated']}</a>
 <a download href="../ownCalendar-help.zip">{t["offline"]} (ZIP)</a>
 <a href="{REPO}">GitHub {icon('out')}</a></footer>
 </main></div>

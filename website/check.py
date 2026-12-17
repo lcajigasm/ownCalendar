@@ -2,8 +2,15 @@ from urllib.parse import urlsplit
 from bs4 import BeautifulSoup
 import json
 import markdown
-from build import OUT, ROUTES, LANGS, href
+from build import VERSION, OUT, ROUTES, LANGS, href
 from content import ROOT, pages
+
+for document in ROOT.glob('*.md'):
+    rendered = BeautifulSoup(markdown.markdown(document.read_text(), extensions=['tables', 'fenced_code']), 'html.parser')
+    for anchor in rendered.select('a[href]'):
+        url = urlsplit(anchor['href'])
+        if not url.scheme and url.path:
+            assert (ROOT / url.path).exists(), (document, url.path)
 
 # The README is consumed on GitHub and is independent of the Pages renderer.
 images=ROOT/'docs/images'
@@ -25,6 +32,8 @@ for lang in LANGS:
         path=folder/href(name)
         page=BeautifulSoup(path.read_text(),'html.parser')
         assert page.html['lang']==lang and page.find('h1'),path
+        if name == 'home':
+            assert f'v{VERSION}' in page.select_one('.version').get_text(), path
         ids=[t['id'] for t in page.select('[id]')]
         assert len(set(ids))==len(ids),path
         anchors[path]=ids

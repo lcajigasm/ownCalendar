@@ -85,7 +85,7 @@ performance|Rendimiento|Performance|Performances|Leistung|Prestazioni
 coverage|Matriz de funciones|Feature matrix|Tableau des fonctions|Funktionsübersicht|Matrice delle funzioni
 plan|Plan de implementación|Roadmap|Feuille de route|Entwicklungsplan|Piano di sviluppo
 welcome|Guía de|Guide to|Guide de|Handbuch für|Guida a
-intro|Instala el prototipo para Mac, organiza tus calendarios y conecta tus herramientas paso a paso.|Set up the Mac prototype, organize your calendars and connect your tools step by step.|Installez le prototype pour Mac, organisez vos calendriers et connectez vos outils pas à pas.|Installiere den Mac-Prototyp, organisiere deine Kalender und verbinde deine Tools Schritt für Schritt.|Installa il prototipo per Mac, organizza i calendari e collega i tuoi strumenti passo dopo passo.
+intro|Organiza tus eventos y tareas en el Mac. Conecta tus calendarios cuando quieras.|Plan events and tasks on your Mac. Connect your calendars when you’re ready.|Organisez vos événements et vos tâches sur Mac. Connectez vos calendriers à votre rythme.|Plane Termine und Aufgaben auf dem Mac. Verbinde deine Kalender, wann du möchtest.|Organizza eventi e attività sul Mac. Collega i calendari quando vuoi.
 begin|Empezar|Get started|Commencer|Los geht’s|Inizia
 explore|Explora la guía|Explore the guide|Explorer le guide|Handbuch entdecken|Esplora la guida
 onpage|En esta página|On this page|Sur cette page|Auf dieser Seite|In questa pagina
@@ -96,7 +96,7 @@ copy|Copiar|Copy|Copier|Kopieren|Copia
 copied|Copiado|Copied|Copié|Kopiert|Copiato
 close|Cerrar|Close|Fermer|Schließen|Chiudi
 source|Ver código en GitHub|View source on GitHub|Code sur GitHub|Quellcode auf GitHub|Codice su GitHub
-note|Prototipo local|Local prototype|Prototype local|Lokaler Prototyp|Prototipo locale
+note|Descargar para Mac|Download for Mac|Télécharger pour Mac|Für Mac laden|Scarica per Mac
 translated|Texto original en español|Machine translation from Spanish|Traduction automatique de l’espagnol|Maschinell aus dem Spanischen übersetzt|Traduzione automatica dallo spagnolo
 startDesc|Compila la app y crea tu primera cita.|Build the app and add your first event.|Compilez l’app et créez votre premier événement.|App kompilieren und ersten Termin erstellen.|Compila l’app e crea il primo evento.
 calendarDesc|Muévete entre días, semanas y listas.|Move between days, weeks and lists.|Passez des jours aux semaines et aux listes.|Zwischen Tagen, Wochen und Listen wechseln.|Passa da giorni a settimane ed elenchi.

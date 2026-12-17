@@ -1,6 +1,6 @@
-name: Preview feedback
+name: Bug report or preview feedback
 description: Report a reproducible problem or a beta walkthrough using sample data.
-title: "[Preview] "
+title: "[Bug] "
 body:
   - type: markdown
     attributes:
@@ -8,12 +8,13 @@ body:
         This issue is public. Reproduce the problem with fictional events. Remove names,
         calendar addresses, invite links, account identifiers and tokens. Never upload
         your calendar database, backup, complete crash report or a private screenshot.
+        [Report security issues privately](https://github.com/lcajigasm/ownCalendar/security/advisories/new).
         [Read the testing guide](https://lcajigasm.github.io/ownCalendar/en/development.html#part-5).
   - type: input
     id: version
     attributes:
-      label: Commit, macOS version and processor
-      placeholder: "e.g. abc1234, macOS 14.7, Apple silicon"
+      label: App version or commit, macOS version and processor
+      placeholder: "e.g. 0.2.0, macOS 14.7, Apple silicon"
     validations:
       required: true
   - type: dropdown

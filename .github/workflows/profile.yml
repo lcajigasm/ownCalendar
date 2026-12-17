@@ -28,7 +28,7 @@ jobs:
             phase: reply
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Check native architecture and build profile client
@@ -40,7 +40,7 @@ jobs:
       - if: matrix.phase == 'send'
         run: python3 scripts/verify_profile.py send
       - if: matrix.phase == 'send'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: send-${{ github.run_attempt }}
           path: .build/profile-drill/exchange/
@@ -67,7 +67,7 @@ jobs:
       - if: matrix.phase == 'reply'
         run: python3 scripts/verify_profile.py reply
       - if: matrix.phase == 'reply'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: reply-${{ github.run_attempt }}
           path: .build/profile-drill/exchange/
