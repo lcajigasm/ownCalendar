@@ -80,6 +80,9 @@ let smoke = false
 struct MobileAgenda: View {
   @EnvironmentObject private var state: AgendaState
   @Environment(\.scenePhase) private var phase
+  @Environment(\.horizontalSizeClass) private var widthClass
+  @Environment(\.verticalSizeClass) private var heightClass
+  @State private var columns: NavigationSplitViewVisibility = .all
   @State private var compactColumn: NavigationSplitViewColumn = .detail
   @State private var systemWindow = UUID()
   @State private var date = Date()
@@ -135,14 +138,14 @@ struct MobileAgenda: View {
           }
         }
       }
-      Button("Ver agenda") { compactColumn = .detail }
+      if widthClass == .compact { Button("Ver agenda") { compactColumn = .detail } }
       Button("Cuentas y privacidad") { settings = true }
     }.navigationTitle("ownCalendar")
   }
 
   var body: some View {
-    NavigationSplitView(preferredCompactColumn: $compactColumn) {
-      calendarPanel
+    NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $compactColumn) {
+      calendarPanel.navigationSplitViewColumnWidth(min: 270, ideal: 310, max: 360)
     } detail: {
       NavigationStack {
         List {
@@ -180,7 +183,9 @@ struct MobileAgenda: View {
               .accessibilityLabel("Siguiente")
             }.buttonStyle(.borderless)
             if calendarID != nil { Button("Mostrar todos los calendarios") { calendarID = nil } }
-            if search.isEmpty && !week {
+            if search.isEmpty && !week && heightClass != .compact
+              && (widthClass != .regular || columns == .detailOnly)
+            {
               WeekStrip(date: $date, events: filteredEvents)
             }
           }
@@ -214,6 +219,9 @@ struct MobileAgenda: View {
         }
         .refreshable { state.refresh() }
         .navigationTitle("Agenda")
+        .navigationBarTitleDisplayMode(
+          widthClass == .regular || heightClass == .compact ? .inline : .automatic
+        )
         .searchable(text: $search, prompt: "Buscar en la agenda")
         .toolbar {
           Button("Hoy") {
@@ -229,6 +237,11 @@ struct MobileAgenda: View {
           }
         }
       }
+    }
+    .navigationSplitViewStyle(.balanced)
+    .onChange(of: widthClass) { _, value in
+      if value == .regular { columns = .all }
+      if value == .compact { compactColumn = .detail }
     }
     .sheet(item: $draft) { entry in
       SystemEventEditor(entry: entry) { saved in

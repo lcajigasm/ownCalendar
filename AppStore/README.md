@@ -56,6 +56,13 @@ scripts/appstore.sh --signed
 
 EventKit sincroniza las citas editables de las cuentas configuradas en macOS. El proveedor gestiona la entrega y los conflictos posteriores a la escritura local. Los paneles directos existentes requieren un cliente OAuth de escritorio de Google y una aplicación pública de Microsoft Entra. Para ofrecer acceso directo sin pedir configuración al usuario, registrar clientes propios, revisar ámbitos y consentimiento, completar la verificación necesaria y probar renovación y revocación. No distribuir credenciales confidenciales dentro del ejecutable.
 
+## iPhone Duo
+
+Se usa el mismo binario de iOS. Compilar con el SDK 27.1 o posterior para aprovechar la pantalla interior. Seguir la [guía de Apple](https://developer.apple.com/videos/play/tech-talks/111461/) y las [dimensiones de capturas](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications).
+
+- [x] En el simulador iOS 27.3 con `--store-sample`, verificar la agenda en la [pantalla exterior](es/duo/outer/agenda.png) y el calendario mensual junto a la agenda en la [interior](es/duo/inner/agenda.png). Editar el título de una cita sin guardar, plegar y volver a abrir. Deben conservarse título y fecha.
+- [ ] Repetir en dispositivo físico con rotación, apertura parcial, texto grande y VoiceOver. Comprobar que se mantienen el día seleccionado, el filtro y la búsqueda y que guardar desde el editor de EventKit genera una sola cita.
+
 ## iOS y iPadOS
 
 **Subtítulo** Tu agenda de día y semana
