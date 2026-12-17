@@ -71,6 +71,19 @@ def plan(apple, main, published):
     return "publish"
 
 
+def public_action(action, apple_version, latest_tag):
+    # A GitHub-only Mac update can be newer than the last App Store upload.
+    if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", latest_tag):
+        raise ValueError("Unexpected public release tag")
+    current = tuple(map(int, latest_tag[1:].split(".")))
+    candidate = tuple(map(int, apple_version.split(".")))
+    if action == "verify" and candidate < current:
+        return "superseded"
+    if action == "publish" and candidate <= current:
+        raise ValueError("Refusing to downgrade the public release")
+    return action
+
+
 def detect():
     apple = latest()
     tag = "v" + apple[0]
@@ -84,9 +97,10 @@ def detect():
     action = plan(apple, main, published)
     if action == "publish":
         check(ROOT, "refs/tags/" + tag)
-        releases = json.loads(subprocess.check_output(["gh", "release", "view", "--json", "tagName"]))
-        if tuple(map(int, apple[0].split("."))) <= tuple(map(int, releases["tagName"].removeprefix("v").split("."))):
-            raise ValueError("Refusing to downgrade the public release")
+    releases = json.loads(subprocess.check_output(["gh", "release", "view", "--json", "tagName"]))
+    action = public_action(action, apple[0], releases["tagName"])
+    if action == "superseded":
+        print(f"Homebrew follows newer public release {releases['tagName']}, skipping {tag}")
     with open(os.environ["GITHUB_OUTPUT"], "a") as out:
         print(f"action={action}\ntag={tag}\nversion={apple[0]}\nbuild={apple[1]}", file=out)
 

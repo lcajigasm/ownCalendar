@@ -1,7 +1,8 @@
 # Release history
 
-## [0.3.1](https://github.com/lcajigasm/ownCalendar/releases/tag/v0.3.1) · 2026-12-17 (macOS build 6)
+## [0.3.1](https://github.com/lcajigasm/ownCalendar/releases/tag/v0.3.1) · 2026-12-17 (build 6)
 
+- The Xcode targets for iPhone, iPad and Apple TV now match the Mac version and build. The GitHub installer is for macOS.
 - Sign in to Google Calendar or Microsoft Outlook in the browser without registering a developer application. The signed Mac app includes both desktop OAuth clients and uses PKCE.
 - Calendar access is read-only. Google Tasks and Microsoft To Do are optional. Reconnect after closing the app or when the session expires.
 - Google verification is pending. Google may display a warning or limit new connections until approval. Microsoft room lookup can require administrator consent.

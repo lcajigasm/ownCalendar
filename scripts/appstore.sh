@@ -10,12 +10,16 @@ case "${1:-}" in
 esac
 mkdir -p .build
 directory="$PWD/$(mktemp -d .build/AppStore.XXXXXXXX)"
+python3 scripts/check_version.py
+if [[ "$1" == --signed ]]; then export OWNCAL_REQUIRE_OAUTH=1; fi
+python3 scripts/oauth.py "$directory/Host.plist"
 archive="$directory/OwnCalendar.xcarchive"
 xcodebuild -quiet -project ownCalendar.xcodeproj -scheme OwnCalendar -configuration Release \
   -destination 'generic/platform=macOS' -derivedDataPath .build/StoreDD -archivePath "$archive" \
-  -xcconfig Extensions/Provisioned.xcconfig "${settings[@]}" archive
+  -xcconfig Extensions/Provisioned.xcconfig OWNCAL_HOST_INFO="$directory/Host.plist" "${settings[@]}" archive
 app="$archive/Products/Applications/OwnCalendar.app"
 contents="$app/Contents"
+python3 scripts/oauth.py --verify "$contents/Info.plist"
 test -s "$contents/Resources/AppIcon.icns"
 plutil -lint "$contents/Resources/PrivacyInfo.xcprivacy"
 plutil -extract LSApplicationCategoryType raw "$contents/Info.plist"

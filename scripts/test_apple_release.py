@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from scripts.apple_release import parse, plan, verify
+from scripts.apple_release import parse, plan, public_action, verify
 
 
 class AppleReleaseTests(unittest.TestCase):
@@ -37,6 +37,14 @@ class AppleReleaseTests(unittest.TestCase):
             plan(apple, other, None)
         with self.assertRaises(ValueError):
             plan(apple, apple, other)
+
+    def test_newer_github_release(self):
+        self.assertEqual(public_action("verify", "0.3.0", "v0.3.1"), "superseded")
+        self.assertEqual(public_action("verify", "0.3.1", "v0.3.1"), "verify")
+        self.assertEqual(public_action("publish", "0.3.10", "v0.3.9"), "publish")
+        for tag in ("v0.3.1", "v0.3.2", "invalid"):
+            with self.assertRaises(ValueError):
+                public_action("publish", "0.3.1", tag)
 
     def test_extension_build(self):
         with TemporaryDirectory() as folder:

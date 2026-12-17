@@ -93,6 +93,8 @@ Each new version needs a higher marketing version and its own build number. If t
 
 For a new version the workflow runs macOS tests, packages the signed and notarized app, checks the app and extensions inside the DMG and compares manuals. It creates the tag and release at the checked commit. The tap's scheduled updater verifies and commits the cask. The workflow waits up to 46 minutes for the public checksum, then installs from the tap on macOS, checks Gatekeeper and compares the app, Widgets and Share against Apple. Successful installation checks are cached by version, build and DMG digest. A failed check is retried on the next schedule. Inspect both Actions logs if the tap falls behind.
 
+If a newer public GitHub release supersedes an already published Apple build, the scheduled check skips the older cask. The tap continues to track the latest public DMG.
+
 For a manual release independent of Apple, check the macOS and packaging runs before tagging the same commit.
 
 ```sh

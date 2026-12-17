@@ -49,6 +49,7 @@ python3 scripts/check_version.py
 python3 website/build.py && python3 website/check.py
 scripts/appstore.sh --unsigned
 # Con DEVELOPMENT_TEAM definido y la cuenta de Xcode preparada
+# Configura los tres valores OAuth de escritorio antes de firmar.
 scripts/appstore.sh --signed
 ```
 
@@ -97,6 +98,8 @@ Consulta hoy y los próximos trece días desde el sofá. Añade el enlace HTTPS 
 [Directrices de revisión](https://developer.apple.com/app-store/review/guidelines/) · [Privacidad](https://developer.apple.com/app-store/app-privacy-details/) · [Firma](https://developer.apple.com/documentation/xcode/creating-distribution-signed-code-for-the-mac/) · [Capturas](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/)
 
 ## Comprobación reproducible
+
+El archivo firmado de macOS incluye los [clientes OAuth de escritorio](../docs/developer/oauth.md). Configura las tres variables en el entorno de firma. La comprobación sin firma admite clientes opcionales.
 
 El directorio que imprime scripts/appstore.sh contiene tres archivos xcarchive. Para verificar también firmas de equipo, capturas y páginas públicas, sustituye DIRECTORIO por esa ruta.
 
