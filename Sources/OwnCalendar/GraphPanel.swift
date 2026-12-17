@@ -159,8 +159,10 @@ struct GraphPanel: View {
         Button("Cancelar autorización") { login.cancel() }
       } else {
         if id.isEmpty {
-          Text("Esta versión no incluye el acceso directo a Microsoft. Si ya tienes la cuenta en macOS, puedes usar Calendario de Apple.")
-            .fixedSize(horizontal: false, vertical: true)
+          Text(
+            "Esta versión no incluye el acceso directo a Microsoft. Si ya tienes la cuenta en macOS, puedes usar Calendario de Apple."
+          )
+          .fixedSize(horizontal: false, vertical: true)
         } else {
           Text("Acceso de solo lectura. Se abrirá el navegador para autorizar tu cuenta.")
           TextField("Buzón delegado opcional · correo o identificador", text: $mailbox)

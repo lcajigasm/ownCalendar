@@ -99,7 +99,8 @@ struct GooglePanel: View {
   @Environment(\.dismiss) private var dismiss
   @ObservedObject var model: GoogleSession
   private let id = Bundle.main.object(forInfoDictionaryKey: "OwnGoogleClientID") as? String ?? ""
-  private let secret = Bundle.main.object(forInfoDictionaryKey: "OwnGoogleDesktopSecret") as? String ?? ""
+  private let secret =
+    Bundle.main.object(forInfoDictionaryKey: "OwnGoogleDesktopSecret") as? String ?? ""
   @LocalState private var tasks = false
 
   var body: some View {
@@ -181,8 +182,10 @@ struct GooglePanel: View {
         Button("Cancelar autorización") { login.cancel() }
       } else {
         if id.isEmpty {
-          Text("Esta versión no incluye el acceso directo a Google. Si ya tienes la cuenta en macOS, puedes usar Calendario de Apple.")
-            .fixedSize(horizontal: false, vertical: true)
+          Text(
+            "Esta versión no incluye el acceso directo a Google. Si ya tienes la cuenta en macOS, puedes usar Calendario de Apple."
+          )
+          .fixedSize(horizontal: false, vertical: true)
         } else {
           Text("Acceso de solo lectura. Se abrirá el navegador para autorizar tu cuenta.")
           Toggle("Incluir todas las listas de Google Tasks", isOn: $tasks)
