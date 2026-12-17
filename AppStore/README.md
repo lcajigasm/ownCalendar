@@ -2,6 +2,8 @@
 
 Propuesta para macOS 14+, iOS y iPadOS 17+ y tvOS 17+, gratuita, idioma principal español. Conservar la distribución Developer ID por separado. El DMG y los perfiles de Extensions/Profiles corresponden a ese otro canal.
 
+Consulta la [revisión de App Store Connect y decisiones pendientes](CONNECT.md) antes de crear la ficha.
+
 ## Registro compartido
 
 Crear un registro para las tres plataformas siguiendo [Añadir plataformas](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-platforms/). Los tres destinos comparten dev.owncalendar.mac, SKU e idioma. iPhone y iPad utilizan el mismo binario. Comprobar la disponibilidad del identificador para cada plataforma antes de reservarlo. La ficha de privacidad debe cubrir las prácticas de todas las versiones.
@@ -9,7 +11,7 @@ Crear un registro para las tres plataformas siguiendo [Añadir plataformas](http
 ## Ficha de Mac para App Store Connect
 
 - Nombre propuesto **ownCalendar**
-- Subtítulo **Tu agenda local para Mac**
+- Subtítulo **Tu agenda en un vistazo**
 - Categoría **Productividad**
 - SKU sugerido **owncalendar-mac**. Bundle ID **dev.owncalendar.mac**.
 - Copyright **© 2026 Luis Cajigas**
@@ -50,7 +52,7 @@ scripts/appstore.sh --unsigned
 scripts/appstore.sh --signed
 ```
 
-7. Abrir cada archivo firmado en Organizer. Validar con Validate App y distribuir mediante App Store Connect con firma de distribución para la tienda. Revisar el procesamiento y probar en TestFlight antes de solicitar revisión. Comprobar en instalación limpia y sobre la versión descargada, con copia previa, el acceso a la agenda, grupo compartido, Llavero, widgets, Share, apertura de ICS y restauración. Probar sin red y con permisos denegados, parciales y revocados. Confirmar alta, edición en ambos sentidos, borrado, conflictos, desconexión y reapertura con iCloud, Google y Exchange reales, incluidas cuentas gestionadas. Completar ficha, seleccionar compilación y elegir publicación manual.
+7. Abrir cada archivo firmado en Organizer. Solo tras autorización, validar con Validate App y distribuir mediante App Store Connect con firma de distribución para la tienda. Revisar el procesamiento y, si se autoriza por separado, probar en TestFlight antes de solicitar revisión. Comprobar en instalación limpia y sobre la versión descargada, con copia previa, el acceso a la agenda, grupo compartido, Llavero, widgets, Share, apertura de ICS y restauración. Probar sin red y con permisos denegados, parciales y revocados. Confirmar alta, edición en ambos sentidos, borrado, conflictos, desconexión y reapertura con iCloud, Google y Exchange reales, incluidas cuentas gestionadas. Completar ficha, seleccionar compilación y elegir publicación manual.
 
 ## Alcance de las cuentas y plataformas
 
@@ -65,7 +67,7 @@ Se usa el mismo binario de iOS. Compilar con el SDK 27.1 o posterior para aprove
 
 ## iOS y iPadOS
 
-**Subtítulo** Tu agenda de día y semana
+**Subtítulo común** Tu agenda en un vistazo
 
 **Palabras clave** calendario,agenda,semana,citas,eventos,horarios,planificación
 
@@ -75,7 +77,7 @@ Organiza tus citas por día o semana. Busca por título o lugar y crea eventos l
 
 ## tvOS
 
-**Subtítulo** Tu agenda familiar en la tele
+**Subtítulo común** Tu agenda en un vistazo
 
 **Palabras clave** familia,agenda,calendario,horarios,semana,ics,planificación
 
@@ -90,7 +92,7 @@ Consulta hoy y los próximos trece días desde el sofá. Añade el enlace HTTPS 
 - [ ] En Apple TV comprobar navegación con mando, URL errónea y válida, eventos privados, cambio de día, actualización automática, ocultación al volver a la app y eliminación del enlace del Llavero.
 - [x] Capturas PNG RGB del simulador con datos ficticios. [iPhone](es/iphone/agenda.png) de 1320 × 2868, [iPad](es/ipad/agenda.png) de 2064 × 2752 y [Apple TV](es/tv/agenda.png) de 1920 × 1080.
 - [x] Capturar y revisar la interfaz de la candidata de Mac con datos ficticios en modo oscuro y claro.
-- [ ] Validar los enlaces públicos de Pages, firma, perfiles, informe de privacidad de Organizer, procesamiento y TestFlight para cada plataforma. Conservar evidencia de cada prueba. Un archivo generado con --unsigned sirve solo para inspección local.
+- [ ] Validar el informe de privacidad de Organizer y, tras autorización, el procesamiento de cada plataforma. TestFlight es opcional y requiere autorización separada. Conservar evidencia de cada prueba. Un archivo generado con --unsigned sirve solo para inspección local.
 
 [Directrices de revisión](https://developer.apple.com/app-store/review/guidelines/) · [Privacidad](https://developer.apple.com/app-store/app-privacy-details/) · [Firma](https://developer.apple.com/documentation/xcode/creating-distribution-signed-code-for-the-mac/) · [Capturas](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/)
 
@@ -110,13 +112,13 @@ Candidata **0.3.0 (4)**, preparada con Xcode 27.3. Estado de envío pendiente.
 
 | Prueba | Resultado |
 | --- | --- |
-| Archivos de Mac, iOS y tvOS | Estructura, versiones, recursos, manifiesto y arquitecturas verificados. Mac incluye Widgets y Share en Intel y Apple silicon. No están firmados para la tienda. |
+| Archivos de Mac, iOS y tvOS | Estructura, versiones, recursos, manifiesto y arquitecturas verificados. Mac incluye Widgets y Share en Intel y Apple silicon. El Mac de firma confirmó la exportación para la tienda. |
 | Mac | 218 comprobaciones, widgets e interfaz en modo de prueba con datos temporales. Sigue pendiente ejecutar en un Mac Intel. |
 | iPhone y iPad | En simuladores iOS 27.3 se verificaron altas, lectura, edición, conflicto por borrado obsoleto, eliminación, edición de una serie mediante borrado de la aparición intermedia, desconexión, recuperación después de reiniciar el proceso y revocación del permiso. También se probó una cita a tres años vista con dos intervalos superpuestos sin duplicados. Fuente local de EventKit, sin cuentas de terceros. |
 | Apple TV | En simulador tvOS 27.3 se verificaron el ejemplo, la lectura y retirada del enlace en el Llavero y la ocultación de datos privados con una respuesta HTTPS simulada. |
-| Capturas | Los cuatro conjuntos pasaron la comprobación de formato. Se revisaron las capturas de las cuatro familias de dispositivos. |
-| Web | 80 páginas localizadas y sus referencias pasaron la verificación local, junto con las nuevas páginas de privacidad y soporte. Los dos enlaces públicos devolvieron HTTP 404. |
-| Firma | No se detectaron identidades válidas Apple Development o Apple Distribution en el Llavero local. Pendiente completar la firma y la validación en Organizer. |
+| Capturas | Los seis grupos, incluidas las dos pantallas de Duo, pasaron la comprobación de formato. Se revisaron las capturas de las cuatro familias de dispositivos. |
+| Web | 80 páginas localizadas y sus referencias pasaron la verificación local, junto con las nuevas páginas de privacidad y soporte. Privacidad y soporte respondieron con HTTP 200. |
+| Firma | Según el informe del Mac de firma para `7f7a1e6`, nueve perfiles verificados, cinco productos firmados con Apple Distribution, un PKG y dos IPA exportados y verificados. Comprobación en línea superada. Validación con Apple pendiente. |
 
 Las pruebas de simulador no acreditan el envío de cambios a iCloud, Google o Exchange. Probar con calendarios desechables en cada servicio y revisar el resultado en otro dispositivo y en la web del proveedor. Para tvOS probar un servidor real y un mando físico.
 

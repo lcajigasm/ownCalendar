@@ -30,7 +30,7 @@ def archive_check(name):
     verify(archive)
     app = archive / "Products" / "Applications" / (name + ".app")
     subprocess.run(["codesign", "--verify", "--deep", "--strict", app], check=True)
-    metadata = subprocess.check_output(["codesign", "-dv", app], stderr=subprocess.STDOUT)
+    metadata = subprocess.check_output(["codesign", "-dvv", app], stderr=subprocess.STDOUT)
     return b"TeamIdentifier=" in metadata and b"TeamIdentifier=not set" not in metadata and (
         b"Authority=Apple Development:" in metadata or b"Authority=Apple Distribution:" in metadata)
 
