@@ -1017,5 +1017,11 @@
   "Si instalaste la app desde el DMG, guarda una copia JSON, cierra la app y sustituye la copia de Aplicaciones. Para verificar la descarga, coloca el DMG y SHA256SUMS de la misma versión en una carpeta vacía y ejecuta allí este comando. Continúa solo si aparece OK.": "Pour une installation par DMG, sauvegardez vos données en JSON, quittez l’application et remplacez la copie dans Applications. Pour vérifier le téléchargement, placez le DMG et SHA256SUMS de la même version dans un dossier vide et lancez cette commande depuis ce dossier. Continuez uniquement si le résultat est OK.",
   "Gatekeeper aceptó el DMG y la app 0.2.0. La prueba de actualización entre las compilaciones firmadas 0.1.0 y 0.2.0 conservó las dos ventanas al avanzar y al volver atrás. No comprueba la migración de datos reales.": "Gatekeeper a accepté le DMG et l’application 0.2.0. Les deux fenêtres ont été conservées lors du passage de la version signée 0.1.0 à la 0.2.0 et du retour à la version précédente. Ce test ne couvre pas la migration de données réelles.",
   "Para crear la imagen localmente con Xcode, ejecuta el siguiente comando. Sin las variables de firma, la imagen local tiene firma ad hoc y no incluye el App Group.": "Exécutez la commande suivante pour créer l’image en local avec Xcode. Sans les variables de signature, l’image locale utilise une signature ad hoc et ne comprend pas l’App Group.",
-  ".": "."
+  ".": ".",
+  "Código, marca y recursos gráficos": "Code, marque et illustrations",
+  "Todo el código original de ownCalendar, incluidos los servicios, las extensiones y los scripts, se distribuye bajo la": "Tout le code original d’ownCalendar, y compris les services, extensions et scripts, est distribué sous la",
+  "Código fuente por versión": "Code source par version",
+  "Luis Cajigas se reserva los derechos sobre la marca ownCalendar, el logotipo, los iconos, las capturas y las ilustraciones originales. Los elementos de terceros conservan sus propios términos.": "Luis Cajigas se réserve les droits sur la marque ownCalendar, le logo, les icônes, les captures d’écran et les illustrations originales. Les conditions des tiers restent applicables à leurs contenus.",
+  "Aviso de derechos": "Avis de droits",
+  "Mozilla Public License 2.0": "Mozilla Public License 2.0"
 }

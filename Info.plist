@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSHumanReadableCopyright</key>
+	<string>© 2026 Luis Cajigas · Código MPL-2.0 · Marca y gráficos reservados · github.com/lcajigasm/ownCalendar</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Buscar servidores de sincronización de ownCalendar cuando pulses Buscar en la red local.</string>
 	<key>NSBonjourServices</key>

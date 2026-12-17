@@ -1,0 +1,37 @@
+ownCalendar
+Copyright © 2026 Luis Cajigas and contributors
+
+Source code — Mozilla Public License 2.0 (SPDX-License-Identifier: MPL-2.0)
+
+This Source Code Form is subject to the terms of the Mozilla Public
+License, v. 2.0. If a copy of the MPL was not distributed with this
+file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+This notice applies to all original code in this repository, including the
+macOS app, extensions, services, automation, build and test tools, workflows,
+website code, configuration and code examples, even where an inline notice
+is impractical. The MPL text is in LICENSE. Third-party components and
+materials remain subject to their own terms.
+
+Source for official releases is available free of charge at
+https://github.com/lcajigasm/ownCalendar/releases
+Choose the release matching the app version and download its Source code
+archive. For a preview, use the commit shown in the GitHub Actions run at
+https://github.com/lcajigasm/ownCalendar/actions/workflows/preview.yml
+
+Brand and artwork — all rights reserved
+
+Luis Cajigas reserves rights in the ownCalendar name, logo, icons,
+illustrations, screenshots and other original graphic assets. This includes
+docs/images/, Automation/Raycast/assets/, website/assets/logo.svg and
+website/assets/cover.svg. These assets are separate from the MPL code.
+The MPL does not grant trademark rights except as stated in section 2.3.
+No permission is granted to extract, adapt or redistribute the reserved
+artwork or to present a fork as an official release. Use your own name
+and artwork for independent builds. For permission, contact the maintainer
+at https://github.com/lcajigasm.
+
+This reservation does not restrict rights in MPL-covered code, required
+notices, truthful references or uses otherwise permitted by law. Third-party
+marks and graphics belong to their respective owners. Documentation prose
+is outside the code license. Code examples remain covered by MPL-2.0.

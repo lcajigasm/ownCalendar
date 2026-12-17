@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { LaunchProps, open, showHUD } from "@raycast/api";
 
 type Args = { action: "search" | "new" | "day"; value: string };

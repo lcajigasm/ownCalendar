@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Check the booking origin after the separate macOS publisher job has ended."""
 from datetime import datetime, timezone
 from pathlib import Path

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Exercise the actual booking form with keyboard navigation on a loopback server."""
 import argparse
 from pathlib import Path

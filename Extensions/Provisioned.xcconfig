@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 HOST_PERMISSIONS = Extensions/Host.entitlements
 EXTENSION_PERMISSIONS = Extensions/Extensions.entitlements
 CODE_SIGN_STYLE = Automatic

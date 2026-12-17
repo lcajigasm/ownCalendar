@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Generate self-contained GitHub Pages documentation in all supported languages."""
 from bs4 import BeautifulSoup
 from copy import deepcopy
@@ -160,6 +161,7 @@ def frame(lang,name,t,body,gallery):
 <main id="main">{body}
 <footer><span>ownCalendar {VERSION} · <a href="{REPO}/releases/latest">{t['note']}</a></span><a href="../es/{href(name)}" lang="{lang}">{t['translated']}</a>
 <a download href="../ownCalendar-help.zip">{t["offline"]} (ZIP)</a>
+<a href="../LICENSE.txt">MPL-2.0</a><a href="../NOTICE.txt">{t['rights']}</a>
 <a href="{REPO}">GitHub {icon('out')}</a></footer>
 </main></div>
 <dialog id="finder" aria-label="{t['search']}"><form method="dialog">{icon('search')}
@@ -182,6 +184,8 @@ def frame(lang,name,t,body,gallery):
 
 def build():
     shutil.copytree(ROOT/'docs/images',OUT/'images',dirs_exist_ok=True)
+    for name in ('LICENSE', 'NOTICE.txt'):
+        shutil.copyfile(ROOT/name, OUT/('LICENSE.txt' if name == 'LICENSE' else name))
     source=pages()
     assert set(ROUTES[1:])==set(source)
     shutil.copytree(HERE/'assets',OUT/'assets',dirs_exist_ok=True)
@@ -210,7 +214,9 @@ def build():
     archive = OUT/'ownCalendar-help.zip'
     with ZipFile(archive,'w') as bundle:
         for path in sorted(OUT.rglob('*')):
-            if not path.is_file() or path.suffix not in {'.png','.svg','.css','.js','.html','.json'}:
+            if not path.is_file():
+                continue
+            if path.suffix not in {'.png','.svg','.css','.js','.html','.json'} and path.name not in {'NOTICE.txt','LICENSE.txt'}:
                 continue
             data = path.read_bytes()
             if path.name == 'search.json':

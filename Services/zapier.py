@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Code by Zapier (Python) after a Catch Raw Hook. See README for field mapping."""
 import hashlib
 import hmac

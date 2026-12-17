@@ -1,5 +1,7 @@
+# SPDX-License-Identifier: MPL-2.0
 from urllib.parse import urlsplit
 from bs4 import BeautifulSoup
+from zipfile import ZipFile
 import json
 import markdown
 from build import VERSION, OUT, ROUTES, LANGS, href
@@ -21,6 +23,12 @@ for document in [ROOT/'README.md', ROOT/'GUIDE.es.md', ROOT/'TODO.md', *(ROOT/'d
     for img in screenshots:
         file=(document.parent/img['src']).resolve()
         assert file.parent==images and file.is_file() and img.get('alt','').strip(), (document,file)
+
+with ZipFile(OUT/'ownCalendar-help.zip') as archive:
+    for source_name, public_name in [('LICENSE', 'LICENSE.txt'), ('NOTICE.txt', 'NOTICE.txt')]:
+        original = (ROOT/source_name).read_bytes()
+        assert (OUT/public_name).read_bytes() == original, public_name
+        assert archive.read(public_name) == original, public_name
 
 source=pages()
 anchors={}

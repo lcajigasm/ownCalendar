@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import CalendarUI
 import Darwin
 import Domain

@@ -1,5 +1,6 @@
 {
   "name": "owncalendar",
+  "license": "MPL-2.0",
   "title": "ownCalendar",
   "description": "Open a local day, search or meeting draft in ownCalendar.",
   "author": "lcajigasm",

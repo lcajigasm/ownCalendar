@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Find changes in the public Mac manuals for human review, without publishing third-party text."""
 from argparse import ArgumentParser
 from concurrent.futures import ThreadPoolExecutor

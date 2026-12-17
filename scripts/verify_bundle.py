@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Inspect signed macOS products, including the two embedded extensions."""
 from pathlib import Path
 import argparse

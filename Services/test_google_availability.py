@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 from datetime import datetime, timezone
 import json
 from pathlib import Path

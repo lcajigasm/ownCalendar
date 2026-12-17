@@ -1,10 +1,11 @@
+# SPDX-License-Identifier: MPL-2.0
 name: macOS preview
 on:
   push:
     branches: [main]
     # A v* tag publishes a release. Path filters do not apply to tags.
     tags: ['v*']
-    paths: ['Sources/**', 'Extensions/**', 'Automation/**', 'scripts/**', 'ownCalendar.xcodeproj/**', '*.plist', '*.entitlements', 'Package.swift', '.github/workflows/preview.yml']
+    paths: ['LICENSE', 'NOTICE.txt', 'Sources/**', 'Extensions/**', 'Automation/**', 'scripts/**', 'ownCalendar.xcodeproj/**', '*.plist', '*.entitlements', 'Package.swift', '.github/workflows/preview.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -102,4 +103,5 @@ jobs:
           sha256sum -c "$dmg.sha256"
           cp "$dmg.sha256" SHA256SUMS
           gh release create "$TAG" "$dmg" SHA256SUMS --repo "$GITHUB_REPOSITORY" \
-            --title "ownCalendar ${TAG#v}" --generate-notes
+            --title "ownCalendar ${TAG#v}" --generate-notes \
+            --notes "Code licensed under [MPL-2.0](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/LICENSE). [Corresponding source](https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA) · [Brand and artwork rights](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/NOTICE.txt)"

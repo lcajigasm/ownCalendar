@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Rehearse preview storage upgrade and rollback in an isolated folder."""
 from pathlib import Path
 import os

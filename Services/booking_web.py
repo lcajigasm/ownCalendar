@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Server-rendered booking pages with keyboard navigation and no remote assets."""
 import secrets
 

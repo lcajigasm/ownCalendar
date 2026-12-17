@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import Foundation
 
 // Compiled only for the short-lived, sandboxed reader on the distribution runner.

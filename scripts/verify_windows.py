@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Quit and relaunch an isolated macOS test bundle, retaining native scene state."""
 import argparse
 import os

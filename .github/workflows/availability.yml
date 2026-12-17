@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 name: Booking after the Mac publisher exits
 on:
   workflow_dispatch:

@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: MPL-2.0
 set -eo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p .build

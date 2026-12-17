@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Private ownCalendar sync origin. Bind only to loopback, deploy behind HTTPS."""
 import argparse
 import sharing

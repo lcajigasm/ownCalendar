@@ -94,3 +94,9 @@ git push origin "refs/tags/v$version"
 A matching tag publishes automatically after packaging and manual comparison succeed. The workflow attaches the disk image and `SHA256SUMS` to a GitHub release. The Developer ID profiles name the signing certificate, so they have to be generated again when the certificate is renewed.
 
 After publication, verify the public DMG against `SHA256SUMS`, check both notarization tickets and confirm the [Homebrew cask](https://github.com/lcajigasm/homebrew-tap/blob/main/Casks/owncalendar.rb) matches the released asset. Preview images may have different checksums.
+
+## Licensing contributions
+
+Submit original code under [MPL-2.0](LICENSE). Keep existing notices and add `SPDX-License-Identifier: MPL-2.0` in a comment near the top of new source files, after any shebang or Swift tools directive. Include upstream terms for third-party material. Identify the author and permissions for any new graphics separately. See [the brand and artwork notice](NOTICE.txt).
+
+Before publishing a binary, provide access to its corresponding source and include the license and notices. If distributing a fork, replace reserved branding and graphics, and point recipients to your own source archive.

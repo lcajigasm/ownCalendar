@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Local JSON-RPC endpoint. A grant folder contains one limited agenda snapshot."""
 import argparse
 import hashlib

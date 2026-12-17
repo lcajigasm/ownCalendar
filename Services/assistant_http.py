@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Stateless MCP endpoint for a single Mac grant, behind a trusted HTTPS proxy."""
 import argparse
 import json

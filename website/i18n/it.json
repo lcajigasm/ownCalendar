@@ -1017,5 +1017,11 @@
   "Si instalaste la app desde el DMG, guarda una copia JSON, cierra la app y sustituye la copia de Aplicaciones. Para verificar la descarga, coloca el DMG y SHA256SUMS de la misma versión en una carpeta vacía y ejecuta allí este comando. Continúa solo si aparece OK.": "Se hai installato da DMG, crea un backup JSON, chiudi l’app e sostituisci la copia in Applicazioni. Per verificare il download, metti il DMG e SHA256SUMS della stessa versione in una cartella vuota ed esegui il comando al suo interno. Prosegui solo se compare OK.",
   "Gatekeeper aceptó el DMG y la app 0.2.0. La prueba de actualización entre las compilaciones firmadas 0.1.0 y 0.2.0 conservó las dos ventanas al avanzar y al volver atrás. No comprueba la migración de datos reales.": "Gatekeeper ha accettato il DMG e l’app 0.2.0. Entrambe le finestre sono rimaste dopo il passaggio dalla versione firmata 0.1.0 alla 0.2.0 e il ripristino della precedente. Il test non verifica la migrazione di dati reali.",
   "Para crear la imagen localmente con Xcode, ejecuta el siguiente comando. Sin las variables de firma, la imagen local tiene firma ad hoc y no incluye el App Group.": "Per creare l’immagine in locale con Xcode esegui il comando seguente. Senza le variabili di firma, l’immagine locale usa la firma ad hoc e non include l’App Group.",
-  ".": "."
+  ".": ".",
+  "Código, marca y recursos gráficos": "Codice, marchio e grafica",
+  "Todo el código original de ownCalendar, incluidos los servicios, las extensiones y los scripts, se distribuye bajo la": "Tutto il codice originale di ownCalendar, inclusi servizi, estensioni e script, è distribuito con la",
+  "Código fuente por versión": "Codice sorgente per versione",
+  "Luis Cajigas se reserva los derechos sobre la marca ownCalendar, el logotipo, los iconos, las capturas y las ilustraciones originales. Los elementos de terceros conservan sus propios términos.": "Luis Cajigas si riserva i diritti sul marchio ownCalendar, sul logo, sulle icone, sulle schermate e sulle illustrazioni originali. Ai materiali di terzi si applicano le rispettive condizioni.",
+  "Aviso de derechos": "Avviso sui diritti",
+  "Mozilla Public License 2.0": "Mozilla Public License 2.0"
 }

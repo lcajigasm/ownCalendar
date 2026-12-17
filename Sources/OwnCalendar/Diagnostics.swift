@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import SwiftUI
 
 /// Export only a fixed set of fields. Raw errors can contain paths, credentials and calendar names.

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 import plistlib
 from pathlib import Path
 from tempfile import TemporaryDirectory

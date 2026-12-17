@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Optional functional checks with a local Chrome installation."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer

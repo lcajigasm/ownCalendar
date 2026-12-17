@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Check the app, embedded extensions and optional release tag before signing."""
 from pathlib import Path
 import plistlib

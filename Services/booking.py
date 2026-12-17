@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Local booking, polling and RSVP pages. Run with Python 3.11+."""
 import argparse
 import accounts

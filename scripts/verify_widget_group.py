@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Verify a signed host and the widget provider in separate sandbox containers."""
 import argparse
 import os

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Private mail aliases for a local MTA pipe. Never execute attachments or store source mail."""
 import argparse
 from contextlib import contextmanager

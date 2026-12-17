@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Booking account lifecycle. Secrets never appear in request paths or exports."""
 import json
 import secrets

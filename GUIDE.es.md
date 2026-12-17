@@ -1,6 +1,6 @@
 # ownCalendar para Mac
 
-[Documentación web](https://lcajigasm.github.io/ownCalendar/) · [English](https://lcajigasm.github.io/ownCalendar/en/) · [Français](https://lcajigasm.github.io/ownCalendar/fr/) · [Deutsch](https://lcajigasm.github.io/ownCalendar/de/) · [Italiano](https://lcajigasm.github.io/ownCalendar/it/)
+[Documentación web](https://lcajigasm.github.io/ownCalendar/) · [English](https://lcajigasm.github.io/ownCalendar/en/) · [Français](https://lcajigasm.github.io/ownCalendar/fr/) · [Deutsch](https://lcajigasm.github.io/ownCalendar/de/) · [Italiano](https://lcajigasm.github.io/ownCalendar/it/) · [Código MPL-2.0](LICENSE) · [Marca y gráficos reservados](NOTICE.txt)
 
 Organiza tus eventos y tareas sin crear una cuenta. La agenda se guarda en tu Mac. La interfaz está en español. Prueba primero con datos ficticios y guarda una copia antes de importar.
 

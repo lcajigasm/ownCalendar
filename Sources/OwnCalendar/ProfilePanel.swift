@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import Domain
 import Storage
 import SwiftUI

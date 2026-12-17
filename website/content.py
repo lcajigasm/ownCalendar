@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """One documentation source, stable cross-language section IDs."""
 from pathlib import Path
 import re

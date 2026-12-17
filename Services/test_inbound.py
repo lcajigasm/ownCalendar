@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 from email.message import EmailMessage
 import unittest
 import inbound

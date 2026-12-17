@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Transactional calendar and room occupancy for the booking origin."""
 import argparse
 import hashlib

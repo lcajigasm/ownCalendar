@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Scheduling policy for imported local availability snapshots."""
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo

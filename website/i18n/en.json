@@ -1017,5 +1017,11 @@
   "Si instalaste la app desde el DMG, guarda una copia JSON, cierra la app y sustituye la copia de Aplicaciones. Para verificar la descarga, coloca el DMG y SHA256SUMS de la misma versión en una carpeta vacía y ejecuta allí este comando. Continúa solo si aparece OK.": "If you installed from a DMG, save a JSON backup, quit the app and replace the copy in Applications. To verify the download, put the DMG and SHA256SUMS from the same release in an empty folder and run this command there. Proceed only if it reports OK.",
   "Gatekeeper aceptó el DMG y la app 0.2.0. La prueba de actualización entre las compilaciones firmadas 0.1.0 y 0.2.0 conservó las dos ventanas al avanzar y al volver atrás. No comprueba la migración de datos reales.": "Gatekeeper accepted the 0.2.0 DMG and app. Both windows survived the signed upgrade from 0.1.0 to 0.2.0 and rollback. This test does not cover migration of real data.",
   "Para crear la imagen localmente con Xcode, ejecuta el siguiente comando. Sin las variables de firma, la imagen local tiene firma ad hoc y no incluye el App Group.": "Run the following command to build the image locally with Xcode. Without signing variables, the local image uses ad hoc signing and omits the App Group.",
-  ".": "."
+  ".": ".",
+  "Código, marca y recursos gráficos": "Code, brand and artwork",
+  "Todo el código original de ownCalendar, incluidos los servicios, las extensiones y los scripts, se distribuye bajo la": "All original ownCalendar code, including services, extensions and scripts, is licensed under the",
+  "Código fuente por versión": "Source code by version",
+  "Luis Cajigas se reserva los derechos sobre la marca ownCalendar, el logotipo, los iconos, las capturas y las ilustraciones originales. Los elementos de terceros conservan sus propios términos.": "Luis Cajigas reserves rights in the ownCalendar brand, logo, icons, screenshots and original illustrations. Third-party materials retain their own terms.",
+  "Aviso de derechos": "Rights notice",
+  "Mozilla Public License 2.0": "Mozilla Public License 2.0"
 }

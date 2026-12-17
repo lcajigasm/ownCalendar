@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 from email.message import Message
 import tempfile
 import time

@@ -1,5 +1,6 @@
 # ownCalendar for Mac
 
+[![Code license: MPL-2.0](https://img.shields.io/badge/code-MPL--2.0-1769aa)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/lcajigasm/ownCalendar)](https://github.com/lcajigasm/ownCalendar/releases/latest)
 [![macOS checks](https://github.com/lcajigasm/ownCalendar/actions/workflows/mac.yml/badge.svg)](https://github.com/lcajigasm/ownCalendar/actions/workflows/mac.yml)
 [![macOS preview](https://github.com/lcajigasm/ownCalendar/actions/workflows/preview.yml/badge.svg)](https://github.com/lcajigasm/ownCalendar/actions/workflows/preview.yml)
@@ -164,3 +165,11 @@ See [development and verification](CONTRIBUTING.md) for shared containers, tests
 - [Report a bug](https://github.com/lcajigasm/ownCalendar/issues/new?template=preview.yml) with fictional data or [suggest a feature](https://github.com/lcajigasm/ownCalendar/issues/new?template=feature.yml).
 - [Report a security vulnerability privately](SECURITY.md). Never post calendar exports, tokens or private links in an issue.
 - Review [implementation status](TODO.md) and the [provider matrix](docs/paridad.md) before relying on an integration.
+
+## License and brand
+
+All original code, including the Mac app, extensions, self-hosted services, scripts and website code, is licensed under the [Mozilla Public License 2.0](LICENSE). When distributing modified versions, make the source of the covered files available under the MPL and tell recipients where to find it.
+
+**The ownCalendar name, logo and original graphic assets are reserved.** The code license does not grant permission to reuse the artwork or imply endorsement. See [NOTICE.txt](NOTICE.txt) for the scope, third-party rights and contact information.
+
+For the source matching an official build, select its version on the [releases page](https://github.com/lcajigasm/ownCalendar/releases) and download the source archive.

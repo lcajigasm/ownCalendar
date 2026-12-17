@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Team administration for the local bookings service."""
 import argparse
 import accounts

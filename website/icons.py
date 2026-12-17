@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 PATHS={
 'home':'M3 10 12 3l9 7v11h-6v-7H9v7H3z',
 'start':'M14 4c3-2 6-2 8-2 0 4-1 7-4 10l-6 6-6-6zM7 11 2 10l4-4h5m2 11 1 5 4-4v-5M6 17l-3 4 4-2m8-11h1',

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Consistent SQLite copy for backup and restoration into a new file."""
 import argparse
 from contextlib import closing

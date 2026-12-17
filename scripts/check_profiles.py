@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Preflight local macOS development builds without uploading profiles or keys."""
 import datetime
 from pathlib import Path

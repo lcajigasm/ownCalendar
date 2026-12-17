@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import Automation
 import Combine
 import Domain

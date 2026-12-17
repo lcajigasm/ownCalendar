@@ -60,3 +60,11 @@ El archivo ownCalendar.ocprofile usa AES-GCM y contiene datos privados. Las anot
 El servicio de reservas recibe las plantillas, los horarios, los nombres y los datos de contacto y respuestas que se introducen. Guarda resúmenes de claves de cuenta y sesiones. Los enlaces de gestión, las copias y las exportaciones contienen datos sensibles. El borrado en la base activa deja intactas las copias externas, los correos ya extraídos y los recursos compartidos.
 
 Publicar ocupación transmite intervalos de tiempo, cobertura, vigencia y revisión. Omite títulos, notas, ubicaciones y nombres. El gestor del servidor puede asociar intervalos con páginas y reservas. La clave del recurso permite consultar horas y estado de reservas y reemplazar los bloqueos externos. Revocar elimina los intervalos publicados y conserva el historial de reservas. La interfaz del Mac pide la clave en cada sesión de publicación.
+
+## Código, marca y recursos gráficos
+
+Todo el código original de ownCalendar, incluidos los servicios, las extensiones y los scripts, se distribuye bajo la [Mozilla Public License 2.0](https://github.com/lcajigasm/ownCalendar/blob/main/LICENSE). [Código fuente por versión](https://github.com/lcajigasm/ownCalendar/releases)
+
+Luis Cajigas se reserva los derechos sobre la marca ownCalendar, el logotipo, los iconos, las capturas y las ilustraciones originales. Los elementos de terceros conservan sus propios términos.
+
+[Aviso de derechos](https://github.com/lcajigasm/ownCalendar/blob/main/NOTICE.txt)

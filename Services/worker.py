@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Synchronize one booking page to a private calendar file and optional EML outbox."""
 import argparse
 from hashlib import sha256

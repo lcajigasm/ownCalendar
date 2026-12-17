@@ -1,8 +1,9 @@
+# SPDX-License-Identifier: MPL-2.0
 name: Documentation
 on:
   push:
     branches: [main]
-    paths: &docs ['Info.plist', 'Extensions/*.plist', '*.md', 'docs/**', 'website/**', 'scripts/check_version.py', '.github/workflows/pages.yml']
+    paths: &docs ['LICENSE', 'NOTICE.txt', 'Info.plist', 'Extensions/*.plist', '*.md', 'docs/**', 'website/**', 'scripts/check_version.py', '.github/workflows/pages.yml']
   pull_request:
     paths: *docs
   workflow_dispatch:

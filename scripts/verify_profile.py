@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Transfer a synthetic sync account between loopback servers without copying credentials."""
 import argparse
 import json

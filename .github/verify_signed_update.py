@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Install two signed images and roll back in a temporary directory on a hosted Mac."""
 import hashlib
 import os

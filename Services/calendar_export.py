@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Generate a portable calendar of confirmed bookings for one page."""
 from datetime import datetime, timezone
 from hashlib import sha256

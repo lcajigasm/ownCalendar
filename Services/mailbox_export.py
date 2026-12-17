@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Generate local drafts. No network connection or outbound mail."""
 from email.message import EmailMessage
 from pathlib import Path

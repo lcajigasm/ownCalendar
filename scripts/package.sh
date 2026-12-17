@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: MPL-2.0
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p .build
@@ -50,6 +51,9 @@ if [[ -n "${MACOS_SIGN_IDENTITY:-}" ]]; then
   mkdir "$tmp/signed"
   ditto "$app" "$tmp/signed/OwnCalendar.app"
   app="$tmp/signed/OwnCalendar.app"
+  if [[ -n "${GITHUB_SHA:-}" ]]; then
+    printf 'https://github.com/lcajigasm/ownCalendar/tree/%s\n' "$GITHUB_SHA" > "$app/Contents/Resources/Source.txt"
+  fi
   for extension in Widgets Share; do
     sign "$app/Contents/PlugIns/$extension.appex" Extensions/Extensions.entitlements \
       "dev.owncalendar.mac.$extension" "$extension"
@@ -85,6 +89,9 @@ ditto "$tmp/mount/OwnCalendar.app" "$tmp/OwnCalendar.app"
 hdiutil detach "$tmp/mount"
 mounted=false
 python3 scripts/verify_bundle.py "${check[@]}" "$tmp/OwnCalendar.app"
+for notice in LICENSE NOTICE.txt; do
+  cmp "$notice" "$tmp/OwnCalendar.app/Contents/Resources/$notice"
+done
 codesign --verify --deep --strict "$tmp/OwnCalendar.app"
 if [[ -n "${MACOS_SIGN_IDENTITY:-}" ]]; then
   xcrun stapler validate "$tmp/$name.dmg"

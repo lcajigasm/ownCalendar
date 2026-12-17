@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Run Swift against disposable Radicale and Xandikos collections on loopback."""
 import base64
 import json

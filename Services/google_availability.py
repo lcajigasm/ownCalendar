@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Refresh a dedicated booking resource from Google Calendar free/busy."""
 import argparse
 from datetime import datetime, timezone

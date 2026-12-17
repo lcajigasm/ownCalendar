@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Reject common credential formats in tracked text without logging their values."""
 from pathlib import Path
 import re

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """One administrator-scoped delivery worker, started explicitly from the CLI."""
 import hashlib
 import hmac

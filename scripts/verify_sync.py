@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Run Swift clients against a disposable loopback account."""
 import os
 from pathlib import Path

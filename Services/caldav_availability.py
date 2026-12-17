@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Read only free/busy periods from a dedicated CalDAV calendar collection."""
 import argparse
 from base64 import b64encode

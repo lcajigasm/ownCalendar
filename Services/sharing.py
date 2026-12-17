@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Calendar grants for authenticated accounts. No access to the owner's change history."""
 import base64
 import hashlib

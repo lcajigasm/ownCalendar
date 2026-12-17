@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """Report budget overruns and regressions against a previous run."""
 import json
 import sys

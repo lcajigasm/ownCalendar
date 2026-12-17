@@ -1,8 +1,10 @@
+# SPDX-License-Identifier: MPL-2.0
 LANGS = {'es':'Español','en':'English','fr':'Français','de':'Deutsch','it':'Italiano'}
 GROUPS = {'basics':['start','calendar','migration','sources','meetings'],
           'services':['sync','booking','automation','extensions'],
           'reference':['shortcuts','privacy','development','performance','coverage','plan']}
 TEXT = """
+rights|Marca y gráficos|Brand and artwork|Marque et illustrations|Marke und Grafiken|Marchio e grafica
 shot_test-log|Registro local de una prueba de planificación semanal|Local test log for weekly planning|Journal local de planification hebdomadaire|Lokales Testprotokoll zur Wochenplanung|Registro locale della pianificazione settimanale
 record|Registrar prueba|Record test|Noter le test|Test erfassen|Registra prova
 worksheet|Registro de pruebas|Test log|Journal de tests|Testprotokoll|Registro delle prove
