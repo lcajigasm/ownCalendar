@@ -477,9 +477,9 @@ Elige un proyecto y una prioridad para crear una tarea sin fecha. Editar permite
 
 ![Google Calendar y Tasks](docs/images/google.png)
 
-En Calendarios abre Google Calendar y Tasks. Activa las API de Calendar y Tasks en tu proyecto de prueba de Google. Crea un cliente OAuth de escritorio. Introduce su ID y su secreto, elige si quieres incluir las tareas y pulsa Iniciar sesión con Google. También puedes usar un token temporal con calendar.readonly y, opcionalmente, tasks.readonly.
+En Calendarios abre Google Calendar y Tasks. Elige si quieres incluir las tareas, pulsa Iniciar sesión con Google y autoriza el acceso en el navegador.
 
-Selecciona un calendario propio o compartido. Actualizar lee los cambios de las citas de un año antes a un año después y vuelve a leer las listas activas de tareas. Las tareas sin fecha se quedan en el panel. Si caduca el cursor se repite la lectura completa. Al caducar la sesión debes volver a conectar. Solo lectura. Pruebas con respuestas simuladas.
+Selecciona un calendario propio o compartido. Actualizar lee los cambios de las citas de un año antes a un año después y vuelve a leer las listas activas de tareas. Las tareas sin fecha se quedan en el panel. Si caduca el cursor se repite la lectura completa. Al caducar la sesión debes volver a conectar. Solo lectura. Se probaron el inicio de sesión, el calendario principal, la actualización incremental y las listas de tareas con una cuenta real.
 
 [OAuth](https://developers.google.com/identity/protocols/oauth2/native-app) · [Google Calendar API](https://developers.google.com/workspace/calendar/api/guides/sync) · [Google Tasks API](https://developers.google.com/workspace/tasks/reference/rest/v1/tasks/list)
 
@@ -487,8 +487,8 @@ Selecciona un calendario propio o compartido. Actualizar lee los cambios de las 
 
 ![Microsoft 365 y Outlook](docs/images/outlook.png)
 
-En Calendarios abre Microsoft 365 y Outlook. Usa el ID de una aplicación de escritorio pública de Microsoft Entra con redirección a http://localhost. Se piden User.Read y Calendars.Read. Para consultar otro buzón escribe su dirección antes de conectar. Requiere acceso compartido y Calendars.Read.Shared.
+En Calendarios abre Microsoft 365 y Outlook. Pulsa Iniciar sesión con Microsoft y autoriza el acceso en el navegador. Se piden User.Read y Calendars.Read. Para consultar otro buzón escribe su dirección antes de conectar. Requiere acceso compartido y Calendars.Read.Shared.
 
-Actualizar lee los cambios del calendario principal o vuelve a leer el calendario delegado. To Do y las salas son opcionales. Si falta Tasks.Read o Place.Read.All, el panel indica qué datos no se pudieron consultar. El directorio muestra capacidad, sin reservar salas. Solo lectura y pruebas con respuestas simuladas.
+Actualizar lee los cambios del calendario principal o vuelve a leer el calendario delegado. To Do y las salas son opcionales. Si falta Tasks.Read o Place.Read.All, el panel indica qué datos no se pudieron consultar. El directorio muestra capacidad, sin reservar salas. Solo lectura. Se verificaron el inicio de sesión, la lectura del calendario principal y la actualización incremental con una cuenta personal. Las pruebas de buzones delegados, salas y To Do usaron respuestas simuladas.
 
 [Microsoft Entra](https://learn.microsoft.com/en-us/entra/identity-platform/reply-url) · [Microsoft Graph](https://learn.microsoft.com/en-us/graph/delta-query-events) · [To Do](https://learn.microsoft.com/en-us/graph/api/todo-list-lists?view=graph-rest-1.0)

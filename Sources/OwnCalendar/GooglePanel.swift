@@ -98,10 +98,8 @@ struct GooglePanel: View {
   @EnvironmentObject private var state: AgendaState
   @Environment(\.dismiss) private var dismiss
   @ObservedObject var model: GoogleSession
-  @LocalState private var token = ""
-  @LocalState private var id = ""
-  @LocalState private var secret = ""
-  @LocalState private var manual = false
+  private let id = Bundle.main.object(forInfoDictionaryKey: "OwnGoogleClientID") as? String ?? ""
+  private let secret = Bundle.main.object(forInfoDictionaryKey: "OwnGoogleDesktopSecret") as? String ?? ""
   @LocalState private var tasks = false
 
   var body: some View {
@@ -182,9 +180,20 @@ struct GooglePanel: View {
         Text("Completa la autorización en el navegador. La espera termina en tres minutos.")
         Button("Cancelar autorización") { login.cancel() }
       } else {
-        Text(
-          "Para sincronizar sin credenciales de desarrollador, añade la cuenta a Calendario de Apple y usa la conexión del Mac."
-        ).fixedSize(horizontal: false, vertical: true)
+        if id.isEmpty {
+          Text("Esta versión no incluye el acceso directo a Google. Si ya tienes la cuenta en macOS, puedes usar Calendario de Apple.")
+            .fixedSize(horizontal: false, vertical: true)
+        } else {
+          Text("Acceso de solo lectura. Se abrirá el navegador para autorizar tu cuenta.")
+          Toggle("Incluir todas las listas de Google Tasks", isOn: $tasks)
+          Text(
+            "Los datos y el token se mantienen en memoria hasta desconectar o salir. Las citas y las tareas con fecha aparecerán en tu agenda."
+          ).foregroundStyle(.secondary)
+          Button("Iniciar sesión con Google") {
+            Task { await model.authorize(state, id: id, secret: secret, tasks: tasks) }
+          }
+        }
+        Divider()
         Button(
           state.systemEvents == nil ? "Conectar con Calendario de Apple" : "Ver agenda sincronizada"
         ) {
@@ -195,43 +204,6 @@ struct GooglePanel: View {
             state.error = "Activa Calendarios en Ajustes del Sistema → Privacidad y seguridad."
           }
         }.disabled(state.connecting)
-        Divider()
-        Text("Acceso avanzado").font(.headline)
-        Text("Solo lectura con calendar.readonly y, opcionalmente, tasks.readonly.")
-        Picker("Acceso", selection: $manual) {
-          Text("Navegador").tag(false)
-          Text("Token temporal").tag(true)
-        }.pickerStyle(.segmented)
-        if manual {
-          SecureField("Token OAuth de Google", text: $token)
-        } else {
-          TextField("ID del cliente OAuth de escritorio", text: $id)
-          SecureField("Secreto del cliente de escritorio", text: $secret)
-          Text(
-            "Se abrirá el navegador y un puerto temporal en 127.0.0.1 para recibir la respuesta."
-          ).font(.caption)
-        }
-        Toggle("Incluir todas las listas de Google Tasks", isOn: $tasks)
-        Text(
-          "Los datos y el token se mantienen en memoria hasta desconectar o salir. Las citas y las tareas con fecha aparecerán en tu agenda."
-        ).foregroundStyle(.secondary)
-        Button(manual ? "Conectar y leer" : "Iniciar sesión con Google") {
-          let key = token
-          let credential = secret
-          let desktop = id
-          let browser = !manual
-          let include = tasks
-          token = ""
-          secret = ""
-          id = ""
-          Task {
-            if browser {
-              await model.authorize(state, id: desktop, secret: credential, tasks: include)
-            } else {
-              await model.load(state, token: key, tasks: include)
-            }
-          }
-        }.disabled(manual ? token.isEmpty : id.isEmpty)
       }
       if !model.message.isEmpty { Text(model.message) }
       HStack {

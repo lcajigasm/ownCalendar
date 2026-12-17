@@ -172,8 +172,8 @@ La prueba de interfaz simula tres orígenes con el mismo nombre de colección. C
 
 | Conector pendiente | Implementación y prueba |
 |---|---|
-| Google Calendar y Tasks | Lectura OAuth, cambios, calendarios compartidos, color, Meet, listas y subtareas. Caducidad de cursor simulada. Faltan pruebas con cuentas reales |
-| Microsoft 365 y Outlook | Microsoft Graph de lectura, cambios delta, buzón delegado, salas, Teams y To Do. Restricciones simuladas. Faltan cuentas reales |
+| Google Calendar y Tasks | Lectura OAuth, cambios, calendarios compartidos, color, Meet, listas y subtareas. OAuth, calendario principal, lectura incremental y listas probados con una cuenta real mediante los clientes Swift. Pendientes interfaz real, calendarios compartidos, Meet y subtareas. Caducidad de cursor simulada |
+| Microsoft 365 y Outlook | Microsoft Graph de lectura, cambios delta, buzón delegado, salas, Teams y To Do. OAuth, lectura del calendario principal y actualización delta verificados con una cuenta personal mediante los clientes Swift. Pendientes la interfaz con cuenta real, cuentas organizativas, buzones delegados, salas y To Do |
 | Exchange empresarial | Identificar instalaciones y métodos de acceso compatibles. Probar servidor local y documentar diferencias frente a Graph |
 | iCloud directo, CalDAV, Fruux y servidores propios | Descubrimiento, colecciones, ETag, cambios incrementales o comparación completa, VEVENT y VTODO. Probar contra dos servidores distintos |
 | Todoist | Proyectos, secciones, etiquetas, prioridades, recurrencias y finalización. Verificar cambios en ambos sentidos |

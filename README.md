@@ -82,8 +82,8 @@ A push to `main` that changes app code or packaging also builds a signed and not
 | Move from Calendar, BusyCal or Fantastical | [Preview an ICS import](https://lcajigasm.github.io/ownCalendar/en/migration.html) and check matching entries before applying changes |
 | See existing accounts | [Connect once and create, edit or delete events in writable macOS calendars through EventKit](https://lcajigasm.github.io/ownCalendar/en/sources.html). Local edits stay separate from those accounts |
 | Subscribe to a CalDAV calendar | [Discover events and tasks](https://lcajigasm.github.io/ownCalendar/en/sources.html#part-3) on an HTTPS server. Read-only access has been tested with local Radicale and Xandikos servers |
-| Read Google Calendar and Tasks | [Connect a desktop OAuth client](https://lcajigasm.github.io/ownCalendar/en/sources.html#part-5) to view a personal or shared calendar, Meet links, task lists and subtasks. Live Google account verification is pending |
-| Read Outlook and Microsoft To Do | [Use a Microsoft Entra desktop client](https://lcajigasm.github.io/ownCalendar/en/sources.html#part-6) to view a primary or delegated calendar, Teams links and room capacity. Live Microsoft account verification is pending |
+| Read Google Calendar and Tasks | [Sign in with Google](https://lcajigasm.github.io/ownCalendar/en/sources.html#part-5) to view a personal or shared calendar, Meet links, task lists and subtasks. Desktop OAuth, primary calendar sync, incremental refresh and task lists were verified with one Google account |
+| Read Outlook and Microsoft To Do | [Sign in with Microsoft](https://lcajigasm.github.io/ownCalendar/en/sources.html#part-6) to view a primary or delegated calendar, Teams links and room capacity. Desktop OAuth, primary calendar reads and delta refresh were verified with one personal Microsoft account. Delegated mailboxes, rooms and To Do still need live testing |
 | Manage Todoist tasks | [Connect a test account](https://lcajigasm.github.io/ownCalendar/en/sources.html#part-4) to create, rename and complete tasks. Live account verification is pending |
 | Coordinate with others | [Review invitations](https://lcajigasm.github.io/ownCalendar/en/meetings.html) and [host booking pages, polls and RSVPs](https://lcajigasm.github.io/ownCalendar/en/booking.html) |
 | Connect your tools | [Shortcuts, Spotlight, AppleScript, Raycast and keyboard commands](https://lcajigasm.github.io/ownCalendar/en/shortcuts.html) |
@@ -177,3 +177,5 @@ All original code, including the Mac app, extensions, self-hosted services, scri
 **The ownCalendar name, logo and original graphic assets are reserved.** The code license does not grant permission to reuse the artwork or imply endorsement. See [NOTICE.txt](NOTICE.txt) for the scope, third-party rights and contact information.
 
 For the source matching an official build, select its version on the [releases page](https://github.com/lcajigasm/ownCalendar/releases) and download the source archive.
+
+[Configure desktop OAuth for macOS builds](docs/oauth.md)

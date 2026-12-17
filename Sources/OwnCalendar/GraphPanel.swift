@@ -93,7 +93,7 @@ struct GraphPanel: View {
   @EnvironmentObject private var state: AgendaState
   @Environment(\.dismiss) private var dismiss
   @ObservedObject var model: GraphSession
-  @LocalState private var id = ""
+  private let id = Bundle.main.object(forInfoDictionaryKey: "OwnMicrosoftClientID") as? String ?? ""
   @LocalState private var mailbox = ""
   @LocalState private var tasks = false
   @LocalState private var rooms = false
@@ -158,9 +158,27 @@ struct GraphPanel: View {
         Text("Completa la autorización en el navegador. La espera termina en tres minutos.")
         Button("Cancelar autorización") { login.cancel() }
       } else {
-        Text(
-          "Para sincronizar sin credenciales de desarrollador, añade la cuenta a Calendario de Apple y usa la conexión del Mac."
-        ).fixedSize(horizontal: false, vertical: true)
+        if id.isEmpty {
+          Text("Esta versión no incluye el acceso directo a Microsoft. Si ya tienes la cuenta en macOS, puedes usar Calendario de Apple.")
+            .fixedSize(horizontal: false, vertical: true)
+        } else {
+          Text("Acceso de solo lectura. Se abrirá el navegador para autorizar tu cuenta.")
+          TextField("Buzón delegado opcional · correo o identificador", text: $mailbox)
+          if !mailbox.isEmpty {
+            Text("Requiere Calendars.Read.Shared. Se leerá el calendario del buzón indicado.")
+          }
+          Toggle("Incluir mis listas de To Do · Tasks.Read", isOn: $tasks)
+          Toggle("Consultar el directorio de salas · Place.Read.All", isOn: $rooms)
+          Text(
+            "Los datos y el token se mantienen en memoria hasta desconectar o salir. El navegador responderá por un puerto local temporal."
+          ).foregroundStyle(.secondary)
+          Button("Iniciar sesión con Microsoft") {
+            let user = mailbox.trimmingCharacters(in: .whitespacesAndNewlines)
+            mailbox = ""
+            Task { await model.connect(state, id: id, mailbox: user, tasks: tasks, rooms: rooms) }
+          }
+        }
+        Divider()
         Button(
           state.systemEvents == nil ? "Conectar con Calendario de Apple" : "Ver agenda sincronizada"
         ) {
@@ -171,27 +189,6 @@ struct GraphPanel: View {
             state.error = "Activa Calendarios en Ajustes del Sistema → Privacidad y seguridad."
           }
         }.disabled(state.connecting)
-        Divider()
-        Text("Acceso avanzado").font(.headline)
-        Text(
-          "Solo lectura con User.Read y Calendars.Read. Registra http://localhost en tu cliente público de escritorio."
-        )
-        TextField("ID de aplicación de Microsoft Entra", text: $id)
-        TextField("Buzón delegado opcional · correo o identificador", text: $mailbox)
-        if !mailbox.isEmpty {
-          Text("Requiere Calendars.Read.Shared. Se leerá el calendario del buzón indicado.")
-        }
-        Toggle("Incluir mis listas de To Do · Tasks.Read", isOn: $tasks)
-        Toggle("Consultar el directorio de salas · Place.Read.All", isOn: $rooms)
-        Text(
-          "Los datos y el token se mantienen en memoria hasta desconectar o salir. El navegador responderá por un puerto local temporal."
-        ).foregroundStyle(.secondary)
-        Button("Iniciar sesión con Microsoft") {
-          let user = mailbox.trimmingCharacters(in: .whitespacesAndNewlines)
-          let app = id.trimmingCharacters(in: .whitespacesAndNewlines)
-          mailbox = ""
-          Task { await model.connect(state, id: app, mailbox: user, tasks: tasks, rooms: rooms) }
-        }.disabled(id.isEmpty)
       }
       if !model.message.isEmpty { Text(model.message) }
       HStack {

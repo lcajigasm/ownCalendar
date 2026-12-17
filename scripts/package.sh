@@ -15,6 +15,7 @@ case "${1:-}" in
   *) echo "Usage: scripts/package.sh [--skip-build]" >&2; exit 2 ;;
 esac
 app="$derived/Build/Products/Release/OwnCalendar.app"
+python3 scripts/oauth.py --verify "$app/Contents/Info.plist"
 python3 scripts/verify_bundle.py --preview-release "$app"
 version=$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist")
 for arch in arm64 x86_64; do lipo "$app/Contents/MacOS/OwnCalendar" -verify_arch "$arch"; done
