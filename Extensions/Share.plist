@@ -6,6 +6,8 @@
 	<string>Share</string>
 	<key>CFBundleIdentifier</key>
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleDisplayName</key>
+	<string>ownCalendar</string>
 	<key>CFBundleName</key>
 	<string>Share</string>
 	<key>CFBundlePackageType</key>

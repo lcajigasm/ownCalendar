@@ -1,14 +1,18 @@
 # Revisión de App Store Connect · 17 de diciembre de 2026
 
-Candidata 0.3.0 (4) del commit `7f7a1e6`. La corrección posterior de la lectura de firmas afecta al verificador, no al producto. Conservar los tres paquetes exportados y el canal Developer ID del DMG.
+Candidata 0.3.0 (4) basada en `7f7a1e6`. El Mac de firma corrigió el error 90360 antes de cargar el PKG añadiendo CFBundleDisplayName a Share y Widgets. La corrección de codesign -dvv afecta al verificador. Se conserva el canal Developer ID del DMG.
 
 ## Resultado de la validación previa
 
-Al pulsar «Añadir a revisión» en iOS, macOS y tvOS solo quedaba «Debes seleccionar una versión». El 17 de diciembre la API aún no mostraba compilaciones. Esta comprobación no equivale a un envío ni a una aprobación.
+La API de Apple confirmó las tres cargas en COMPLETE sin errores ni avisos. Cada versión tiene la compilación 4 correcta en VALID, publicación MANUAL y un [borrador de revisión](https://appstoreconnect.apple.com/apps/6848560723/distribution/reviewsubmissions) en READY_FOR_REVIEW. No se envió a revisión ni se publicó.
 
-1. Desde el Mac de firma comprobar si ya hay cargas pendientes. Validar y subir solo los paquetes que falten de 0.3.0 (4) desde `.build/AppStore.x2zQuDwr/` con [Transporter o Xcode](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds). No duplicar las cargas ni recrear certificados.
-2. Esperar al procesamiento. Comprobar la plataforma de cada paquete, atender los avisos y resolver exportación. Seleccionar la compilación 4 en cada versión.
-3. Confirmar publicación manual y enviar a revisión cada plataforma. Registrar el estado de cada envío. No iniciar pruebas externas ni liberar la aplicación.
+| Plataforma | ID de compilación asociado | Capturas procesadas |
+|---|---|---|
+| macOS | `6a6007b2-3bef-4625-a48c-a11d4ff3d394` | 5 |
+| iOS y iPadOS | `ff38348d-9e7a-4167-90e4-c503edd9de92` | 5, incluidas las dos de Duo |
+| tvOS | `2ed806ca-02f7-472e-88eb-82b73dc8b4a6` | 1 |
+
+No repetir cargas. Esperar autorización expresa para [enviar cada borrador a revisión](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-app/). Mantener la publicación manual. No activar TestFlight.
 
 ## Registro y nombre
 
@@ -51,6 +55,6 @@ Texto propuesto para añadir a la política antes del envío, pendiente de aprob
 ## Edad, cifrado y revisión
 
 - [Edad](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions/). Apple calculó una clasificación global 4+ con excepciones regionales para una agenda sin contenido adulto, violencia, apuestas ni publicidad. No orientar a la categoría infantil. El portal destaca dos preguntas nuevas. Distinguir las citas de agenda de las citas románticas y comprobar si compartir eventos transmite la ubicación del usuario a otras personas. Revisar si invitaciones, reservas y publicaciones permiten comunicación directa o difusión amplia de contenido de usuarios. Abrir enlaces externos es distinto de ofrecer navegación libre dentro de la app. Introducir las capacidades reales y conservar el resultado regional calculado por Apple.
-- [Cifrado](https://developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption/). Existe cifrado. El perfil privado del Mac usa AES-GCM de CryptoKit con clave de 32 bytes en `Sources/Storage/PrivateProfile.swift`. También hay HTTPS y Llavero. Si los productos finales solo usan el cifrado del sistema Apple, Apple indica que no exige documentación en Connect. Confirmar dependencias por plataforma y responder para cada compilación antes de fijar una exención. No modificar los plist de la candidata firmada.
+- [Cifrado](https://developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption/). Existe cifrado. El perfil privado del Mac usa AES-GCM de CryptoKit con clave de 32 bytes en `Sources/Storage/PrivateProfile.swift`. También hay HTTPS y Llavero. Si los productos finales solo usan el cifrado del sistema Apple, Apple indica que no exige documentación en Connect. Las tres compilaciones tienen `usesNonExemptEncryption=false` confirmado mediante la API con autorización del titular. En futuras compilaciones se incluye el booleano [ITSAppUsesNonExemptEncryption](https://developer.apple.com/documentation/bundleresources/information-property-list/itsappusesnonexemptencryption) en Info.plist del Mac y mediante ExportCompliance.plist en iOS y tvOS. Si se incorporan otros algoritmos o dependencias, revisar la respuesta y el verificador. No se modificaron los binarios cargados.
 - App Review necesita contacto privado, instrucciones reproducibles, servicios activos y acceso de prueba cuando corresponda. Verificar acceso sin cuenta, denegación de permisos y escritura real en iCloud, Google y Exchange. En Apple TV probar un enlace ICS real y el mando. La TV es de solo lectura. Revisar accesibilidad por plataforma antes de declarar compatibilidad.
-- El titular solicitó el envío a revisión con publicación manual. No activar TestFlight ni liberar la app sin autorización. La exportación local no acredita aceptación por Apple.
+- Accesibilidad sin declaraciones publicadas. Antes de declarar compatibilidad, probar las tareas comunes con cada prestación en todos los dispositivos aplicables.

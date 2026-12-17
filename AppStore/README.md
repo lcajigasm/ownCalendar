@@ -108,7 +108,7 @@ El control devuelve código 1 si falta algún requisito automatizado. La comprob
 
 ### Verificación del 17 de diciembre de 2026
 
-Candidata **0.3.0 (4)**, preparada con Xcode 27.3. Estado de envío pendiente.
+Candidata **0.3.0 (4)**, preparada con Xcode 27.3. Tres borradores listos para revisión, pendientes de autorización. No repetir las cargas de esta candidata.
 
 | Prueba | Resultado |
 | --- | --- |
@@ -118,7 +118,7 @@ Candidata **0.3.0 (4)**, preparada con Xcode 27.3. Estado de envío pendiente.
 | Apple TV | En simulador tvOS 27.3 se verificaron el ejemplo, la lectura y retirada del enlace en el Llavero y la ocultación de datos privados con una respuesta HTTPS simulada. |
 | Capturas | Los siete grupos, incluidas las dos pantallas de Duo, pasaron la comprobación de formato. Se revisaron las capturas de las cuatro familias de dispositivos. |
 | Web | 80 páginas localizadas y sus referencias pasaron la verificación local, junto con las nuevas páginas de privacidad y soporte. Privacidad y soporte respondieron con HTTP 200. |
-| Firma | Según el informe del Mac de firma para `7f7a1e6`, nueve perfiles verificados, cinco productos firmados con Apple Distribution, un PKG y dos IPA exportados y verificados. Comprobación en línea superada. Validación con Apple pendiente. |
+| Firma | Según el informe del Mac de firma para `7f7a1e6`, nueve perfiles verificados, cinco productos firmados con Apple Distribution, un PKG y dos IPA exportados y verificados. Comprobación en línea superada. Apple procesó las tres cargas sin errores ni advertencias. Ver [estado de revisión](CONNECT.md). |
 
 Las pruebas de simulador no acreditan el envío de cambios a iCloud, Google o Exchange. Probar con calendarios desechables en cada servicio y revisar el resultado en otro dispositivo y en la web del proveedor. Para tvOS probar un servidor real y un mando físico.
 

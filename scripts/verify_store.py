@@ -32,6 +32,8 @@ def verify(directory):
     for key in ("CFBundleIdentifier", "CFBundleShortVersionString", "CFBundleVersion",
                 "LSApplicationCategoryType"):
         require(info[key] == REFERENCE[key], f"{name}: mismatched {key}")
+    require(info.get("ITSAppUsesNonExemptEncryption") is False,
+            f"{name}: review export compliance and ITSAppUsesNonExemptEncryption")
     require(info.get("UIDeviceFamily", []) == family, f"{name}: wrong device family")
     require(info["LSMinimumSystemVersion" if mac else "MinimumOSVersion"] == minimum, name)
     require(plistlib.loads((resources / "PrivacyInfo.xcprivacy").read_bytes()) ==
@@ -41,9 +43,10 @@ def verify(directory):
     require("arm64" in archs and (not mac or "x86_64" in archs), "Architectures")
     if mac:
         require((resources / info["CFBundleIconFile"]).is_file(), "Missing Mac icon")
-        for ext in ("Widgets", "Share"):
+        for ext, display in (("Widgets", "ownCalendar Widgets"), ("Share", "ownCalendar")):
             path = bundle / "PlugIns" / (ext + ".appex") / "Contents/Info.plist"
             extension = plistlib.loads(path.read_bytes())
+            require(extension.get("CFBundleDisplayName") == display, f"{ext}: CFBundleDisplayName")
             require(extension["CFBundleIdentifier"] == info["CFBundleIdentifier"] + "." + ext, ext)
             for key in ("CFBundleVersion", "CFBundleShortVersionString"):
                 require(extension[key] == info[key], f"{ext}: {key}")
