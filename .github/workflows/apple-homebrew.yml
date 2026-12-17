@@ -1,0 +1,121 @@
+# SPDX-License-Identifier: MPL-2.0
+name: Apple to Homebrew
+on:
+  schedule:
+    - cron: '11,26,41,56 * * * *'
+  workflow_dispatch:
+concurrency:
+  group: apple-homebrew
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  detect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    outputs:
+      action: ${{ steps.apple.outputs.action }}
+      tag: ${{ steps.apple.outputs.tag }}
+      version: ${{ steps.apple.outputs.version }}
+      build: ${{ steps.apple.outputs.build }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 -m unittest scripts.test_apple_release scripts.test_version
+      - run: /usr/bin/python3 -c 'import jwt, cryptography' || sudo apt-get install -y python3-jwt python3-cryptography
+      - id: apple
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEY: ${{ secrets.APPLE_API_KEY_P8 }}
+          KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          ISSUER: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: /usr/bin/python3 -m scripts.apple_release
+  tests:
+    needs: detect
+    if: needs.detect.outputs.action == 'publish'
+    uses: ./.github/workflows/mac.yml
+  publish:
+    needs: [detect, tests]
+    if: needs.detect.outputs.action == 'publish'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/preview.yml
+    with:
+      apple_tag: ${{ needs.detect.outputs.tag }}
+    secrets: inherit
+  tap:
+    needs: [detect, publish]
+    if: |
+      !cancelled() && needs.detect.result == 'success' &&
+      (needs.publish.result == 'success' || needs.detect.outputs.action == 'verify')
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    outputs:
+      install: ${{ steps.check.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch' }}
+      digest: ${{ steps.asset.outputs.digest }}
+    steps:
+      - id: asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.detect.outputs.tag }}
+          VERSION: ${{ needs.detect.outputs.version }}
+        run: |
+          set -euo pipefail
+          name="ownCalendar-$VERSION-universal.dmg"
+          digest=$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json assets |
+            jq -er --arg name "$name" '.assets[] | select(.name == $name) | .digest')
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          echo "digest=${digest#sha256:}" >> "$GITHUB_OUTPUT"
+          # The tap has its own scheduled writer and Gatekeeper checks.
+          for _ in {1..46}; do
+            if gh api repos/lcajigasm/homebrew-tap/contents/Casks/owncalendar.rb --jq .content |
+              base64 -d > cask.rb && grep -Fxq "  version \"$VERSION\"" cask.rb &&
+              grep -Fxq "  sha256 \"${digest#sha256:}\"" cask.rb; then
+              exit 0
+            fi
+            sleep 60
+          done
+          echo "::error::Homebrew did not publish $TAG with $digest"
+          exit 1
+      - id: check
+        uses: actions/cache/restore@v4
+        with:
+          path: verified
+          lookup-only: true
+          enableCrossOsArchive: true
+          key: apple-brew-${{ needs.detect.outputs.version }}-${{ needs.detect.outputs.build }}-${{ steps.asset.outputs.digest }}
+  install:
+    needs: [detect, tap]
+    if: |
+      !cancelled() && needs.tap.result == 'success' && needs.tap.outputs.install == 'true'
+    runs-on: macos-15
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.detect.outputs.version }}
+      BUILD: ${{ needs.detect.outputs.build }}
+      DIGEST: ${{ needs.tap.outputs.digest }}
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_ANALYTICS: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          brew tap lcajigasm/tap
+          brew trust lcajigasm/tap
+          grep -Fxq "  sha256 \"$DIGEST\"" "$(brew --repo lcajigasm/tap)/Casks/owncalendar.rb"
+          brew install --cask lcajigasm/tap/owncalendar
+          app=/Applications/OwnCalendar.app
+          codesign --verify --deep --strict "$app"
+          xcrun stapler validate "$app"
+          spctl --assess --verbose "$app"
+          python3 -m scripts.apple_release "$app" "$VERSION" "$BUILD" | tee verified
+          cat verified >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/cache/save@v4
+        with:
+          path: verified
+          enableCrossOsArchive: true
+          key: apple-brew-${{ env.VERSION }}-${{ env.BUILD }}-${{ env.DIGEST }}

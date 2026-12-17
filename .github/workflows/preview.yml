@@ -7,6 +7,11 @@ on:
     tags: ['v*']
     paths: ['LICENSE', 'NOTICE.txt', 'Sources/**', 'Extensions/**', 'Automation/**', 'scripts/**', 'ownCalendar.xcodeproj/**', '*.plist', '*.entitlements', 'Package.swift', '.github/workflows/preview.yml']
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      apple_tag:
+        type: string
+        required: true
 permissions:
   contents: read
 jobs:
@@ -77,11 +82,11 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
   manuals:
-    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' || inputs.apple_tag != ''
     uses: ./.github/workflows/manuals.yml
   release:
     needs: [package, manuals]
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || (github.ref == 'refs/heads/main' && inputs.apple_tag != '')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -92,7 +97,7 @@ jobs:
       - name: Publish the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.apple_tag || github.ref_name }}
         run: |
           set -euo pipefail
           dmg="ownCalendar-${TAG#v}-universal.dmg"
@@ -102,6 +107,6 @@ jobs:
           fi
           sha256sum -c "$dmg.sha256"
           cp "$dmg.sha256" SHA256SUMS
-          gh release create "$TAG" "$dmg" SHA256SUMS --repo "$GITHUB_REPOSITORY" \
+          gh release create "$TAG" --target "$GITHUB_SHA" "$dmg" SHA256SUMS --repo "$GITHUB_REPOSITORY" \
             --title "ownCalendar ${TAG#v}" --generate-notes \
             --notes "Code licensed under [MPL-2.0](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/LICENSE). [Corresponding source](https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA) · [Brand and artwork rights](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/NOTICE.txt)"
