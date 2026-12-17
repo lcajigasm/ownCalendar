@@ -595,6 +595,7 @@ extension AgendaState {
     let previous = selection.wrappedValue
     defer {
       disconnectSystem()
+      google.book = AccountBook()
       googleSources = []
       selection.wrappedValue = previous
     }
@@ -608,7 +609,21 @@ extension AgendaState {
     var event = sample("EventKit", "A")
     var task = sample("Reminders", "A")
     task.task = true
-    let other = sample("Google Calendar", "B")
+    let client = GoogleClient(token: "sample") { request in
+      let json =
+        request.url?.lastPathComponent == "calendarList"
+        ? #"{"items":[{"id":"B","summary":"Trabajo","primary":true,"accessRole":"owner"}]}"#
+        : #"{"items":[],"nextSyncToken":"test"}"#
+      return (200, Data(json.utf8))
+    }
+    let snapshot = try await client.read(tasks: false)
+    google.book.save(
+      id: [snapshot.account], label: "B",
+      client: GoogleSession.Connection(client: client, tasks: false), snapshot: snapshot,
+      items: [sample("Google Calendar", "B")], origin: "Google")
+    guard let other = google.book.sources.first?.items.first else {
+      throw Failure("No se registró la cuenta de prueba")
+    }
     let prior = now.addingTimeInterval(-3600)
     googleSources = [ReadOnlySource([other], origin: "Google", updated: prior)]
     updateAccess(calendars: true, reminders: true)
@@ -639,7 +654,9 @@ extension AgendaState {
     guard !connected, accessNote.isEmpty, currentSelection(task) == nil, allExternal == [other]
     else { throw Failure("Desconexión incompleta de Recordatorios") }
     google.disconnect(self)
-    guard currentSelection(other) == nil, currentSelection(previous) == previous else {
+    guard google.book.entries.isEmpty, currentSelection(other) == nil,
+      currentSelection(previous) == previous
+    else {
       throw Failure("Desconexión incompleta del proveedor")
     }
     print("Inspector y acceso parcial · simulación con tres orígenes OK")

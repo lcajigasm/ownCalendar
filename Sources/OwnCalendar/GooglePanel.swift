@@ -68,7 +68,7 @@ import SwiftUI
   }
 
   func disconnect(_ state: AgendaState) {
-    guard let id = book.selection, forget(id) else { return }
+    guard let id = book.selection, smoke || forget(id) else { return }
     book.disconnect()
     state.googleSources = book.sources
     message = ""

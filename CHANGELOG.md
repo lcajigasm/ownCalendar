@@ -1,6 +1,6 @@
 # Release history
 
-## [0.3.2](https://github.com/lcajigasm/ownCalendar/releases/tag/v0.3.2) · 2026-12-17 (build 7)
+## [0.3.2](https://github.com/lcajigasm/ownCalendar/releases/tag/v0.3.2) · 2026-12-17 (build 8)
 
 - Google and Microsoft sessions on macOS now survive a restart. Sign in once after upgrading. The local Keychain stores refresh tokens, calendar selections and visibility. Disconnect to remove the saved login.
 
