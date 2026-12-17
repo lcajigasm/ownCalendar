@@ -8,6 +8,8 @@
 
 The Xcode project also includes **OwnCalendarMobile** for iPhone and iPad (iOS 17+) and **OwnCalendarTV** for Apple TV (tvOS 17+). These targets are in preparation for the App Store. Use the same calendar account on Mac and mobile to sync events through EventKit. Device-only events stay separate. Apple TV displays a read-only family ICS feed. [Build and review checklist](AppStore/README.md).
 
+[Download the iPhone demo (MP4, 46 seconds, 2.8 MB)](https://github.com/lcajigasm/ownCalendar/releases/download/v0.3.0/ownCalendar-iOS-0.3.0-4.mp4) to see how to create a device-only event, add a location and navigate between days. The demo uses the Spanish interface.
+
 ## Mac
 
 Plan a week, turn a sentence into an event and find time for a meeting without creating an account. ownCalendar stores your local agenda in SQLite on your Mac. You can bring in calendars from macOS, subscribe to an ICS feed or run your own sync and booking services.

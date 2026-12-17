@@ -1,0 +1,34 @@
+Hello App Review,
+
+Thank you for reviewing ownCalendar: Agenda privada for iOS, version 0.3.0.
+
+1. Physical device recording
+Recorded on a physical iPhone 17 Pro running iOS 27.3, using TestFlight build 0.3.0 (4). The video shows launch, local event creation and editing, date navigation and account settings.
+https://github.com/lcajigasm/ownCalendar/releases/download/v0.3.0/ownCalendar-iOS-0.3.0-4.mp4
+
+2. Purpose and audience
+ownCalendar is a personal calendar for people who want to plan their day without creating an account or granting access to their existing calendars. Users can keep appointments on their device and optionally view them alongside calendars already configured in iOS.
+
+3. How to test
+No login, demo credentials, sample files or calendar permission are required for the local agenda. If no calendars are connected, the agenda starts empty. The interface is in Spanish.
+
+Tap “Hoy” (Today), then + and “En este dispositivo” (On this device). Create an appointment called “Demo” for today and save it. Search for “Demo” in “Buscar en la agenda”. Tap the appointment to edit its location, save it and return to the agenda. Tap “Hoy” to clear the search.
+
+Optional system calendar access: Tap “Cuentas” (Accounts), choose “Conectar Calendarios” and grant full calendar access. To test writing, use a writable test calendar already configured on the device. Tap + and choose “En Calendario”. This option appears only when a writable calendar is available. To disconnect, open “Cuentas” and tap “Desconectar”.
+
+There are no ownCalendar accounts to register, sign into or delete. Appointments are personal calendar entries. The app has no public posting, social feed or user messaging.
+
+4. Services and platforms
+The local agenda uses on-device storage and works offline. Optional calendar access uses Apple's EventKit. The operating system handles account authentication and synchronization with configured providers such as iCloud, Google or Exchange. The iOS app does not directly sign in to these providers or require a developer-operated backend, payment processor or AI service.
+
+5. Regions
+The same features are available in all distribution regions. Available calendars and write permissions depend on the device configuration.
+
+6. Regulated services and third-party material
+This is a general-purpose calendar. It does not provide regulated services or distribute a third-party content catalog. Calendar entries come from the user or calendars the user authorizes through iOS.
+
+7. Purchases
+The app is free. There are no in-app purchases, subscriptions or paid features.
+
+Best regards,
+Luis
