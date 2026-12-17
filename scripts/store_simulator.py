@@ -13,6 +13,7 @@ import uuid
 ROOT = Path(__file__).resolve().parents[1]
 APP = "dev.owncalendar.mac"
 DEVICES = {
+    "iphone-medium": ("iOS", ["iPhone 17 Pro", "iPhone 16 Pro", "iPhone 15 Pro"]),
     "iphone": ("iOS", ["iPhone 17 Pro Max", "iPhone 16 Pro Max", "iPhone 15 Pro Max"]),
     "ipad": ("iOS", ["iPad Pro 13-inch (M5)", "iPad Pro 13-inch (M4)", "iPad Pro (12.9-inch) (6th generation)"]),
     "tv": ("tvOS", ["Apple TV 4K (3rd generation) (at 1080p)", "Apple TV 4K (at 1080p)", "Apple TV"]),

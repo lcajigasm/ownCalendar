@@ -2,18 +2,18 @@
 
 Propuesta para macOS 14+, iOS y iPadOS 17+ y tvOS 17+, gratuita, idioma principal español. Conservar la distribución Developer ID por separado. El DMG y los perfiles de Extensions/Profiles corresponden a ese otro canal.
 
-Consulta la [revisión de App Store Connect y decisiones pendientes](CONNECT.md) antes de crear la ficha.
+Consulta la [revisión de App Store Connect y decisiones pendientes](CONNECT.md) antes de enviar a revisión.
 
 ## Registro compartido
 
-Crear un registro para las tres plataformas siguiendo [Añadir plataformas](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-platforms/). Los tres destinos comparten dev.owncalendar.mac, SKU e idioma. iPhone y iPad utilizan el mismo binario. Comprobar la disponibilidad del identificador para cada plataforma antes de reservarlo. La ficha de privacidad debe cubrir las prácticas de todas las versiones.
+El [registro de Apple](https://appstoreconnect.apple.com/apps/6848560723/distribution/info) incluye las tres plataformas siguiendo [Añadir plataformas](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-platforms/). Los tres destinos comparten dev.owncalendar.mac, SKU e idioma. iPhone y iPad utilizan el mismo binario. La ficha de privacidad debe cubrir las prácticas de todas las versiones.
 
 ## Ficha de Mac para App Store Connect
 
-- Nombre propuesto **ownCalendar**
+- Nombre registrado **ownCalendar: Agenda privada**
 - Subtítulo **Tu agenda en un vistazo**
 - Categoría **Productividad**
-- SKU sugerido **owncalendar-mac**. Bundle ID **dev.owncalendar.mac**.
+- SKU registrado **owncalendar-mac**. Bundle ID **dev.owncalendar.mac**.
 - Copyright **© 2026 Luis Cajigas**
 - Palabras clave **calendario,agenda,tareas,recordatorios,semana,horarios,planificación,ics,eventos**
 - [Soporte](https://lcajigasm.github.io/ownCalendar/support.html) · [Privacidad](https://lcajigasm.github.io/ownCalendar/privacy.html) · [Manual](https://lcajigasm.github.io/ownCalendar/es/)
@@ -38,9 +38,9 @@ Widgets and Share use the shared App Group. Optional direct Google and Microsoft
 ## Antes de enviar
 
 1. Confirmar el buzón dev@cajigas.es y definir la conservación del correo de soporte. Revisar la política y publicar Pages desde main. Comprobar los tres enlaces en una ventana privada sin iniciar sesión, incluido el acceso desde Ayuda.
-2. En Apple Developer confirmar membresía, acuerdos y titular. Comprobar los App IDs dev.owncalendar.mac, dev.owncalendar.mac.Widgets y dev.owncalendar.mac.Share con el grupo group.dev.owncalendar.mac. En App Store Connect crear el registro con macOS, iOS y tvOS, verificar disponibilidad del nombre, precio cero, territorios, datos fiscales y condición de comerciante en la UE según corresponda.
-3. Revisar los derechos de contenido y las condiciones de Open-Meteo y demás proveedores. Comprobar que todas las funciones visibles están operativas. Facilitar al revisor instrucciones, acceso de prueba y servicios activos para las integraciones que lo requieran, o excluirlas del producto antes de enviarlo. Nunca guardar credenciales en Git.
-4. Completar clasificación por edades, cifrado y exportación, accesibilidad comprobada, contacto privado de revisión y privacidad. Comparar el informe de privacidad de Xcode y [los flujos de datos](../docs/privacidad.md) con los proveedores reales. Revisar especialmente ubicación precisa, contactos, contenido del usuario, identificadores y diagnósticos enviados voluntariamente. Documentar para cada destino si retiene datos, finalidad, vinculación y seguimiento. El manifiesto de API no responde al cuestionario de privacidad. No asumir «Datos no recopilados».
+2. Usar la ficha existente 6848560723 y la publicación manual. El precio, los territorios y la categoría están guardados. Revisar la fecha de renovación del acuerdo gratuito.
+3. Mantener disponibles las evidencias de derechos y atribución de los servicios externos. Verificar que todas las funciones visibles están operativas. No guardar credenciales en Git.
+4. Revisar las respuestas de cifrado por compilación. Si cambian las prácticas de datos, actualizar la política y la etiqueta de privacidad de las tres plataformas. Conservar los datos privados de revisión únicamente en Apple.
 5. Verificar versión y compilación disponibles con python3 scripts/check_version.py y App Store Connect. Mantener los tres Info.plist de Mac y los valores MARKETING_VERSION y CURRENT_PROJECT_VERSION de los targets Mobile y TV alineados. Para la primera ficha se puede conservar la versión del proyecto si está disponible.
 6. Ejecutar las comprobaciones siguientes desde la raíz con Xcode completo. El modo firmado utiliza la cuenta y perfiles configurados localmente. Si faltan, abrir el proyecto y revisar Signing & Capabilities de los tres targets. El script no registra dispositivos ni sube nada.
 
@@ -71,7 +71,7 @@ Se usa el mismo binario de iOS. Compilar con el SDK 27.1 o posterior para aprove
 
 **Palabras clave** calendario,agenda,semana,citas,eventos,horarios,planificación
 
-Organiza tus citas por día o semana. Busca por título o lugar y crea eventos locales sin configurar ninguna cuenta. Activa Calendarios para ver y modificar citas sin invitados en los calendarios editables de iCloud, Google o Exchange que tengas en el dispositivo. Si usas la misma cuenta en el Mac, el sistema sincroniza las citas que guardes en ese calendario. Las citas de «En este dispositivo» permanecen separadas.
+Organiza tus citas por día o semana. Busca por título o lugar y crea eventos locales sin configurar ninguna cuenta. En el iPhone Duo, despliega la pantalla para ver el mes junto a la agenda. Activa Calendarios para ver y modificar citas sin invitados en los calendarios editables de iCloud, Google o Exchange que tengas en el dispositivo. Si usas la misma cuenta en el Mac, el sistema sincroniza las citas que guardes en ese calendario. Las citas de «En este dispositivo» permanecen separadas.
 
 **App Review** No login required. Tap + and “En este dispositivo” to create and edit local events, including with calendar permissions denied. For optional sync, add a writable test account in the device calendar settings, choose “Conectar Calendarios”, grant full access and select + → “En Calendario”. Verify the change from another device using that account. The “Cuentas” menu lets you disconnect.
 
@@ -90,7 +90,7 @@ Consulta hoy y los próximos trece días desde el sofá. Añade el enlace HTTPS 
 - [ ] En dos dispositivos con la misma cuenta, probar iCloud, Google y Exchange por separado. Crear en A, comprobar en B y en la web del proveedor, editar en B, volver a A y borrar una aparición de prueba. Verificar que se mantiene el resto de la serie. Probar sin red y al recuperar conexión. Repetir tras cerrar la app, denegar permisos, revocar acceso y desconectar.
 - [ ] En iPhone y iPad probar la agenda local sin permisos, búsqueda, rotación, pantalla dividida, fechas de verano/invierno, VoiceOver y texto grande.
 - [ ] En Apple TV comprobar navegación con mando, URL errónea y válida, eventos privados, cambio de día, actualización automática, ocultación al volver a la app y eliminación del enlace del Llavero.
-- [x] Capturas PNG RGB del simulador con datos ficticios. [iPhone](es/iphone/agenda.png) de 1320 × 2868, [iPad](es/ipad/agenda.png) de 2064 × 2752 y [Apple TV](es/tv/agenda.png) de 1920 × 1080.
+- [x] Capturas PNG RGB del simulador con datos ficticios. [iPhone mediano](es/iphone-medium/agenda.png) de 1206 × 2622, [iPhone grande](es/iphone/agenda.png) de 1320 × 2868, [iPad](es/ipad/agenda.png) de 2064 × 2752 y [Apple TV](es/tv/agenda.png) de 1920 × 1080.
 - [x] Capturar y revisar la interfaz de la candidata de Mac con datos ficticios en modo oscuro y claro.
 - [ ] Validar el informe de privacidad de Organizer y, tras autorización, el procesamiento de cada plataforma. TestFlight es opcional y requiere autorización separada. Conservar evidencia de cada prueba. Un archivo generado con --unsigned sirve solo para inspección local.
 
@@ -116,7 +116,7 @@ Candidata **0.3.0 (4)**, preparada con Xcode 27.3. Estado de envío pendiente.
 | Mac | 218 comprobaciones, widgets e interfaz en modo de prueba con datos temporales. Sigue pendiente ejecutar en un Mac Intel. |
 | iPhone y iPad | En simuladores iOS 27.3 se verificaron altas, lectura, edición, conflicto por borrado obsoleto, eliminación, edición de una serie mediante borrado de la aparición intermedia, desconexión, recuperación después de reiniciar el proceso y revocación del permiso. También se probó una cita a tres años vista con dos intervalos superpuestos sin duplicados. Fuente local de EventKit, sin cuentas de terceros. |
 | Apple TV | En simulador tvOS 27.3 se verificaron el ejemplo, la lectura y retirada del enlace en el Llavero y la ocultación de datos privados con una respuesta HTTPS simulada. |
-| Capturas | Los seis grupos, incluidas las dos pantallas de Duo, pasaron la comprobación de formato. Se revisaron las capturas de las cuatro familias de dispositivos. |
+| Capturas | Los siete grupos, incluidas las dos pantallas de Duo, pasaron la comprobación de formato. Se revisaron las capturas de las cuatro familias de dispositivos. |
 | Web | 80 páginas localizadas y sus referencias pasaron la verificación local, junto con las nuevas páginas de privacidad y soporte. Privacidad y soporte respondieron con HTTP 200. |
 | Firma | Según el informe del Mac de firma para `7f7a1e6`, nueve perfiles verificados, cinco productos firmados con Apple Distribution, un PKG y dos IPA exportados y verificados. Comprobación en línea superada. Validación con Apple pendiente. |
 
@@ -124,4 +124,4 @@ Las pruebas de simulador no acreditan el envío de cambios a iCloud, Google o Ex
 
 ### Simuladores aislados
 
-Con Xcode inicializado, los runtimes de iOS y tvOS disponibles e ImageMagick instalado, ejecutar `python3 scripts/store_simulator.py all`. También admite `iphone`, `ipad` o `tv`. El flujo manual de GitHub Actions «App Store archives» ejecuta cada destino por separado. El script crea dispositivos temporales, comprueba el arranque con datos ficticios y los elimina al acabar. En iOS y iPadOS concede permiso de calendario solo en ese simulador y prueba las escrituras con una fuente local de EventKit. Las capturas se guardan en la ruta impresa dentro de `.build/store-captures`. Revisarlas antes de copiar a `AppStore/es`. Estas pruebas no conectan proveedores externos.
+Con Xcode inicializado, los runtimes de iOS y tvOS disponibles e ImageMagick instalado, ejecutar `python3 scripts/store_simulator.py all`. También admite `iphone-medium`, `iphone`, `ipad` o `tv`. El flujo manual de GitHub Actions «App Store archives» ejecuta cada destino por separado. El script crea dispositivos temporales, comprueba el arranque con datos ficticios y los elimina al acabar. En iOS y iPadOS concede permiso de calendario solo en ese simulador y prueba las escrituras con una fuente local de EventKit. Las capturas se guardan en la ruta impresa dentro de `.build/store-captures`. Revisarlas antes de copiar a `AppStore/es`. Estas pruebas no conectan proveedores externos.

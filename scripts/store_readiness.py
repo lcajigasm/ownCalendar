@@ -56,6 +56,7 @@ for name in ("OwnCalendar", "OwnCalendarMobile", "OwnCalendarTV"):
     check(name + " archive and team signature", lambda: archive_check(name))
 for folder, sizes in {
     "": [(2560, 1600), (2880, 1800), (1440, 900), (1280, 800)],
+    "iphone-medium": [(1206, 2622), (1179, 2556)],
     "iphone": [(1320, 2868), (1290, 2796)],
     "duo/outer": [(1398, 2034), (2034, 1398)],
     "duo/inner": [(2853, 2007), (2007, 2853)],
