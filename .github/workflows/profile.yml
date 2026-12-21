@@ -27,13 +27,13 @@ jobs:
           TAG: ${{ github.event.release.tag_name }}
         run: |
           gh release view ${TAG:+"$TAG"} --repo "$GITHUB_REPOSITORY" --json tagName,assets > release.json
-          if ! jq -e 'any(.assets[]; .name == "profile.png")' release.json; then
+          if ! jq -e 'any(.assets[]; .name == "profile-week.png")' release.json; then
             jq -r '"tag=" + .tagName' release.json >> "$GITHUB_OUTPUT"
           fi
   capture:
     needs: resolve
     if: needs.resolve.outputs.tag != ''
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 55
     steps:
       - uses: actions/checkout@v6
@@ -46,24 +46,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # The full set also tests unrelated sheets after saving the week.
-          # Exit 22 can identify a missing later sheet on a headless Mac.
-          status=0
-          swift run OwnCalendar --smoke-test --screenshots -AppleLocale en_US -AppleLanguages '(en)' | tee ../capture.log || status=$?
-          if [[ "$status" != 0 && "$status" != 22 ]]; then exit "$status"; fi
+          swift run OwnCalendar --smoke-test --screenshots --store-captures -AppleLocale es_ES -AppleLanguages '(es)' | tee ../capture.log
           while IFS= read -r dir; do
-            if [[ "$dir" == /* && -f "$dir/week.png" ]]; then
-              cp "$dir/week.png" ../profile.png
+            if [[ "$dir" == /* && -f "$dir/week-light.png" ]]; then
+              cp "$dir/week-light.png" ../profile-week.png
               break
             fi
           done < ../capture.log
-          test -s ../profile.png
-          sips -g pixelWidth -g pixelHeight ../profile.png
-      - run: test -s profile.png && file profile.png | grep 'PNG image data'
+          test -s ../profile-week.png
+          sips -g pixelWidth -g pixelHeight ../profile-week.png
+      - run: test -s profile-week.png && file profile-week.png | grep 'PNG image data'
       - uses: actions/upload-artifact@v6
         with:
           name: screenshot
-          path: profile.png
+          path: profile-week.png
           if-no-files-found: error
   publish:
     needs: [resolve, capture]
@@ -78,4 +74,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.resolve.outputs.tag }}
-        run: gh release upload "$TAG" profile.png --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "$TAG" profile-week.png --repo "$GITHUB_REPOSITORY"
