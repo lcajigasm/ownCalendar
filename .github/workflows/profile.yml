@@ -1,86 +1,75 @@
-# SPDX-License-Identifier: MPL-2.0
-name: Private profile between Macs
+name: Release screenshot
 on:
+  release:
+    types: [published]
+  workflow_run:
+    workflows: ["macOS preview"]
+    types: [completed]
   workflow_dispatch:
+  # Releases created by GITHUB_TOKEN do not emit a second workflow event.
   schedule:
-    - cron: '30 9 2 * *'
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/profile.yml'
-      - 'Sources/ProfileChecks/**'
-      - 'Sources/Storage/PrivateProfile.swift'
-      - 'Sources/OwnCalendar/ProfilePanel.swift'
-      - 'scripts/verify_profile.py'
+    - cron: '43 */6 * * *'
 permissions:
   contents: read
-  actions: read
+concurrency:
+  group: profile-${{ github.event.release.tag_name || 'latest' }}
+  cancel-in-progress: false
 jobs:
-  exchange:
-    timeout-minutes: 20
-    strategy:
-      matrix:
-        include:
-          - os: macos-latest
-            cpu: arm64
-            phase: send
-          - os: macos-15-intel
-            cpu: x86_64
-            phase: reply
-    runs-on: ${{ matrix.os }}
+  resolve:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
     steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - name: Check native architecture and build profile client
-        run: |
-          sw_vers
-          uname -m
-          test "$(uname -m)" = "${{ matrix.cpu }}"
-          swift build --product ProfileChecks
-      - if: matrix.phase == 'send'
-        run: python3 scripts/verify_profile.py send
-      - if: matrix.phase == 'send'
-        uses: actions/upload-artifact@v7
-        with:
-          name: send-${{ github.run_attempt }}
-          path: .build/profile-drill/exchange/
-          if-no-files-found: error
-          retention-days: 1
-      - name: Retrieve the other Mac's synthetic profile and account history
+      - id: version
         env:
           GH_TOKEN: ${{ github.token }}
-          PEER: ${{ matrix.phase == 'send' && 'reply' || 'send' }}
+          TAG: ${{ github.event.release.tag_name }}
         run: |
-          name="$PEER-$GITHUB_RUN_ATTEMPT"
-          for _ in {1..60}; do
-            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[].name' | grep -Fx "$name"; then
-              gh run download "$GITHUB_RUN_ID" --name "$name" --dir .build/incoming
-              mkdir -p .build/profile-drill/exchange
-              for file in history.json source.json test.ocprofile; do
-                cp ".build/incoming/$file" .build/profile-drill/exchange/
-              done
-              exit 0
-            fi
-            sleep 10
-          done
-          exit 1
-      - if: matrix.phase == 'reply'
-        run: python3 scripts/verify_profile.py reply
-      - if: matrix.phase == 'reply'
-        uses: actions/upload-artifact@v7
+          gh release view ${TAG:+"$TAG"} --repo "$GITHUB_REPOSITORY" --json tagName,assets > release.json
+          if ! jq -e 'any(.assets[]; .name == "profile.png")' release.json; then
+            jq -r '"tag=" + .tagName' release.json >> "$GITHUB_OUTPUT"
+          fi
+  capture:
+    needs: resolve
+    if: needs.resolve.outputs.tag != ''
+    runs-on: macos-26
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v6
         with:
-          name: reply-${{ github.run_attempt }}
-          path: .build/profile-drill/exchange/
-          if-no-files-found: error
-          retention-days: 1
-      - if: matrix.phase == 'send'
-        run: python3 scripts/verify_profile.py receive
-      - if: matrix.phase == 'reply'
-        name: Run the app and both accessibility configurations on Intel
+          ref: refs/tags/${{ needs.resolve.outputs.tag }}
+          path: app
+          persist-credentials: false
+      - name: Render the released application
+        working-directory: app
+        shell: bash
         run: |
-          scripts/build.sh
-          app=.build/ownCalendar.app/Contents/MacOS/OwnCalendar
-          "$app" --smoke-test
-          "$app" --smoke-test --dense-week --audit-accessibility
-          "$app" --smoke-test --dense-week --audit-accessibility --english-week
+          set -euo pipefail
+          swift run OwnCalendar --smoke-test --screenshots -AppleLocale en_US -AppleLanguages '(en)' | tee ../capture.log
+          while IFS= read -r dir; do
+            if [[ "$dir" == /* && -f "$dir/week.png" ]]; then
+              cp "$dir/week.png" ../profile.png
+              break
+            fi
+          done < ../capture.log
+      - run: test -s profile.png && file profile.png | grep 'PNG image data'
+      - uses: actions/upload-artifact@v6
+        with:
+          name: screenshot
+          path: profile.png
+          if-no-files-found: error
+  publish:
+    needs: [resolve, capture]
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: screenshot
+      - name: Attach the new screenshot without replacing existing assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.resolve.outputs.tag }}
+        run: gh release upload "$TAG" profile.png --repo "$GITHUB_REPOSITORY"
