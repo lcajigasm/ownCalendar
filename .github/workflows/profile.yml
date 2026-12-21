@@ -46,13 +46,33 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          swift run OwnCalendar --smoke-test --screenshots --store-captures -AppleLocale en_US -AppleLanguages '(en)' | tee ../capture.log
-          while IFS= read -r dir; do
-            if [[ "$dir" == /* && -f "$dir/week-light.png" ]]; then
-              cp "$dir/week-light.png" ../profile-week.png
-              break
-            fi
-          done < ../capture.log
+          swift build --product OwnCalendar
+          python3 - "$(swift build --show-bin-path)/OwnCalendar" <<'PYTHON'
+          import os, pathlib, shutil, subprocess, sys, tempfile, time
+
+          # The app renders a full gallery. Collect only the weekly view, before
+          # the unrelated provider sheets, and never search a previous run's files.
+          for options in ([], ["--store-captures"], ["--light"]):
+              folder = pathlib.Path(tempfile.mkdtemp())
+              env = dict(os.environ, TMPDIR=str(folder), NSUnbufferedIO="YES")
+              proc = subprocess.Popen([sys.argv[1], "--smoke-test", "--screenshots",
+                                       *options, "-AppleLocale", "en_US", "-AppleLanguages", "(en)"], env=env)
+              try:
+                  for _ in range(90):
+                      for image in folder.glob("*/week-light.png"):
+                          if image.read_bytes().endswith(bytes.fromhex("49454e44ae426082")):
+                              shutil.copyfile(image, "../profile-week.png")
+                              sys.exit(0)
+                      if proc.poll() is not None:
+                          break
+                      time.sleep(0.5)
+                  print("No weekly preview", options, list(folder.glob("*/*.png")))
+              finally:
+                  if proc.poll() is None:
+                      proc.kill()
+                  proc.wait()
+          sys.exit("No complete week-light.png was produced")
+          PYTHON
           test -s ../profile-week.png
           sips -g pixelWidth -g pixelHeight ../profile-week.png
       - run: test -s profile-week.png && file profile-week.png | grep 'PNG image data'
