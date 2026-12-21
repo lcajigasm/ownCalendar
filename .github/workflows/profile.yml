@@ -27,7 +27,7 @@ jobs:
           TAG: ${{ github.event.release.tag_name }}
         run: |
           gh release view ${TAG:+"$TAG"} --repo "$GITHUB_REPOSITORY" --json tagName,assets > release.json
-          if ! jq -e 'any(.assets[]; .name == "profile-week.png")' release.json; then
+          if ! jq -e 'any(.assets[]; .name == "profile-week.png" and .digest != "sha256:478c51fa0694eaf40e9cf6038e46fcb8db4d32acb9a4d7dbad96a115407cd2a7")' release.json; then
             jq -r '"tag=" + .tagName' release.json >> "$GITHUB_OUTPUT"
           fi
   capture:
@@ -41,35 +41,22 @@ jobs:
           ref: refs/tags/${{ needs.resolve.outputs.tag }}
           path: app
           persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          path: tools
+          sparse-checkout: scripts
+          persist-credentials: false
       - name: Render the released application
         working-directory: app
         shell: bash
         run: |
           set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/verify"
+          source "$RUNNER_TEMP/verify/bin/activate"
+          pip install Pillow
+          python ../tools/scripts/profile_window.py instrument
           swift build --product OwnCalendar
-          python3 - "$(swift build --show-bin-path)/OwnCalendar" <<'PYTHON'
-          import pathlib, shutil, subprocess, sys
-          # Foundation chooses its own temporary directory. Read the one
-          # printed by this invocation, even if a later sheet failed.
-          for options in ([], ["--light"], ["--store-captures"]):
-              try:
-                  result = subprocess.run([sys.argv[1], "--smoke-test", "--screenshots",
-                                           *options, "-AppleLocale", "en_US", "-AppleLanguages", "(en)"],
-                                          stdout=subprocess.PIPE, timeout=70)
-                  output = result.stdout
-              except subprocess.TimeoutExpired as exc:
-                  output = exc.stdout or b""
-              for line in output.decode().splitlines():
-                  if not line.startswith("/"):
-                      continue
-                  image = pathlib.Path(line) / "week-light.png"
-                  if image.is_file() and image.read_bytes().endswith(bytes.fromhex("49454e44ae426082")):
-                      shutil.copyfile(image, "../profile-week.png")
-                      sys.exit(0)
-          sys.exit("No complete week-light.png was produced")
-          PYTHON
-          test -s ../profile-week.png
-          sips -g pixelWidth -g pixelHeight ../profile-week.png
+          python ../tools/scripts/profile_window.py capture
       - run: test -s profile-week.png && file profile-week.png | grep 'PNG image data'
       - uses: actions/upload-artifact@v6
         with:
@@ -85,8 +72,14 @@ jobs:
       - uses: actions/download-artifact@v7
         with:
           name: screenshot
-      - name: Attach the new screenshot without replacing existing assets
+      - name: Publish the verified window
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.resolve.outputs.tag }}
-        run: gh release upload "$TAG" profile-week.png --repo "$GITHUB_REPOSITORY"
+        run: |
+          old=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | select(.name == "profile-week.png") | .digest')
+          args=()
+          if [[ "$old" == "sha256:478c51fa0694eaf40e9cf6038e46fcb8db4d32acb9a4d7dbad96a115407cd2a7" ]]; then
+            args+=(--clobber)
+          fi
+          gh release upload "$TAG" profile-week.png --repo "$GITHUB_REPOSITORY" "${args[@]}"
