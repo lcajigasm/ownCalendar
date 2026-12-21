@@ -33,8 +33,8 @@ jobs:
   capture:
     needs: resolve
     if: needs.resolve.outputs.tag != ''
-    runs-on: macos-15
-    timeout-minutes: 55
+    runs-on: macos-26
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v6
         with:
@@ -46,7 +46,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          swift run OwnCalendar --smoke-test --screenshots --store-captures -AppleLocale es_ES -AppleLanguages '(es)' | tee ../capture.log
+          swift run OwnCalendar --smoke-test --screenshots --store-captures -AppleLocale en_US -AppleLanguages '(en)' | tee ../capture.log
           while IFS= read -r dir; do
             if [[ "$dir" == /* && -f "$dir/week-light.png" ]]; then
               cp "$dir/week-light.png" ../profile-week.png
