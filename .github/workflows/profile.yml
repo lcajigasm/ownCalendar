@@ -48,29 +48,24 @@ jobs:
           set -euo pipefail
           swift build --product OwnCalendar
           python3 - "$(swift build --show-bin-path)/OwnCalendar" <<'PYTHON'
-          import os, pathlib, shutil, subprocess, sys, tempfile, time
-
-          # The app renders a full gallery. Collect only the weekly view, before
-          # the unrelated provider sheets, and never search a previous run's files.
-          for options in ([], ["--store-captures"], ["--light"]):
-              folder = pathlib.Path(tempfile.mkdtemp())
-              env = dict(os.environ, TMPDIR=str(folder), NSUnbufferedIO="YES")
-              proc = subprocess.Popen([sys.argv[1], "--smoke-test", "--screenshots",
-                                       *options, "-AppleLocale", "en_US", "-AppleLanguages", "(en)"], env=env)
+          import pathlib, shutil, subprocess, sys
+          # Foundation chooses its own temporary directory. Read the one
+          # printed by this invocation, even if a later sheet failed.
+          for options in ([], ["--light"], ["--store-captures"]):
               try:
-                  for _ in range(90):
-                      for image in folder.glob("*/week-light.png"):
-                          if image.read_bytes().endswith(bytes.fromhex("49454e44ae426082")):
-                              shutil.copyfile(image, "../profile-week.png")
-                              sys.exit(0)
-                      if proc.poll() is not None:
-                          break
-                      time.sleep(0.5)
-                  print("No weekly preview", options, list(folder.glob("*/*.png")))
-              finally:
-                  if proc.poll() is None:
-                      proc.kill()
-                  proc.wait()
+                  result = subprocess.run([sys.argv[1], "--smoke-test", "--screenshots",
+                                           *options, "-AppleLocale", "en_US", "-AppleLanguages", "(en)"],
+                                          stdout=subprocess.PIPE, timeout=70)
+                  output = result.stdout
+              except subprocess.TimeoutExpired as exc:
+                  output = exc.stdout or b""
+              for line in output.decode().splitlines():
+                  if not line.startswith("/"):
+                      continue
+                  image = pathlib.Path(line) / "week-light.png"
+                  if image.is_file() and image.read_bytes().endswith(bytes.fromhex("49454e44ae426082")):
+                      shutil.copyfile(image, "../profile-week.png")
+                      sys.exit(0)
           sys.exit("No complete week-light.png was produced")
           PYTHON
           test -s ../profile-week.png
