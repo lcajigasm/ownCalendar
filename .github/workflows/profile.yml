@@ -46,13 +46,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          swift run OwnCalendar --smoke-test --screenshots -AppleLocale en_US -AppleLanguages '(en)' | tee ../capture.log
+          # The full set also tests unrelated sheets after saving the week.
+          # Exit 22 can identify a missing later sheet on a headless Mac.
+          status=0
+          swift run OwnCalendar --smoke-test --screenshots -AppleLocale en_US -AppleLanguages '(en)' | tee ../capture.log || status=$?
+          if [[ "$status" != 0 && "$status" != 22 ]]; then exit "$status"; fi
           while IFS= read -r dir; do
             if [[ "$dir" == /* && -f "$dir/week.png" ]]; then
               cp "$dir/week.png" ../profile.png
               break
             fi
           done < ../capture.log
+          test -s ../profile.png
+          sips -g pixelWidth -g pixelHeight ../profile.png
       - run: test -s profile.png && file profile.png | grep 'PNG image data'
       - uses: actions/upload-artifact@v6
         with:
