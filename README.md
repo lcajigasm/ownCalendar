@@ -6,7 +6,11 @@
 [![macOS preview](https://github.com/lcajigasm/ownCalendar/actions/workflows/preview.yml/badge.svg)](https://github.com/lcajigasm/ownCalendar/actions/workflows/preview.yml)
 [![Documentation](https://github.com/lcajigasm/ownCalendar/actions/workflows/pages.yml/badge.svg)](https://lcajigasm.github.io/ownCalendar/en/)
 
-[Get ownCalendar on the App Store](https://apps.apple.com/app/id6848560723) for **Mac** (macOS 14+), **iPhone and iPad** (iOS and iPadOS 17+) and **Apple TV** (tvOS 17+).
+[![Download on the App Store](website/assets/app-store/en.svg)](https://apps.apple.com/app/id6848560723)
+
+Choose your device · [iPhone](https://apps.apple.com/app/id6848560723?platform=iphone) · [iPad](https://apps.apple.com/app/id6848560723?platform=ipad) · [Apple TV](https://apps.apple.com/app/id6848560723?platform=tv) · [Mac (universal DMG)](https://github.com/lcajigasm/ownCalendar/releases/latest)
+
+Requires iOS 17+, iPadOS 17+, tvOS 17+ or macOS 14+.
 
 Use the same calendar account on Mac, iPhone and iPad to sync events. Device-only events stay separate. Apple TV displays a read-only family ICS feed. [Build and review checklist](AppStore/README.md).
 

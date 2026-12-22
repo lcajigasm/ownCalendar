@@ -22,7 +22,7 @@ for document in [ROOT/'README.md', ROOT/'GUIDE.es.md', ROOT/'TODO.md', *(ROOT/'d
     assert screenshots,document
     for img in screenshots:
         file=(document.parent/img['src']).resolve()
-        assert file.parent==images and file.is_file() and img.get('alt','').strip(), (document,file)
+        assert (file.parent==images or file==ROOT/'website/assets/app-store/en.svg') and file.is_file() and img.get('alt','').strip(), (document,file)
 
 with ZipFile(OUT/'ownCalendar-help.zip') as archive:
     for source_name, public_name in [('LICENSE', 'LICENSE.txt'), ('NOTICE.txt', 'NOTICE.txt')]:
@@ -62,6 +62,11 @@ for lang in LANGS:
             assert src in (folder/target.path).read_text()
             links.append((path,target))
         if name=='home':
+            for key in ('iphone','ipad','tv'):
+                badge=page.select_one(f'.actions a.{key}')
+                assert badge['href']==f'https://apps.apple.com/app/id6848560723?platform={key}',path
+                assert badge.img['src']==f'../assets/app-store/{lang}.svg' and badge.img['alt'],path
+            assert page.select_one('.actions a.mac')['href'].endswith('/releases/latest'),path
             continue
         def content(s,sel):
             return [x.get_text() for x in s.select(sel)]

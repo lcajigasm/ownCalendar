@@ -61,7 +61,13 @@ def screenshot(key,t):
     return f"""<figure class="screenshot"><a href="{src}"><img loading="lazy" src="{src}" alt="{caption}">
       <span>{caption} · {t['shot_enlarge']}</span></a></figure>"""
 
-def welcome(t):
+def welcome(t,lang):
+    devices = [('iphone','iPhone'), ('ipad','iPad'), ('tv','Apple TV'), ('mac','Mac')]
+    choices = ''.join(f'<input type="radio" name="device" id="{key}" {"checked" if key=="iphone" else ""}>'
+                      f'<label for="{key}">{name}</label>' for key,name in devices)
+    badges = ''.join(f'<a class="{key}" href="https://apps.apple.com/app/id6848560723?platform={key}">'
+                     f'<img src="../assets/app-store/{lang}.svg" height="44" alt="{t["store"]} · {name}"></a>'
+                     for key,name in devices if key!='mac')
     cards = ''.join(f"""<a class="card {key}" href="{href(key)}">
         <span class="icon">{icon(key)}</span><div><h3>{t[key]} {icon('arrow')}</h3>
         <p>{t[key+'Desc']}</p></div></a>""" for key in ['start','calendar','migration','sync','shortcuts','privacy'])
@@ -69,11 +75,15 @@ def welcome(t):
       <span class="version"><i></i>macOS 14+ · v{VERSION}</span>
       <h1>{t['welcome']}<br>ownCalendar</h1>
       <p>{t['intro']}</p>
-      <strong>Mac · iPhone · iPad · Apple TV</strong>
-      <div class="actions">
-        <a class="primary" href="https://apps.apple.com/app/id6848560723">{t['store']}{icon('arrow')}</a>
-        <a href="start.html">{t['begin']}</a>
-      </div></div>
+      <fieldset class="devices">
+        <legend>{t['device']}</legend>
+        {choices}
+        <div class="actions">
+          {badges}
+          <a class="mac primary" href="{REPO}/releases/latest">Mac · DMG {icon('arrow')}</a>
+          <a href="start.html">{t['begin']}</a>
+        </div>
+      </fieldset></div>
       <img src="../assets/cover.svg" alt="" width="430" height="330"></section>
       <h2 class="explore">{t['explore']}</h2><section class="cards">{cards}</section>{screenshot("week",t)}"""
 
@@ -223,7 +233,7 @@ h1,h2{{line-height:1.2}}a{{color:#1656a1}}li{{margin-bottom:.8rem}}</style>
                               for key, (route,part) in shots.items()], ensure_ascii=False).replace('<',r'\u003c')
         search=[]
         for name in ROUTES:
-            body=welcome(t) if name=='home' else chapter(name,t,translate(deepcopy(source[name]),lang,d),search)
+            body=welcome(t,lang) if name=='home' else chapter(name,t,translate(deepcopy(source[name]),lang,d),search)
             (dest/href(name)).write_text(frame(lang,name,t,body,gallery))
         (dest/'search.json').write_text(json.dumps(search,ensure_ascii=False))
         print(lang,len(ROUTES),'pages',len(search),'sections')

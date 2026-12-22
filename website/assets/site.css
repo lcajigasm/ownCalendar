@@ -50,11 +50,22 @@ main{min-width:0;padding:38px 0 20px clamp(32px,4.2vw,72px);max-width:1150px}
 .hero>div{padding:42px 0 46px clamp(29px,3.8vw,60px);z-index:1}
 .version{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;letter-spacing:.2px;color:var(--muted)}
 .version i{width:8px;height:8px;background:#d85540;border-radius:50%}
-.hero img{display:block;width:106%;height:auto;transform:translateX(-5%)}
+.hero>img{display:block;width:106%;height:auto;transform:translateX(-5%)}
 h1,h2,h3{line-height:1.15;letter-spacing:-.035em;text-wrap:balance}
 .hero h1{font-size:clamp(42px,4.35vw,68px);line-height:1.03;letter-spacing:-.062em;margin:19px 0 16px}
 .hero p{max-width:395px;font-size:clamp(16px,1.3vw,19px);color:var(--muted);line-height:1.52}
-.hero .actions{display:flex;align-items:center;flex-wrap:wrap;gap:16px;margin-top:27px}
+.devices{border:0;padding:0;margin:20px 0 0;min-width:0;display:flex;flex-wrap:wrap;gap:4px}
+.devices legend{padding:0;margin-bottom:7px;font-size:14px;font-weight:600}
+.devices input{position:absolute;opacity:0;width:1px;height:1px}
+.devices label{font-size:14px;padding:6px 9px;border-radius:8px;cursor:pointer}
+.devices label:hover{background:var(--bg)}
+.devices input:focus-visible+label{outline:3px solid #3885d5}
+.devices input:checked+label{background:var(--text);color:var(--bg)}
+.actions{width:100%;display:flex;align-items:center;flex-wrap:wrap;gap:18px;margin-top:14px}
+.actions img{display:block}
+.devices .actions a[class]{display:none}
+#iphone:checked~.actions .iphone,#ipad:checked~.actions .ipad,
+#tv:checked~.actions .tv,#mac:checked~.actions .mac{display:flex}
 .primary{gap:18px;background:var(--text);color:var(--bg);font-size:15px;font-weight:600;width:max-content;border-radius:10px;padding:11px 19px}
 .primary:hover{background:var(--red)}
 .primary svg{width:18px}
@@ -122,10 +133,10 @@ form{border-bottom:1px solid var(--line);padding:14px 18px;gap:14px}
 #search span,#search kbd,.tools a{display:none}.tools label svg:first-child{display:none}.tools select{width:82px;padding-left:4px;font-size:13px}
 .layout{padding:0 5%}.hero{grid-template-columns:1fr;border-radius:18px}
 .hero>div{padding:25px}.hero h1{font-size:clamp(36px,8vw,49px);margin:38px 0 14px}.hero p{font-size:15px}
-.hero img{position:absolute;right:-5px;top:0;width:122px;transform:rotate(6deg)}
+.hero>img{position:absolute;right:-5px;top:0;width:122px;transform:rotate(6deg)}
 .cards{grid-template-columns:1fr;gap:12px}.explore{margin:28px 0 16px;font-size:23px}
-article h2{font-size:22px}.card{padding:18px}.hero .actions{margin-top:20px}footer{display:block}footer>*{display:block;margin-bottom:7px}}
-@media(max-width:390px){.brand{font-size:16px}.brand img{display:none}.hero img{width:99px}.hero>div{padding:21px}.hero h1{font-size:32px}.mini{width:30px}}
+article h2{font-size:22px}.card{padding:18px}.devices label{padding:6px 7px}footer{display:block}footer>*{display:block;margin-bottom:7px}}
+@media(max-width:390px){.brand{font-size:16px}.brand img{display:none}.hero>img{width:99px}.hero>div{padding:21px}.hero h1{font-size:32px}.mini{width:30px}}
 .screenshot{margin:1.6rem 0 2rem;text-align:center}
 .screenshot a{display:block;text-decoration:none;cursor:zoom-in}
 .screenshot img{display:block;margin:auto;max-width:100%;max-height:30rem;width:auto;height:auto;border-radius:12px;box-shadow:0 6px 20px #0002}
