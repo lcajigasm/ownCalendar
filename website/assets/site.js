@@ -54,6 +54,7 @@ let index = window.offlineIndex;
 const normalize = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function render() {
   results.replaceChildren();
+  results.scrollTop=0;
   const term = normalize(input.value.trim());
   const matches = [];
   if (!term || !index) {
@@ -66,7 +67,9 @@ function render() {
     if (pos < 0 && score === 2) continue;
     const anchor = document.createElement('a');
     anchor.href = url;
-    const snippet = (pos > 55 ? '…' : '') + text.slice(Math.max(0,pos-55),Math.max(0,pos)+120);
+    const start = pos > 55 ? text.lastIndexOf(' ',pos-55)+1 : 0;
+    const end = text.indexOf(' ',Math.max(0,pos)+100);
+    const snippet = (start ? '…' : '') + (end < 0 ? text.slice(start) : text.slice(start,end)+'…');
     for (const [tag,content] of [['small',section],['b',title],['p',snippet]]) {
       const row = document.createElement(tag);
       row.textContent = content;
@@ -75,8 +78,11 @@ function render() {
     matches.push({anchor,score});
   }
   for (const match of matches.sort((a,b) => a.score-b.score).slice(0,20)) results.append(match.anchor);
-  if (!matches.length) results.textContent = results.dataset.empty;
-  results.scrollTop=0;
+  if (!matches.length) {
+    const message = document.createElement('p');
+    message.textContent = results.dataset.empty;
+    results.append(message);
+  }
 }
 async function search() {
   if (gallery.open) gallery.close();
@@ -102,6 +108,11 @@ document.addEventListener('keydown',e => {
   }
   if (e.key === 'Escape') showMenu(false);
   if (!dialog.open) return;
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    dialog.close();
+    return;
+  }
   if (e.key === 'Enter' && document.activeElement === input) {
     e.preventDefault();
     results.querySelector('a')?.click();

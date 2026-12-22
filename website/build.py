@@ -296,9 +296,9 @@ def build():
         (OUT/f'{slug}.html').write_text(f"""<!doctype html>
 <html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 {metadata(SITE+slug+'.html',title+' · ownCalendar',description,'es')}
-<style>body{{font:1.1rem/1.6 system-ui;color:#242737;max-width:68ch;margin:3rem auto;padding:0 6%}}
-h1,h2{{line-height:1.2}}a{{color:#1656a1}}li{{margin-bottom:.8rem}}</style>
-<main><a href="es/index.html"><img src="assets/logo.svg" width="48" alt="ownCalendar"></a>{body}</main></html>""")
+<link rel="icon" href="assets/logo.svg"><link rel="stylesheet" href="assets/site.css">
+<body class="info"><main><a class="brand" href="es/index.html"><img src="assets/logo.svg" width="32" height="32" alt="">ownCalendar</a>
+<article>{body}</article></main></body></html>""")
     source=pages()
     assert set(ROUTES[1:])==set(source)
     shutil.copytree(HERE/'assets',OUT/'assets',dirs_exist_ok=True)

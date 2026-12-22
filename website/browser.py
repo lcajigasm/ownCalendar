@@ -8,6 +8,21 @@ import threading
 from playwright.sync_api import sync_playwright
 from build import OUT, LANGS, ROUTES, href
 
+def check_finder(page):
+    page.locator('#search').click()
+    page.wait_for_function("document.querySelector('#results a svg') !== null")
+    assert page.locator('#results a').evaluate_all("""rows => rows.every(row => {
+        const icon = row.querySelector('svg').getBoundingClientRect()
+        const text = row.querySelector('span').getBoundingClientRect()
+        return text.left - icon.right >= 10 &&
+               Math.abs((icon.top + icon.bottom - text.top - text.bottom) / 2) <= 1
+    })""")
+    page.locator('#query').fill('webcal')
+    page.wait_for_selector('#results b')
+    assert page.locator('#results').evaluate('el => el.scrollWidth <= el.clientWidth')
+    page.keyboard.press('Escape')
+    assert not page.locator('#finder').is_visible()
+
 def check_devices(page):
     for key in ('ipad','tv','mac','iphone'):
         page.locator(f'label[for="{key}"]').click()
@@ -103,6 +118,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(OUT))) as s
             for name in ROUTES:
                 page.goto(f'{base}/{lang}/{href(name)}')
                 if name == 'home':
+                    check_finder(page)
                     check_devices(page)
                     check_gallery(page)
                 if name == 'coverage': check_worksheet(page)
