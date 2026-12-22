@@ -3,8 +3,10 @@ from urllib.parse import urlsplit
 from bs4 import BeautifulSoup
 from zipfile import ZipFile
 import json
+import re
+from xml.etree import ElementTree
 import markdown
-from build import VERSION, OUT, ROUTES, LANGS, href
+from build import SITE, VERSION, OUT, ROUTES, LANGS, href
 from content import ROOT, pages
 
 for document in ROOT.glob('*.md'):
@@ -31,6 +33,20 @@ with ZipFile(OUT/'ownCalendar-help.zip') as archive:
         assert archive.read(public_name) == original, public_name
 
 source=pages()
+canonicals=set()
+descriptions={lang:set() for lang in LANGS}
+
+def check_metadata(page,url,lang):
+    assert page.select_one('link[rel=canonical]')['href']==url,url
+    assert page.select_one('meta[property="og:url"]')['content']==url,url
+    schema=json.loads(page.select_one('script[type="application/ld+json"]').string)
+    assert schema['url']==url and schema['inLanguage']==lang,url
+    assert schema['name']==page.title.get_text(),url
+    desc=page.select_one('meta[name=description]')['content']
+    assert desc and desc==schema['description'] and desc not in descriptions[lang],url
+    descriptions[lang].add(desc)
+    canonicals.add(url)
+
 anchors={}
 links=[]
 for lang in LANGS:
@@ -40,6 +56,12 @@ for lang in LANGS:
         path=folder/href(name)
         page=BeautifulSoup(path.read_text(),'html.parser')
         assert page.html['lang']==lang and page.find('h1'),path
+        suffix='' if name=='home' else href(name)
+        check_metadata(page,f'{SITE}{lang}/{suffix}',lang)
+        alternates={tag['hreflang']:tag['href'] for tag in page.select('link[hreflang]')}
+        expected={code:f'{SITE}{code}/{suffix}' for code in LANGS}
+        expected['x-default']=expected['es']
+        assert alternates==expected,path
         if name == 'home':
             assert f'v{VERSION}' in page.select_one('.version').get_text(), path
         ids=[t['id'] for t in page.select('[id]')]
@@ -107,8 +129,21 @@ print(len(anchors),'localized pages,',len(links),'local references verified')
 
 for slug in ('privacy', 'support'):
     document = BeautifulSoup((OUT/f'{slug}.html').read_text(), 'html.parser')
+    check_metadata(document,SITE+slug+'.html','es')
     assert document.select_one('h1') and document.select_one('a[href^="mailto:"]')
     for link in document.select('a[href]'):
         address = link['href']
         if not address.startswith(('mailto:', 'https://')):
             assert (OUT/address).is_file(), address
+
+sitemap=ElementTree.parse(OUT/'sitemap.xml')
+locations=[node.text for node in sitemap.findall('.//{http://www.sitemaps.org/schemas/sitemap/0.9}loc')]
+assert sorted(locations)==sorted(canonicals)
+index=(OUT/'llms.txt').read_text()
+guide=(OUT/'guide.es.md').read_text()
+assert canonicals.issubset(set(re.findall(r'\]\(([^)]+)\)',index)))
+for url in re.findall(r'\]\(([^)]+)\)',index+'\n'+guide):
+    if url.startswith(SITE):
+        target=OUT/url.removeprefix(SITE).split('#')[0]
+        assert (target/'index.html' if target.is_dir() else target).is_file(),url
+print(len(locations),'canonical URLs, sitemap and documentation index verified')

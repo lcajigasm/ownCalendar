@@ -6,6 +6,7 @@ from html import escape
 from pathlib import Path
 import json
 import plistlib
+import re
 import markdown
 import shutil
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
@@ -160,14 +161,88 @@ def chapter(name,t,soup,search):
         <h1>{t[name]}</h1>{soup}
         <nav class="pager">{links}</nav></article>{aside}</div>"""
 
+SITE = 'https://lcajigasm.github.io/ownCalendar/'
+PUBLIC = {
+    'support': ('Soporte', 'Ayuda para usar ownCalendar en Mac, iPhone, iPad y Apple TV y contactar con el desarrollador.'),
+    'privacy': ('Política de privacidad', 'Cómo guarda ownCalendar tus datos, qué permisos solicita y cuándo se conecta a servicios externos.'),
+}
+
+def page_url(lang,name):
+    return SITE+lang+'/'+('' if name=='home' else href(name))
+
+def metadata(url,title,description,lang,name=None):
+    image=SITE+'images/week-light.png'
+    data={'@context':'https://schema.org', '@type':'TechArticle' if name and name!='home' else 'WebPage',
+          'url':url, 'name':title, 'headline':title, 'description':description, 'inLanguage':lang}
+    if name=='home':
+        data['mainEntity']={'@type':'SoftwareApplication', 'name':'ownCalendar',
+            'applicationCategory':'ProductivityApplication', 'url':url, 'screenshot':image,
+            'operatingSystem':['macOS','iOS','iPadOS','tvOS'],
+            'downloadUrl':['https://apps.apple.com/app/id6848560723',REPO+'/releases/latest']}
+    schema=json.dumps(data,ensure_ascii=False).replace('<',r'\u003c')
+    title,description=escape(title),escape(description)
+    tags=f"""<title>{title}</title>
+<meta name="description" content="{description}">
+<link rel="canonical" href="{url}">
+<link rel="sitemap" type="application/xml" href="{SITE}sitemap.xml">
+<link rel="alternate" type="text/plain" href="{SITE}llms.txt" title="ownCalendar documentation index">
+<meta property="og:site_name" content="ownCalendar">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{description}">
+<meta property="og:url" content="{url}">
+<meta property="og:image" content="{image}">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{schema}</script>"""
+    if name:
+        for code in [*LANGS,'x-default']:
+            target=page_url('es' if code=='x-default' else code,name)
+            tags+=f'\n<link rel="alternate" hreflang="{code}" href="{target}">'
+    return tags
+
+def indexes():
+    urls=[SITE+slug+'.html' for slug in PUBLIC]
+    lines=['# ownCalendar','',
+           '> A calendar for Mac, iPhone and iPad. Apple TV displays a read-only family ICS feed. '
+           'Local events stay on the device. Use a shared calendar account to sync events.',
+           '', '## Downloads and support','',
+           '- [iPhone, iPad and Apple TV](https://apps.apple.com/app/id6848560723)',
+           f'- [Mac release]({REPO}/releases/latest): Universal DMG for macOS 14 or later.',
+           f'- [Support]({SITE}support.html)', f'- [Privacy policy]({SITE}privacy.html)',
+           f'- [Source code]({REPO})', f'- [Mac guide in Markdown]({SITE}guide.es.md)']
+    def guide_link(match):
+        path=match.group(1)
+        if path.startswith('docs/images/'):
+            url=SITE+path.removeprefix('docs/')
+        else:
+            assert (ROOT/path).exists(),path
+            kind='tree' if (ROOT/path).is_dir() else 'blob'
+            url=f'{REPO}/{kind}/main/{path}'
+        return f']({url})'
+    guide=re.sub(r'\]\((?![a-z]+:|#)([^)]+)\)',guide_link,(ROOT/'GUIDE.es.md').read_text())
+    (OUT/'guide.es.md').write_text(guide)
+    for lang,label in LANGS.items():
+        t=labels(lang)
+        lines.extend(['',f'## {label}',''])
+        for name in ROUTES:
+            url=page_url(lang,name)
+            urls.append(url)
+            lines.append(f"- [{t[name]}]({url}): {t['lead'] if name=='home' else t[name+'Desc']}")
+        lines.append(f'- [JSON]({SITE}{lang}/search.json): Section links, chapter titles, headings and text.')
+    (OUT/'llms.txt').write_text('\n'.join(lines)+'\n')
+    entries=''.join(f'  <url><loc>{escape(url)}</loc></url>\n' for url in urls)
+    (OUT/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+entries+'</urlset>\n')
+
+
 def frame(lang,name,t,body,gallery):
     options=''.join(f'<option value="{code}" lang="{code}"{" selected" if code==lang else ""}>{value}</option>'
                     for code,value in LANGS.items())
-    alternate=''.join(f'<link rel="alternate" hreflang="{code}" href="../{code}/{href(name)}">' for code in LANGS)
+    title='ownCalendar · '+t['product'] if name=='home' else t[name]+' · ownCalendar'
+    description=t['lead'] if name=='home' else t[name+'Desc']
     return f"""<!doctype html><html lang="{lang}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{t[name]} · ownCalendar — {t['docs']}</title>
-<meta name="description" content="{t[name]} · {t['intro']}">{alternate}
+{metadata(page_url(lang,name),title,description,lang,name)}
 <link rel="icon" href="../assets/logo.svg"><link rel="stylesheet" href="../assets/site.css">
 <script src="../assets/site.js" defer></script></head>
 <body class="{'home' if name=='home' else 'chapter'}" data-copy="{t['copy']}" data-copied="{t['copied']}">
@@ -216,11 +291,11 @@ def build():
         shutil.copyfile(ROOT/'AppStore'/'es'/device/'agenda.png', OUT/'images'/f'{device}.png')
     for name in ('LICENSE', 'NOTICE.txt'):
         shutil.copyfile(ROOT/name, OUT/('LICENSE.txt' if name == 'LICENSE' else name))
-    for slug, title in [('support', 'Soporte'), ('privacy', 'Política de privacidad')]:
+    for slug,(title,description) in PUBLIC.items():
         body = markdown.markdown((HERE/f'{slug}.md').read_text())
         (OUT/f'{slug}.html').write_text(f"""<!doctype html>
 <html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{title} · ownCalendar</title>
+{metadata(SITE+slug+'.html',title+' · ownCalendar',description,'es')}
 <style>body{{font:1.1rem/1.6 system-ui;color:#242737;max-width:68ch;margin:3rem auto;padding:0 6%}}
 h1,h2{{line-height:1.2}}a{{color:#1656a1}}li{{margin-bottom:.8rem}}</style>
 <main><a href="es/index.html"><img src="assets/logo.svg" width="48" alt="ownCalendar"></a>{body}</main></html>""")
@@ -228,7 +303,7 @@ h1,h2{{line-height:1.2}}a{{color:#1656a1}}li{{margin-bottom:.8rem}}</style>
     assert set(ROUTES[1:])==set(source)
     shutil.copytree(HERE/'assets',OUT/'assets',dirs_exist_ok=True)
     (OUT/'.nojekyll').touch()
-    (OUT/'index.html').write_text('<!doctype html><html lang="es"><meta charset="utf-8"><title>ownCalendar</title><meta http-equiv="refresh" content="0;url=es/index.html"><a href="es/index.html">ownCalendar</a></html>')
+    (OUT/'index.html').write_text('<!doctype html><html lang="es"><meta charset="utf-8"><title>ownCalendar</title><link rel="canonical" href="'+SITE+'es/"><meta http-equiv="refresh" content="0;url=es/index.html"><a href="es/index.html">ownCalendar</a></html>')
     for lang in LANGS:
         t=labels(lang)
         dest=OUT/lang
@@ -247,6 +322,8 @@ h1,h2{{line-height:1.2}}a{{color:#1656a1}}li{{margin-bottom:.8rem}}</style>
             (dest/href(name)).write_text(frame(lang,name,t,body,gallery))
         (dest/'search.json').write_text(json.dumps(search,ensure_ascii=False))
         print(lang,len(ROUTES),'pages',len(search),'sections')
+
+    indexes()
 
     # Use stable metadata so local and deployed archives can be compared.
     archive = OUT/'ownCalendar-help.zip'
