@@ -6,7 +6,9 @@
 [![macOS preview](https://github.com/lcajigasm/ownCalendar/actions/workflows/preview.yml/badge.svg)](https://github.com/lcajigasm/ownCalendar/actions/workflows/preview.yml)
 [![Documentation](https://github.com/lcajigasm/ownCalendar/actions/workflows/pages.yml/badge.svg)](https://lcajigasm.github.io/ownCalendar/en/)
 
-The Xcode project also includes **OwnCalendarMobile** for iPhone and iPad (iOS 17+) and **OwnCalendarTV** for Apple TV (tvOS 17+). These targets are in preparation for the App Store. Use the same calendar account on Mac and mobile to sync events through EventKit. Device-only events stay separate. Apple TV displays a read-only family ICS feed. [Build and review checklist](AppStore/README.md).
+[Get ownCalendar on the App Store](https://apps.apple.com/app/id6848560723) for **Mac** (macOS 14+), **iPhone and iPad** (iOS and iPadOS 17+) and **Apple TV** (tvOS 17+).
+
+Use the same calendar account on Mac, iPhone and iPad to sync events. Device-only events stay separate. Apple TV displays a read-only family ICS feed. [Build and review checklist](AppStore/README.md).
 
 [Download the iPhone demo (MP4, 46 seconds, 2.8 MB)](https://github.com/lcajigasm/ownCalendar/releases/download/v0.3.0/ownCalendar-iOS-0.3.0-4.mp4) to see how to create a device-only event, add a location and navigate between days. The demo uses the Spanish interface.
 
@@ -16,7 +18,7 @@ Plan a week, turn a sentence into an event and find time for a meeting without c
 
 **macOS 14+ · Apple silicon and Intel · Signed with Developer ID and notarized by Apple**
 
-[Download for Mac](https://github.com/lcajigasm/ownCalendar/releases/latest) · [Install or update](#install) · [Quick start](#try-it-in-five-minutes) · [Privacy](#data-and-privacy) · [Release notes](CHANGELOG.md) · [Contribute](CONTRIBUTING.md)
+[Download the Mac DMG](https://github.com/lcajigasm/ownCalendar/releases/latest) · [Install or update](#install) · [Quick start](#try-it-in-five-minutes) · [Privacy](#data-and-privacy) · [Release notes](CHANGELOG.md) · [Contribute](CONTRIBUTING.md)
 
  The app interface is in Spanish. Choosing en_US or en_GB under **Archivo → Vista y aspecto** switches dates and the chronological list’s accessibility labels to English. Use sample data while evaluating it. Keep a separate backup of your calendar before importing anything.
 

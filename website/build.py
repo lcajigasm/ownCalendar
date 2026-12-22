@@ -68,7 +68,12 @@ def welcome(t):
     return f"""<section class="hero"><div>
       <span class="version"><i></i>macOS 14+ · v{VERSION}</span>
       <h1>{t['welcome']}<br>ownCalendar</h1>
-      <p>{t['intro']}</p><a class="primary" href="start.html">{t['begin']}{icon('arrow')}</a></div>
+      <p>{t['intro']}</p>
+      <strong>Mac · iPhone · iPad · Apple TV</strong>
+      <div class="actions">
+        <a class="primary" href="https://apps.apple.com/app/id6848560723">{t['store']}{icon('arrow')}</a>
+        <a href="start.html">{t['begin']}</a>
+      </div></div>
       <img src="../assets/cover.svg" alt="" width="430" height="330"></section>
       <h2 class="explore">{t['explore']}</h2><section class="cards">{cards}</section>{screenshot("week",t)}"""
 

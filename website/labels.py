@@ -88,6 +88,7 @@ coverage|Matriz de funciones|Feature matrix|Tableau des fonctions|Funktionsüber
 plan|Plan de implementación|Roadmap|Feuille de route|Entwicklungsplan|Piano di sviluppo
 welcome|Guía de|Guide to|Guide de|Handbuch für|Guida a
 intro|Organiza tu agenda en el Mac. Consulta tus citas de Google Calendar y, si lo eliges, tus listas de Google Tasks en modo de solo lectura.|Plan your day on Mac. View Google Calendar events and optionally Google Tasks lists with read-only access.|Organisez votre agenda sur Mac. Consultez en lecture seule vos événements Google Calendar et, si vous le souhaitez, vos listes Google Tasks.|Plane deinen Tag auf dem Mac. Sieh dir Termine aus Google Kalender und auf Wunsch Listen aus Google Tasks mit Lesezugriff an.|Organizza la tua agenda sul Mac. Consulta in sola lettura gli eventi di Google Calendar e, se vuoi, gli elenchi di Google Tasks.
+store|Ver en el App Store|View on the App Store|Voir sur l’App Store|Im App Store ansehen|Vedi sull’App Store
 begin|Empezar|Get started|Commencer|Los geht’s|Inizia
 explore|Explora la guía|Explore the guide|Explorer le guide|Handbuch entdecken|Esplora la guida
 onpage|En esta página|On this page|Sur cette page|Auf dieser Seite|In questa pagina
