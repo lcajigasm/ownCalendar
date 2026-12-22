@@ -71,10 +71,14 @@ def welcome(t,lang):
     cards = ''.join(f"""<a class="card {key}" href="{href(key)}">
         <span class="icon">{icon(key)}</span><div><h3>{t[key]} {icon('arrow')}</h3>
         <p>{t[key+'Desc']}</p></div></a>""" for key in ['start','calendar','migration','sync','shortcuts','privacy'])
+    previews = ''.join(f'<img class="{key}" src="../images/{key}.png" alt="ownCalendar · {name}" loading="lazy">'
+                       for key,name in devices if key!='mac')
+    views = ''.join(f'<div><h3>{t[title]}</h3>{screenshot(key,t)}</div>'
+                    for key,title in [('day','focus'), ('month','overview'), ('tasks','todo')])
     return f"""<section class="hero"><div>
-      <span class="version"><i></i>macOS 14+ · v{VERSION}</span>
-      <h1>{t['welcome']}<br>ownCalendar</h1>
-      <p>{t['intro']}</p>
+      <a class="version" href="{REPO}/releases/latest"><i></i>ownCalendar · Mac v{VERSION} {icon('arrow')}</a>
+      <h1>{t['headline']} <em>{t['accent']}</em></h1>
+      <div class="summary"><p class="lead">{t['lead']}</p><p class="tvLead">{t['tvLead']}</p></div>
       <fieldset class="devices">
         <legend>{t['device']}</legend>
         {choices}
@@ -84,8 +88,12 @@ def welcome(t,lang):
           <a href="start.html">{t['begin']}</a>
         </div>
       </fieldset></div>
-      <img src="../assets/cover.svg" alt="" width="430" height="330"></section>
-      <h2 class="explore">{t['explore']}</h2><section class="cards">{cards}</section>{screenshot("week",t)}"""
+      <div class="stage">
+        <a class="desktop" href="../images/week-light.png"><img src="../images/week-light.png" alt="{t['shot_week-light']}"></a>
+        {previews}
+      </div></section>
+      <section class="tour"><h2>{t['views']}</h2><div class="views">{views}</div></section>
+      <section id="guide"><h2>{t['explore']}</h2><p>{t['intro']}</p><div class="cards">{cards}</div></section>"""
 
 def worksheet(t):
     return f"""
@@ -162,12 +170,12 @@ def frame(lang,name,t,body,gallery):
 <meta name="description" content="{t[name]} · {t['intro']}">{alternate}
 <link rel="icon" href="../assets/logo.svg"><link rel="stylesheet" href="../assets/site.css">
 <script src="../assets/site.js" defer></script></head>
-<body data-copy="{t['copy']}" data-copied="{t['copied']}">
+<body class="{'home' if name=='home' else 'chapter'}" data-copy="{t['copy']}" data-copied="{t['copied']}">
 <a href="#main" class="skip">{t['skip']}</a>
 <header><div class="bar">
 <button class="mini" id="menu" aria-label="{t['menu']}" aria-controls="sidebar" aria-expanded="false">{icon('menu')}</button>
 <a class="brand" href="index.html"><img src="../assets/logo.svg" width="32" height="32" alt="">ownCalendar</a>
-<span class="brandtag">{t['docs']}</span>
+<a class="brandtag" href="start.html">{t['docs']}</a>
 <button id="search" aria-label="{t['search']}">{icon('search')}<span>{t['search']}</span><kbd>⌘ K</kbd></button>
 <div class="tools"><label>{icon('locale')}<select id="lang" aria-label="{t['language']}">{options}</select>{icon('down')}</label>
 <button class="mini" id="theme" aria-label="{t['theme']}">{icon('theme')}</button>
@@ -204,6 +212,8 @@ def build():
     # Keep Search Console ownership verification at the root of the Pages site.
     shutil.copyfile(HERE/'googled184a081cbdc3335.html', OUT/'googled184a081cbdc3335.html')
     shutil.copytree(ROOT/'docs/images',OUT/'images',dirs_exist_ok=True)
+    for device in ('iphone','ipad','tv'):
+        shutil.copyfile(ROOT/'AppStore'/'es'/device/'agenda.png', OUT/'images'/f'{device}.png')
     for name in ('LICENSE', 'NOTICE.txt'):
         shutil.copyfile(ROOT/name, OUT/('LICENSE.txt' if name == 'LICENSE' else name))
     for slug, title in [('support', 'Soporte'), ('privacy', 'Política de privacidad')]:

@@ -8,6 +8,18 @@ import threading
 from playwright.sync_api import sync_playwright
 from build import OUT, LANGS, ROUTES, href
 
+def check_devices(page):
+    for key in ('ipad','tv','mac','iphone'):
+        page.locator(f'label[for="{key}"]').click()
+        assert page.locator('.actions a[class]:visible').count()==1
+        assert page.locator(f'.actions .{key}').is_visible()
+        assert page.locator('.stage .desktop').is_visible()==(key in ('iphone','mac'))
+        if key!='mac':
+            preview=page.locator(f'.stage .{key}')
+            assert preview.is_visible()
+            preview.evaluate('img => img.decode()')
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),key
+
 def check_gallery(page):
     first = page.locator('figure.screenshot a').first
     first.focus()
@@ -90,7 +102,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(OUT))) as s
         for lang in LANGS:
             for name in ROUTES:
                 page.goto(f'{base}/{lang}/{href(name)}')
-                if name == 'home': check_gallery(page)
+                if name == 'home':
+                    check_devices(page)
+                    check_gallery(page)
                 if name == 'coverage': check_worksheet(page)
                 for img in page.locator('figure.screenshot img').all():
                     img.evaluate("img => { img.loading = 'eager'; return img.decode() }")
@@ -122,7 +136,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(OUT))) as s
             check_worksheet(page)
             page.goto((Path(folder)/lang/'index.html').as_uri())
             check_gallery(page)
-            page.locator('figure img').evaluate('img => { img.loading="eager"; return img.decode() }')
+            page.locator('figure img').first.evaluate('img => { img.loading="eager"; return img.decode() }')
             page.keyboard.press('Control+k')
             page.locator('#query').fill('webcal')
             page.wait_for_selector('#results b',timeout=4000)

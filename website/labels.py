@@ -4,6 +4,14 @@ GROUPS = {'basics':['start','calendar','migration','sources','meetings'],
           'services':['sync','booking','automation','extensions'],
           'reference':['shortcuts','privacy','development','performance','coverage','plan']}
 TEXT = """
+headline|Tu semana,|Your week,|Votre semaine,|Deine Woche,|La tua settimana,
+accent|a tu manera.|your way.|à votre façon.|dein Rhythmus.|a modo tuo.
+lead|Organiza citas y tareas sin crear una cuenta. Guarda tu agenda en el Mac o conecta tus calendarios para llevarlos contigo.|Plan events and tasks without signing up. Keep your schedule on your Mac or connect your calendars to take it with you.|Organisez vos rendez-vous et vos tâches sans créer de compte. Gardez votre agenda sur Mac ou connectez vos calendriers pour les emporter partout.|Plane Termine und Aufgaben ohne Registrierung. Speichere sie auf dem Mac oder verbinde deine Kalender für unterwegs.|Organizza appuntamenti e attività senza creare un account. Salva l’agenda sul Mac o collega i calendari per averli sempre con te.
+views|Tres formas de ver tu agenda|Three ways to view your schedule|Trois vues pour votre agenda|Drei Ansichten für deinen Kalender|Tre viste per la tua agenda
+focus|Planifica el día|Plan your day|Planifiez votre journée|Plane deinen Tag|Pianifica la giornata
+overview|Compara semanas|Compare weeks|Comparez les semaines|Vergleiche Wochen|Confronta le settimane
+todo|Revisa tus tareas|Review your tasks|Consultez vos tâches|Prüfe deine Aufgaben|Controlla le attività
+tvLead|Consulta la agenda familiar en la tele. Añade una suscripción ICS por HTTPS para ver las próximas citas en modo de solo lectura.|See the family schedule on your TV. Add an ICS subscription over HTTPS to view upcoming events in read-only mode.|Consultez l’agenda familial sur votre téléviseur. Ajoutez un abonnement ICS via HTTPS pour voir les rendez-vous en lecture seule.|Zeige den Familienkalender auf dem Fernseher an. Mit einem ICS-Abo über HTTPS siehst du anstehende Termine im Lesemodus.|Consulta l’agenda di famiglia sulla TV. Aggiungi un abbonamento ICS tramite HTTPS per vedere gli appuntamenti in sola lettura.
 rights|Marca y gráficos|Brand and artwork|Marque et illustrations|Marke und Grafiken|Marchio e grafica
 shot_test-log|Registro local de una prueba de planificación semanal|Local test log for weekly planning|Journal local de planification hebdomadaire|Lokales Testprotokoll zur Wochenplanung|Registro locale della pianificazione settimanale
 record|Registrar prueba|Record test|Noter le test|Test erfassen|Registra prova
@@ -90,7 +98,7 @@ welcome|Guía de|Guide to|Guide de|Handbuch für|Guida a
 intro|Organiza tu agenda en el Mac. Consulta tus citas de Google Calendar y, si lo eliges, tus listas de Google Tasks en modo de solo lectura.|Plan your day on Mac. View Google Calendar events and optionally Google Tasks lists with read-only access.|Organisez votre agenda sur Mac. Consultez en lecture seule vos événements Google Calendar et, si vous le souhaitez, vos listes Google Tasks.|Plane deinen Tag auf dem Mac. Sieh dir Termine aus Google Kalender und auf Wunsch Listen aus Google Tasks mit Lesezugriff an.|Organizza la tua agenda sul Mac. Consulta in sola lettura gli eventi di Google Calendar e, se vuoi, gli elenchi di Google Tasks.
 device|Elige tu dispositivo|Choose your device|Choisissez votre appareil|Gerät auswählen|Scegli il dispositivo
 store|Ver en el App Store|View on the App Store|Voir sur l’App Store|Im App Store ansehen|Vedi sull’App Store
-begin|Empezar|Get started|Commencer|Los geht’s|Inizia
+begin|Guía para Mac|Mac guide|Guide Mac|Mac-Handbuch|Guida per Mac
 explore|Explora la guía|Explore the guide|Explorer le guide|Handbuch entdecken|Esplora la guida
 onpage|En esta página|On this page|Sur cette page|Auf dieser Seite|In questa pagina
 next|Siguiente|Next|Suivant|Weiter|Avanti
@@ -102,7 +110,7 @@ close|Cerrar|Close|Fermer|Schließen|Chiudi
 source|Ver código en GitHub|View source on GitHub|Code sur GitHub|Quellcode auf GitHub|Codice su GitHub
 note|Descargar para Mac|Download for Mac|Télécharger pour Mac|Für Mac laden|Scarica per Mac
 translated|Texto original en español|Machine translation from Spanish|Traduction automatique de l’espagnol|Maschinell aus dem Spanischen übersetzt|Traduzione automatica dallo spagnolo
-startDesc|Compila la app y crea tu primera cita.|Build the app and add your first event.|Compilez l’app et créez votre premier événement.|App kompilieren und ersten Termin erstellen.|Compila l’app e crea il primo evento.
+startDesc|Instala la app en el Mac y crea tu primera cita.|Install the Mac app and add your first event.|Installez l’app sur Mac et créez votre premier événement.|Installiere die Mac-App und erstelle deinen ersten Termin.|Installa l’app sul Mac e crea il primo evento.
 calendarDesc|Muévete entre días, semanas y listas.|Move between days, weeks and lists.|Passez des jours aux semaines et aux listes.|Zwischen Tagen, Wochen und Listen wechseln.|Passa da giorni a settimane ed elenchi.
 migrationDesc|Importa tus archivos ICS y recupera datos.|Import ICS files and restore your data.|Importez vos fichiers ICS et restaurez vos données.|ICS-Dateien importieren und Daten wiederherstellen.|Importa file ICS e ripristina i dati.
 syncDesc|Conecta tu propio servidor y resuelve conflictos.|Connect your server and resolve conflicts.|Connectez votre serveur et résolvez les conflits.|Eigenen Server verbinden und Konflikte lösen.|Collega il tuo server e risolvi i conflitti.

@@ -140,7 +140,7 @@ function displayPhoto(position) {
   link.onclick = () => gallery.close();
   $('#photo-caption').replaceChildren(caption + ' · ',link);
 }
-document.querySelectorAll('figure.screenshot a').forEach(link => {
+document.querySelectorAll('figure.screenshot a, .stage .desktop').forEach(link => {
   const pos = photos.findIndex(([src]) => src === link.getAttribute('href'));
   if (pos < 0 || !gallery.showModal) return;
   link.setAttribute('aria-haspopup','dialog');
