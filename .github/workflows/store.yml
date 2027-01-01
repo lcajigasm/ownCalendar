@@ -41,7 +41,7 @@ jobs:
       - run: command -v magick || brew install imagemagick
       - name: Run isolated simulator checks
         run: python3 scripts/store_simulator.py "${{ matrix.device }}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: screenshots-${{ matrix.device }}
           path: .build/store-captures/*/*/agenda.png
