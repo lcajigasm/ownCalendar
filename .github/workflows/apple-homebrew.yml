@@ -80,7 +80,7 @@ jobs:
           echo "::error::Homebrew did not publish $TAG with $digest"
           exit 1
       - id: check
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: verified
           lookup-only: true
@@ -114,7 +114,7 @@ jobs:
           spctl --assess --verbose "$app"
           python3 -m scripts.apple_release "$app" "$VERSION" "$BUILD" | tee verified
           cat verified >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@v6
         with:
           path: verified
           enableCrossOsArchive: true

@@ -36,12 +36,12 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           ref: refs/tags/${{ needs.resolve.outputs.tag }}
           path: app
           persist-credentials: false
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           path: tools
           sparse-checkout: scripts
@@ -58,7 +58,7 @@ jobs:
           swift build --product OwnCalendar
           python ../tools/scripts/profile_window.py capture
       - run: test -s profile-week.png && file profile-week.png | grep 'PNG image data'
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: screenshot
           path: profile-week.png
@@ -69,7 +69,7 @@ jobs:
       contents: write
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: screenshot
       - name: Publish the verified window
